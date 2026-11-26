@@ -1,6 +1,16 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { recoveryCookieName, recoveryCookiePath, recoveryGrant, recoveryLifetime, validRecoveryGrant } from "@/lib/auth-model";
+import {
+  recoveryCookieName,
+  recoveryRequest,
+  recoveryRequestCookie,
+  recoveryRequestEmail,
+  recoveryRequestLifetime,
+  recoveryCookiePath,
+  recoveryGrant,
+  recoveryLifetime,
+  validRecoveryGrant,
+} from "@/lib/auth-model";
 import { serverAuth } from "./server";
 
 const cookieOptions = {
@@ -9,6 +19,25 @@ const cookieOptions = {
   secure: process.env.NODE_ENV === "production",
   path: recoveryCookiePath,
 };
+
+export async function setRecoveryRequest(email: string) {
+  const store = await cookies();
+  store.set(recoveryRequestCookie, recoveryRequest(email), {
+    ...cookieOptions,
+    path: "/auth",
+    maxAge: recoveryRequestLifetime,
+  });
+}
+
+export async function clearRecoveryRequest() {
+  const store = await cookies();
+  store.set(recoveryRequestCookie, "", { ...cookieOptions, path: "/auth", maxAge: 0 });
+}
+
+export async function readRecoveryRequest() {
+  const store = await cookies();
+  return recoveryRequestEmail(store.get(recoveryRequestCookie)?.value);
+}
 
 export async function clearRecoveryGrant() {
   const store = await cookies();
@@ -35,6 +64,11 @@ export async function recoveryAuth() {
   const { data: verified, error: userError } = await client.auth.getUser();
   if (userError || !verified.user?.email_confirmed_at) return null;
   const { data, error } = await client.auth.getClaims();
-  if (error || data?.claims.sub !== verified.user.id || !validRecoveryGrant(grant, data.claims.session_id)) return null;
+  if (
+    error ||
+    data?.claims.sub !== verified.user.id ||
+    !validRecoveryGrant(grant, data.claims.session_id)
+  )
+    return null;
   return client;
 }

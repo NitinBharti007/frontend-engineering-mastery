@@ -21,18 +21,39 @@ function Fields({ mode, email }: { mode: AuthMode; email: string }) {
       <input type="hidden" name="mode" value={mode} />
       <label>
         Email address
-        <Input name="email" type="email" autoComplete="email" defaultValue={email} required maxLength={254} />
+        <Input
+          name="email"
+          type="email"
+          autoComplete="email"
+          defaultValue={email}
+          required
+          maxLength={254}
+        />
       </label>
       {password && (
         <label>
           Password
-          <Input name="password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} required minLength={mode === "login" ? 1 : 12} maxLength={128} />
+          <Input
+            name="password"
+            type="password"
+            autoComplete={mode === "login" ? "current-password" : "new-password"}
+            required
+            minLength={mode === "login" ? 1 : 12}
+            maxLength={128}
+          />
         </label>
       )}
       {mode === "register" && (
         <label>
           Confirm password
-          <Input name="confirmation" type="password" autoComplete="new-password" minLength={12} maxLength={128} required />
+          <Input
+            name="confirmation"
+            type="password"
+            autoComplete="new-password"
+            minLength={12}
+            maxLength={128}
+            required
+          />
         </label>
       )}
     </>
@@ -46,12 +67,33 @@ function Flow({ initial }: { initial: AuthMode }) {
   return (
     <>
       <h2>{waiting ? "Check your email" : titles[mode]}</h2>
-      {state.notice && <p role="status" className="auth-notice">{state.notice}</p>}
-      {(mode === "forgot" || mode === "resend") && <p className="core-small core-muted">Open the newest email link in the same browser and at the same site address. Check spam if it does not arrive. Sending limits apply.</p>}
+      {state.notice && (
+        <p role="status" className="auth-notice">
+          {state.notice}
+        </p>
+      )}
+      {(mode === "forgot" || mode === "resend") && (
+        <p className="core-small core-muted">
+          Open the newest email link in the same browser and at the same site address. Check spam if
+          it does not arrive. Sending limits apply.
+        </p>
+      )}
       <form action={action} className="auth-form">
         <Fields key={mode} mode={mode} email={state.email ?? ""} />
-        {state.error && <p role="alert" className="auth-error">{state.error}</p>}
-        <Button type="submit" disabled={pending}>{pending ? "Working…" : mode === "forgot" ? "Send reset link" : mode === "resend" ? "Resend confirmation link" : titles[mode]}</Button>
+        {state.error && (
+          <p role="alert" className="auth-error">
+            {state.error}
+          </p>
+        )}
+        <Button type="submit" disabled={pending}>
+          {pending
+            ? "Working…"
+            : mode === "forgot"
+              ? "Send reset link"
+              : mode === "resend"
+                ? "Resend confirmation link"
+                : titles[mode]}
+        </Button>
       </form>
     </>
   );
@@ -63,12 +105,22 @@ export function AuthForm() {
     <section className="core-panel auth-card">
       <Flow key={mode} initial={mode} />
       <nav className="auth-links" aria-label="Authentication options">
-        <button type="button" onClick={() => setMode("login")}>Sign in</button>
-        <button type="button" onClick={() => setMode("register")}>Register</button>
-        <button type="button" onClick={() => setMode("resend")}>Resend confirmation</button>
-        <button type="button" onClick={() => setMode("forgot")}>Forgot password?</button>
+        <button type="button" onClick={() => setMode("login")}>
+          Sign in
+        </button>
+        <button type="button" onClick={() => setMode("register")}>
+          Register
+        </button>
+        <button type="button" onClick={() => setMode("resend")}>
+          Resend confirmation
+        </button>
+        <button type="button" onClick={() => setMode("forgot")}>
+          Forgot password?
+        </button>
       </nav>
-      <Link href="/learn" className="text-sm text-primary">Continue as guest →</Link>
+      <Link href="/learn" className="text-sm text-primary">
+        Continue as guest →
+      </Link>
     </section>
   );
 }

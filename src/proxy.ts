@@ -6,7 +6,10 @@ export async function proxy(request: NextRequest) {
   const config = authConfig();
   let response = NextResponse.next({ request });
   // Callback exchanges its own verifier and writes its own cookies.
-  if (config && request.nextUrl.pathname !== "/auth/callback") {
+  if (
+    config &&
+    !["/auth/callback", "/auth/callback/recovery"].includes(request.nextUrl.pathname)
+  ) {
     const supabase = createServerClient(config.url, config.key, {
       cookieOptions: {
         httpOnly: true,

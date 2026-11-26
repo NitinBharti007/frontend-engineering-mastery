@@ -8,5 +8,8 @@ export function authConfig() {
 }
 
 export function authSiteOrigin() {
-  return parseSiteOrigin(process.env.AUTH_SITE_URL ?? (process.env.NODE_ENV === "development" ? "http://localhost:3000" : undefined));
+  return parseSiteOrigin(
+    process.env.AUTH_SITE_URL ??
+      (process.env.NODE_ENV === "development" ? "http://localhost:3000" : undefined),
+  );
 }
