@@ -5,7 +5,8 @@ import { authConfig } from "@/lib/supabase/config";
 export async function proxy(request: NextRequest) {
   const config = authConfig();
   let response = NextResponse.next({ request });
-  if (config) {
+  // Callback exchanges its own verifier and writes its own cookies.
+  if (config && request.nextUrl.pathname !== "/auth/callback") {
     const supabase = createServerClient(config.url, config.key, {
       cookieOptions: {
         httpOnly: true,
@@ -24,6 +25,7 @@ export async function proxy(request: NextRequest) {
     await supabase.auth.getClaims();
   }
   response.headers.set("Cache-Control", "private, no-store");
+  response.headers.set("Referrer-Policy", "no-referrer");
   return response;
 }
 

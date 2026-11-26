@@ -2,29 +2,29 @@
 
 ## Setup
 
-Create a Supabase project, enable email/password authentication and email confirmation. Copy the project URL and **publishable** key from the project Connect panel into a local .env.local file using .env.example. Never use a secret or service-role key. Restart the development server.
+Use the existing Supabase project, email/password provider and email confirmation. Keep the default Confirm signup and Reset password email templates unchanged. Copy the project URL and publishable key into .env.local using .env.example. Never use a secret or service-role key. Set AUTH_SITE_URL=http://localhost:3000 and add the exact http://localhost:3000/auth/callback redirect URL in Authentication > URL Configuration. Set the Site URL to http://localhost:3000. Use localhost consistently, not 127.0.0.1. In production use the actual HTTPS origin and matching callback allowlist. Configure the Supabase password minimum to at least 12 characters.
 
-In Supabase Auth email templates, set Confirm signup and Reset password to include the six-digit code using the template variable `{{ .Token }}`. This implementation intentionally uses typed codes, not confirmation links. Set the site URL to your actual local/deployed application origin. Configure production SMTP and rate limits before public rollout. Keep email confirmation enabled. Configure the Supabase password minimum to at least 12 characters as well; application validation alone cannot enforce policies for direct API clients.
+The default mail service is restricted to authorized recipients and rate limited. Use an authorized organization email for testing. Custom SMTP is needed before public rollout. No custom email templates are required for this flow. Request fresh links after switching from the old OTP flow. Open the newest link in the same browser profile that requested it; PKCE stores a verifier in a cookie. A different browser or a newer request can invalidate the earlier verifier. Expired and used links show a recovery message. Do not paste links, codes or credentials into chat or GitHub.
 
 ## Design
 
-Server-only request-scoped Supabase clients; HTTP-only cookies, same-site lax and secure in production. Proxy refreshes sessions only on auth and account routes. Private account content reads cookies inside Suspense, verifies identity with getUser, and redirects guests. Public handbook remains static and independent of session data. No user database tables are added: Supabase Auth owns identity. Profile/preferences tables, RLS policies and account-scoped progress synchronization belong to the next milestone. Local progress is not isolated by account yet. Use separate browser profiles on shared devices.
+Request-scoped server-only Supabase clients with PKCE and HTTP-only, same-site lax cookies, secure in production. Callback exchanges the code server-side and redirects only to fixed relative destinations. Recovery routing is based on the SDK verifier's redirect type, not query parameters. Reset page and action require a verified session and a short-lived session-bound recovery marker. The marker is a workflow gate, not independent authorization; Supabase authorizes password updates. Successful password reset attempts global sign-out. Existing access tokens may remain valid until expiry. Account content reads runtime session data inside Suspense and verifies identity and email confirmation. Proxy refreshes auth/account sessions except the callback. Private responses are no-store. Public handbook stays static.
 
-CI uses no live credentials and verifies guest behavior, not real email delivery or authenticated sessions. Do not commit .env.local.
+No account-specific progress storage yet; separate browser profiles on shared devices. Database profiles, RLS and cloud sync are next milestone. CI uses mocked SDK requests and no live credentials; actual email delivery, provider behavior and authenticated session isolation need manual testing.
 
-## Manual acceptance with a disposable Supabase project
+## Manual acceptance
 
-1. Without environment variables, check guest learning, auth setup notice and account redirect.
-2. Configure the project and email templates; verify auth forms in light/dark and mobile.
-3. Register with a fresh email and matching password; reject short/mismatched passwords.
-4. Enter an incorrect code, then the real signup code; verify account email.
-5. Sign out; direct account navigation must redirect.
-6. Sign in with a wrong password, then correct password; reload account and verify identity persists.
-7. Request password recovery; use invalid and valid codes and set a new password.
-8. Verify old password fails and new password succeeds.
-9. Sign out and check browser back/refresh cannot reveal another user's current account response.
-10. Use two separate browser profiles and verify identities are isolated.
-11. Check public chapters, coding lab, search and previous local progress remain functional.
+1. Without credentials, verify guest pages and account redirect.
+2. Configure project, site URL, exact callback allowlist and environment; check auth forms in light/dark and mobile.
+3. Register with fresh authorized email; reject invalid/mismatched passwords; check your email screen.
+4. Open the default confirmation link in the same browser; verify confirmed account. Check expired/used/missing-code links show the error page. Test resend with a disposable unconfirmed account, respecting provider limits.
+5. Sign out; direct account access redirects.
+6. Test wrong and correct password; refresh account and verify identity.
+7. Request password reset link; open in same browser; confirm reset page and validate password fields. Direct reset page without recovery must be denied, including ordinary signed-in sessions.
+8. Save new password, sign in with it and confirm old password fails.
+9. Sign out and check back/refresh cannot retrieve private current account data.
+10. Verify two browser profiles have independent identities; cross-browser email link failure is expected.
+11. Check lessons, lab, search and existing progress.
 12. Check keyboard, focus, pending states, browser console and no Cache Components warning.
 
-Live authenticated behavior requires the configured project and real email; never paste passwords or codes into GitHub or chat.
+Run standard CI commands and production HTTP smoke checks before merge.

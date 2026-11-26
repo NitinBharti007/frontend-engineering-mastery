@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseEmail, parsePassword, parseCode, parseAuthConfig } from "../src/lib/auth-model.ts";
+import { parseEmail, parsePassword, callbackCode, parseSiteOrigin, recoveryGrant, validRecoveryGrant, parseAuthConfig } from "../src/lib/auth-model.ts";
 
 test("email input is normalized and bounded", () => {
   assert.equal(parseEmail("  Test@Example.com "), "test@example.com");
@@ -16,11 +16,30 @@ test("password validation preserves whitespace and requires strong new passwords
   assert.equal(parsePassword("a".repeat(129), false), null);
 });
 
-test("verification codes preserve leading zeros and reject malformed values", () => {
-  assert.equal(parseCode(" 012345 "), "012345");
-  for (const value of [123456, "12345", "1234567", "abcdef", null]) {
-    assert.equal(parseCode(value), null);
+test("callback accepts one code and rejects provider errors and malformed values", () => {
+  assert.equal(callbackCode(new URLSearchParams("code=abc-123")), "abc-123");
+  for (const query of ["", "code=", "code=a&code=b", "code=a&error=denied", "code=a%2Fb", "access_token=secret"]) {
+    assert.equal(callbackCode(new URLSearchParams(query)), null);
   }
+});
+
+test("site origin is explicit, HTTPS except loopback, and excludes credentials and paths", () => {
+  assert.equal(parseSiteOrigin("http://localhost:3000"), "http://localhost:3000");
+  assert.equal(parseSiteOrigin("https://app.example.com/"), "https://app.example.com");
+  for (const url of [undefined, "http://example.com", "https://user:pass@example.com", "https://example.com/path", "https://example.com/?next=x"]) {
+    assert.equal(parseSiteOrigin(url), null);
+  }
+});
+
+test("recovery marker is session bound and expires", () => {
+  const id = "12345678-1234-1234-1234-123456789abc";
+  const grant = recoveryGrant(id, 1000);
+  assert.ok(grant);
+  assert.equal(validRecoveryGrant(grant, id, 1001), true);
+  assert.equal(validRecoveryGrant(grant, "87654321-1234-1234-1234-123456789abc", 1001), false);
+  assert.equal(validRecoveryGrant(grant, id, 601000), false);
+  assert.equal(validRecoveryGrant(id + ":999999999", id, 1000), false);
+  assert.equal(recoveryGrant(null), null);
 });
 
 test("configuration fails closed without accepting secret keys or remote plaintext", () => {

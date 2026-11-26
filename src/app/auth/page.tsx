@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthForm } from "@/components/auth/auth-form";
-import { authConfig } from "@/lib/supabase/config";
+import { authConfig, authSiteOrigin } from "@/lib/supabase/config";
 
 export const metadata: Metadata = { title: "Sign in", robots: { index: false, follow: false } };
 
@@ -16,7 +16,7 @@ export default function AuthPage() {
           local learning tools remain free to explore without signing in.
         </p>
       </section>
-      {authConfig() ? (
+      {authConfig() && authSiteOrigin() ? (
         <AuthForm />
       ) : (
         <section className="core-panel auth-card">

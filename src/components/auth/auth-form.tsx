@@ -10,64 +10,29 @@ import type { AuthMode, AuthState } from "@/lib/auth-model";
 const titles: Record<AuthMode, string> = {
   login: "Sign in",
   register: "Create an account",
-  confirm: "Confirm your email",
+  resend: "Resend confirmation",
   forgot: "Reset your password",
-  recover: "Set a new password",
 };
 
 function Fields({ mode, email }: { mode: AuthMode; email: string }) {
-  const password = ["login", "register", "recover"].includes(mode);
+  const password = mode === "login" || mode === "register";
   return (
     <>
       <input type="hidden" name="mode" value={mode} />
       <label>
         Email address
-        <Input
-          name="email"
-          type="email"
-          autoComplete="email"
-          defaultValue={email}
-          required
-          maxLength={254}
-        />
+        <Input name="email" type="email" autoComplete="email" defaultValue={email} required maxLength={254} />
       </label>
-      {(mode === "confirm" || mode === "recover") && (
-        <label>
-          Verification code
-          <Input
-            name="code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="[0-9]{6}"
-            maxLength={6}
-            required
-          />
-        </label>
-      )}
       {password && (
         <label>
-          {mode === "recover" ? "New password" : "Password"}
-          <Input
-            name="password"
-            type="password"
-            autoComplete={mode === "login" ? "current-password" : "new-password"}
-            required
-            minLength={mode === "login" ? 1 : 12}
-            maxLength={128}
-          />
+          Password
+          <Input name="password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} required minLength={mode === "login" ? 1 : 12} maxLength={128} />
         </label>
       )}
-      {(mode === "register" || mode === "recover") && (
+      {mode === "register" && (
         <label>
           Confirm password
-          <Input
-            name="confirmation"
-            type="password"
-            autoComplete="new-password"
-            minLength={12}
-            maxLength={128}
-            required
-          />
+          <Input name="confirmation" type="password" autoComplete="new-password" minLength={12} maxLength={128} required />
         </label>
       )}
     </>
@@ -77,24 +42,16 @@ function Fields({ mode, email }: { mode: AuthMode; email: string }) {
 function Flow({ initial }: { initial: AuthMode }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(authenticate, {});
   const mode = state.mode ?? initial;
+  const waiting = Boolean(state.notice && (mode === "resend" || mode === "forgot"));
   return (
     <>
-      <h2>{titles[mode]}</h2>
+      <h2>{waiting ? "Check your email" : titles[mode]}</h2>
+      {state.notice && <p role="status" className="auth-notice">{state.notice}</p>}
+      {(mode === "forgot" || mode === "resend") && <p className="core-small core-muted">Open the newest email link in the same browser and at the same site address. Check spam if it does not arrive. Sending limits apply.</p>}
       <form action={action} className="auth-form">
         <Fields key={mode} mode={mode} email={state.email ?? ""} />
-        {state.notice && (
-          <p role="status" className="auth-notice">
-            {state.notice}
-          </p>
-        )}
-        {state.error && (
-          <p role="alert" className="auth-error">
-            {state.error}
-          </p>
-        )}
-        <Button type="submit" disabled={pending}>
-          {pending ? "Working…" : titles[mode]}
-        </Button>
+        {state.error && <p role="alert" className="auth-error">{state.error}</p>}
+        <Button type="submit" disabled={pending}>{pending ? "Working…" : mode === "forgot" ? "Send reset link" : mode === "resend" ? "Resend confirmation link" : titles[mode]}</Button>
       </form>
     </>
   );
@@ -106,25 +63,12 @@ export function AuthForm() {
     <section className="core-panel auth-card">
       <Flow key={mode} initial={mode} />
       <nav className="auth-links" aria-label="Authentication options">
-        <button type="button" onClick={() => setMode("login")}>
-          Sign in
-        </button>
-        <button type="button" onClick={() => setMode("register")}>
-          Register
-        </button>
-        <button type="button" onClick={() => setMode("confirm")}>
-          Confirm email
-        </button>
-        <button type="button" onClick={() => setMode("forgot")}>
-          Forgot password?
-        </button>
-        <button type="button" onClick={() => setMode("recover")}>
-          Enter recovery code
-        </button>
+        <button type="button" onClick={() => setMode("login")}>Sign in</button>
+        <button type="button" onClick={() => setMode("register")}>Register</button>
+        <button type="button" onClick={() => setMode("resend")}>Resend confirmation</button>
+        <button type="button" onClick={() => setMode("forgot")}>Forgot password?</button>
       </nav>
-      <Link href="/learn" className="text-sm text-primary">
-        Continue as guest →
-      </Link>
+      <Link href="/learn" className="text-sm text-primary">Continue as guest →</Link>
     </section>
   );
 }

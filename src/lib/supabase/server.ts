@@ -8,6 +8,7 @@ export async function serverAuth() {
   if (!config) return null;
   const store = await cookies();
   return createServerClient(config.url, config.key, {
+    auth: { flowType: "pkce" },
     cookieOptions: {
       httpOnly: true,
       sameSite: "lax",

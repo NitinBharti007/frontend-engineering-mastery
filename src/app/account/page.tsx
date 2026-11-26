@@ -12,7 +12,7 @@ async function AccountContent() {
   const client = await serverAuth();
   if (!client) redirect("/auth");
   const { data, error } = await client.auth.getUser();
-  if (error || !data.user) redirect("/auth");
+  if (error || !data.user?.email_confirmed_at) redirect("/auth");
   return (
     <div className="auth-layout">
       <section className="auth-intro">
