@@ -41,7 +41,8 @@
   --header-height: 68px;
   --sidebar-width: 242px;
   --reading-width: 720px;
-  --font-interface: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-interface:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-editorial: Georgia, "Times New Roman", serif;
   --font-code: "Cascadia Code", Consolas, "Liberation Mono", monospace;
 }

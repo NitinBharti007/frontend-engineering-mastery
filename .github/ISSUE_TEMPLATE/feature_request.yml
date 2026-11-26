@@ -1,0 +1,24 @@
+name: Feature request
+description: Propose a learning platform feature
+title: "feat: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal and user value
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Implementation scope
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria and tests
+      placeholder: "- [ ] Describe expected behavior"
+    validations:
+      required: true

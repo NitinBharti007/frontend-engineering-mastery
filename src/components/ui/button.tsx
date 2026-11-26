@@ -18,13 +18,21 @@ export type ButtonProps = ComponentProps<"button"> & {
   size?: keyof typeof sizes;
 };
 
-export function Button({ className, variant = "primary", size = "default", type = "button", ...props }: ButtonProps) {
+export function Button({
+  className,
+  variant = "primary",
+  size = "default",
+  type = "button",
+  ...props
+}: ButtonProps) {
   return (
     <button
       type={type}
       className={cn(
         "inline-flex shrink-0 items-center justify-center gap-2 rounded-md border font-semibold leading-[1.3] transition-[background-color,border-color,opacity,transform] duration-150 motion-safe:hover:-translate-y-px disabled:pointer-events-none disabled:opacity-60 [&_svg]:size-[18px] [&_svg]:shrink-0",
-        variants[variant], sizes[size], className,
+        variants[variant],
+        sizes[size],
+        className,
       )}
       {...props}
     />

@@ -8,7 +8,8 @@ export const metadata: Metadata = {
     default: "Frontend Engineering Mastery",
     template: "%s | Frontend Engineering Mastery",
   },
-  description: "Build things. Understand why. From web fundamentals to senior frontend engineering.",
+  description:
+    "Build things. Understand why. From web fundamentals to senior frontend engineering.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
