@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export function Brand() {
   return (
-    <Link href="/" className="fem-brand" aria-label="Frontend Engineering Mastery overview">
+    <Link href="/" className="fem-brand">
       <span className="fem-logo" aria-hidden="true">
         <svg
           viewBox="0 0 28 28"
@@ -22,6 +22,7 @@ export function Brand() {
         </strong>
         <small>MASTERY / HANDBOOK</small>
       </span>
+      <span className="sr-only"> Overview</span>
     </Link>
   );
 }

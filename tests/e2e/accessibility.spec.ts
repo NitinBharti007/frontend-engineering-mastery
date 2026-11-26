@@ -16,7 +16,7 @@ for (const route of ["/", "/roadmap", "/auth", "/dashboard", "/playground"]) {
       results.violations.map(({ id, impact, nodes }) => ({
         id,
         impact,
-        targets: nodes.map((n) => n.target),
+        targets: nodes.map((n) => ({ target: n.target, summary: n.failureSummary })),
       })),
     ).toEqual([]);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -37,6 +37,9 @@ test("dark mode accessibility", async ({ page }, info) => {
     contentType: "application/json",
   });
   expect(
-    result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((n) => n.target) })),
+    result.violations.map(({ id, nodes }) => ({
+      id,
+      targets: nodes.map((n) => ({ target: n.target, summary: n.failureSummary })),
+    })),
   ).toEqual([]);
 });

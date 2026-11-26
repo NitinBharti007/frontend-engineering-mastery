@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 
 const providerUrl = "http://127.0.0.1:3922";
@@ -29,6 +29,7 @@ function issue(user) {
       aud: "authenticated",
       role: "authenticated",
       iss: providerUrl + "/auth/v1",
+      session_id: randomUUID(),
       iat: now,
       exp: now + 3600,
     }),
@@ -54,6 +55,14 @@ const provider = createServer(async (req, res) => {
     res.end(JSON.stringify(body));
   };
   try {
+    // Test-runner-only reset; the provider is bound to loopback, never deployed.
+    if (url.pathname === "/__fixture/reset" && req.method === "POST") {
+      if (req.headers["x-fem-fixture"] !== "reset") return send({}, 403);
+      tokens.clear();
+      profiles.clear();
+      receipts.clear();
+      return send({ reset: true });
+    }
     let raw = "";
     for await (const chunk of req) raw += chunk;
     const body = raw ? JSON.parse(raw) : {};

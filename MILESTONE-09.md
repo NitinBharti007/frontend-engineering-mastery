@@ -18,3 +18,5 @@ Manual acceptance: confirm the normal development environment and real account f
 ## Workflow
 
 Run format, lint, legacy tests, Vitest coverage, typecheck, both builds, HTTP checks, browser tests and database checks before merging. Bootstrap lockfile generation uses a temporary read-only workflow; remove it before final CI. No CodeRabbit requirement.
+
+Browser fixtures reset synthetic sessions and progress before each account test (including retries), and the account journey checks successful write responses and rejects an authenticated cross-account mutation. Accessibility fixes keep the original WCAG tags and zero-violation assertion; the chapter ID is now readable inline instead of a low-contrast watermark.

@@ -44,6 +44,7 @@ test("coding challenge executes in the browser sandbox", async ({ page }) => {
     .getByRole("textbox")
     .fill("function removeDuplicates(arr) { return [...new Set(arr)]; }");
   await editor.getByRole("button", { name: "Run tests" }).click();
-  await expect(editor.getByRole("status")).toHaveText("5/5 passed");
+  await expect(editor.getByRole("status").filter({ hasText: /^5\/5 passed$/ })).toBeVisible();
+  await expect(editor.getByText("PASS", { exact: true })).toHaveCount(5);
   await expect(page.getByText("Previously passed")).toBeVisible();
 });
