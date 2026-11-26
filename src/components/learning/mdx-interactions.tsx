@@ -132,7 +132,7 @@ export function KnowledgeCheck({ activityId, question, options, correct, explana
         event.preventDefault();
         if (!selected.length) return;
         setChecked(true);
-        if (passed && activityId) learningProgress.completeActivity(activityId);
+        if (activityId) learningProgress.recordAttempt(activityId, passed);
       }}
     >
       <div className="core-row core-between core-wrap">

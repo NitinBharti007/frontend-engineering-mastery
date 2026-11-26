@@ -8,9 +8,12 @@ import { modules } from "@/lib/navigation";
 import { chapters } from "@/lib/curriculum";
 import { assessmentIds, challengeModes, challengeSpecs } from "@/lib/practice-model";
 import { useLearningTrack } from "@/lib/learning-track";
+import { SyncStatus } from "./learning-sync-status";
+import { useLearningSync } from "@/lib/learning-sync";
 import { learningProgress, useLearningProgress } from "@/lib/learning-progress";
 
 export function ProgressDashboard() {
+  const sync = useLearningSync();
   const track = useLearningTrack();
   const progress = useLearningProgress();
   const count = progress.modules.length;
@@ -42,6 +45,7 @@ export function ProgressDashboard() {
   ] as const;
   return (
     <div className="core-progress-grid">
+      <div className="learning-sync-wide"><SyncStatus /></div>
       <section className="core-panel core-progress-summary">
         <svg role="img" aria-label={percent + "% of modules complete"} viewBox="0 0 124 124">
           <circle cx="62" cy="62" r="49" fill="none" stroke="var(--border)" strokeWidth="8" />
@@ -119,10 +123,11 @@ export function ProgressDashboard() {
           <button
             type="button"
             className="fem-action core-smallbtn"
+            disabled={sync.mode === "checking" || sync.pending > 0}
             onClick={() => {
               if (
                 window.confirm(
-                  "Reset all local learning progress? Your theme and study track will be preserved.",
+                  sync.mode === "account" ? "Reset synced completion across devices? Your study track and attempt history will remain." : "Reset guest progress on this device? Your theme and study track will remain.",
                 )
               ) {
                 learningProgress.reset();

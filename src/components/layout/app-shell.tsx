@@ -9,6 +9,7 @@ import { Brand } from "./brand";
 import { HeaderThemeToggle } from "./header-theme-toggle";
 import { SearchDialog } from "./search-dialog";
 import { Sidebar } from "./sidebar";
+import { LearningSyncController } from "@/components/learning/learning-sync-status";
 
 export function AppShell({
   children,
@@ -64,6 +65,7 @@ export function AppShell({
 
   return (
     <>
+      <LearningSyncController />
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>

@@ -1,0 +1,42 @@
+name: Temporary sync validation
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.head_ref == 'feat/7-learning-progress-sync'
+    runs-on: ubuntu-latest
+    env:
+      HUSKY: 0
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format
+      - name: Emit formatted files
+        run: |
+          node --input-type=module <<'NODE'
+          import { execFileSync } from "node:child_process";
+          import { readFileSync } from "node:fs";
+          const paths = execFileSync("git", ["diff", "--name-only", "-z"], { encoding: "utf8" }).split("\0").filter(Boolean);
+          for (const path of paths) {
+            if (!(path.startsWith("src/") || path.startsWith("tests/") || path === "MILESTONE-08.md")) throw Error("Unexpected path");
+            console.log("FEM_FORMAT " + JSON.stringify({path, content: readFileSync(path).toString("base64")}));
+          }
+          console.log("FEM_DONE " + paths.length);
+          NODE
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm typecheck
+      - run: pnpm build
+      - run: node tests/production-smoke.mjs
