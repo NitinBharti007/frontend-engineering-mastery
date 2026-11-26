@@ -25,7 +25,10 @@ test("verification codes preserve leading zeros and reject malformed values", ()
 
 test("configuration fails closed without accepting secret keys or remote plaintext", () => {
   const key = "sb_publishable_fixture";
-  assert.deepEqual(parseAuthConfig("https://example.supabase.co", key), { url: "https://example.supabase.co", key });
+  assert.deepEqual(parseAuthConfig("https://example.supabase.co", key), {
+    url: "https://example.supabase.co",
+    key,
+  });
   assert.equal(parseAuthConfig(undefined, key), null);
   assert.equal(parseAuthConfig("https://example.supabase.co", "sb_secret_fixture"), null);
   assert.equal(parseAuthConfig("http://example.com", key), null);

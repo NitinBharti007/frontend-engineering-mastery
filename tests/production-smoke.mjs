@@ -63,8 +63,12 @@ try {
   });
   const accountHtml = await account.text();
   assert.ok(
-    (account.status >= 300 && account.status < 400 && account.headers.get("location")?.includes("/auth")) ||
-      (account.status === 200 && accountHtml.includes("NEXT_REDIRECT") && accountHtml.includes("/auth")),
+    (account.status >= 300 &&
+      account.status < 400 &&
+      account.headers.get("location")?.includes("/auth")) ||
+      (account.status === 200 &&
+        accountHtml.includes("NEXT_REDIRECT") &&
+        accountHtml.includes("/auth")),
     "Guest account access must redirect to auth.",
   );
   assert.ok(!accountHtml.includes("Account details"));

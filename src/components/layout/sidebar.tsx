@@ -103,14 +103,19 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         onNavigate={onNavigate}
       />
       <div className="fem-side-bottom">
-        <Link href="/account" prefetch={false} onClick={onNavigate} className="fem-action core-smallbtn mb-3">My account →</Link>
+        <Link
+          href="/account"
+          prefetch={false}
+          onClick={onNavigate}
+          className="fem-action core-smallbtn mb-3"
+        >
+          My account →
+        </Link>
         <div className="flex items-center gap-2">
           <span className="fem-status-dot" aria-hidden="true" />
           <strong>Handbook · v0.7</strong>
         </div>
-        <p className="mt-1.5">
-          Progress stays on this device for now. Accounts are optional.
-        </p>
+        <p className="mt-1.5">Progress stays on this device for now. Accounts are optional.</p>
       </div>
     </div>
   );

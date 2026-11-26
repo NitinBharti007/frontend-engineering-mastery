@@ -8,7 +8,11 @@ export async function serverAuth() {
   if (!config) return null;
   const store = await cookies();
   return createServerClient(config.url, config.key, {
-    cookieOptions: { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production" },
+    cookieOptions: {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+    },
     cookies: {
       getAll: () => store.getAll(),
       setAll: (values) => {

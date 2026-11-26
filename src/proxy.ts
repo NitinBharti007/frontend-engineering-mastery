@@ -7,7 +7,11 @@ export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   if (config) {
     const supabase = createServerClient(config.url, config.key, {
-      cookieOptions: { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production" },
+      cookieOptions: {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+      },
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll: (values) => {

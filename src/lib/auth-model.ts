@@ -20,8 +20,19 @@ export function parseAuthConfig(url: string | undefined, key: string | undefined
   if (!url || !key) return null;
   try {
     const parsed = new URL(url);
-    if (parsed.username || parsed.password || parsed.search || parsed.hash || parsed.pathname !== "/") return null;
-    if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && ["localhost", "127.0.0.1"].includes(parsed.hostname))) return null;
+    if (
+      parsed.username ||
+      parsed.password ||
+      parsed.search ||
+      parsed.hash ||
+      parsed.pathname !== "/"
+    )
+      return null;
+    if (
+      parsed.protocol !== "https:" &&
+      !(parsed.protocol === "http:" && ["localhost", "127.0.0.1"].includes(parsed.hostname))
+    )
+      return null;
     if (!key.startsWith("sb_publishable_")) return null;
     return { url: parsed.origin, key };
   } catch {
