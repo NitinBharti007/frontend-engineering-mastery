@@ -2,7 +2,12 @@ import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
 import { callbackCode, parseEmail } from "@/lib/auth-model";
 import { serverAuth } from "./server";
-import { beginRecovery, clearRecoveryGrant, clearRecoveryRequest, readRecoveryRequest } from "./recovery";
+import {
+  beginRecovery,
+  clearRecoveryGrant,
+  clearRecoveryRequest,
+  readRecoveryRequest,
+} from "./recovery";
 
 type Destination = "/account" | "/auth/reset-password" | "/auth/link-error";
 

@@ -16,7 +16,11 @@ test("installed SDK sends PKCE challenges for signup, resend and recovery", asyn
     global: {
       fetch: async (input, init) => {
         const url = new URL(typeof input === "string" ? input : (input.url ?? input.href));
-        calls.push({ path: url.pathname, redirect: url.searchParams.get("redirect_to"), body: JSON.parse(init?.body ?? "{}") });
+        calls.push({
+          path: url.pathname,
+          redirect: url.searchParams.get("redirect_to"),
+          body: JSON.parse(init?.body ?? "{}"),
+        });
         return new Response(
           JSON.stringify({ id: "fixture", email: "test@example.com", identities: [] }),
           { status: 200, headers: { "Content-Type": "application/json" } },
