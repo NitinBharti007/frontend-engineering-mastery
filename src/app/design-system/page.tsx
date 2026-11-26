@@ -67,8 +67,8 @@ export default function DesignSystemPage() {
             Understand the <em className="text-primary">why.</em>
           </h2>
           <p className="mb-3 text-[13px] leading-relaxed text-muted-foreground">
-            Editorial serif headings, system sans-serif UI and readable monospace code. Long
-            lessons get a comfortable reading width.
+            Editorial serif headings, system sans-serif UI and readable monospace code. Long lessons
+            get a comfortable reading width.
           </p>
           <pre className="rounded-md bg-muted p-3 text-xs">
             <code className="font-mono">const learning = practice();</code>

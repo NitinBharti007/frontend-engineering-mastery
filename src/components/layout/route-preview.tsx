@@ -29,7 +29,8 @@ export function RoutePreview({
         {children}
         <p className="mt-4 text-sm text-muted-foreground">
           This route is connected to the application shell. Its complete approved interface and
-          learning functionality will be implemented in Milestone 4 and the subsequent content milestones.
+          learning functionality will be implemented in Milestone 4 and the subsequent content
+          milestones.
         </p>
         <Link
           href="/roadmap"

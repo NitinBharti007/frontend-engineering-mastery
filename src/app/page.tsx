@@ -15,7 +15,8 @@ export default function Home() {
         <div className="min-w-0">
           <p className="eyebrow !text-primary">The frontend engineering handbook</p>
           <h1 id="hero-title">
-            Build things.<br />
+            Build things.
+            <br />
             Understand <em>why.</em>
           </h1>
           <p>
@@ -41,8 +42,8 @@ export default function Home() {
         <p className="eyebrow !text-primary">Milestone 03 / Application shell</p>
         <h2 className="mt-2 font-serif text-2xl">The learning workspace is taking shape.</h2>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Explore the real routes, search all 20 modules, switch your study plan and try both themes.
-          The full homepage, lesson and practice screens are the next development milestone.
+          Explore the real routes, search all 20 modules, switch your study plan and try both
+          themes. The full homepage, lesson and practice screens are the next development milestone.
         </p>
         <Link
           className="mt-4 inline-block text-sm font-semibold text-primary hover:underline"

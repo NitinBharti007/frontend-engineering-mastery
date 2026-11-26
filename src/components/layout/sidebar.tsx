@@ -70,7 +70,12 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const track = useLearningTrack();
   return (
     <div className="fem-sidebar-content">
-      <NavGroup title="Workspace" items={workspaceLinks} pathname={pathname} onNavigate={onNavigate} />
+      <NavGroup
+        title="Workspace"
+        items={workspaceLinks}
+        pathname={pathname}
+        onNavigate={onNavigate}
+      />
       <section className="fem-side-track" aria-label="Your learning track">
         <div className="flex items-center justify-between gap-2">
           <span className="eyebrow">Your learning track</span>
@@ -87,13 +92,20 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           View study plan →
         </Link>
       </section>
-      <NavGroup title="Quick access" items={quickLinks} pathname={pathname} onNavigate={onNavigate} />
+      <NavGroup
+        title="Quick access"
+        items={quickLinks}
+        pathname={pathname}
+        onNavigate={onNavigate}
+      />
       <div className="fem-side-bottom">
         <div className="flex items-center gap-2">
           <span className="fem-status-dot" aria-hidden="true" />
           <strong>Handbook · v0.3</strong>
         </div>
-        <p className="mt-1.5">Learning workspace under development. Progress tracking will follow.</p>
+        <p className="mt-1.5">
+          Learning workspace under development. Progress tracking will follow.
+        </p>
       </div>
     </div>
   );

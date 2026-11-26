@@ -11,7 +11,9 @@ export default function Page() {
       heading="Understand the why."
       description="Theory, internal working, examples and interactive explanations."
     >
-      <h2 id="closures" className="mt-3 text-lg font-semibold">05.04 — Understanding closures</h2>
+      <h2 id="closures" className="mt-3 text-lg font-semibold">
+        05.04 — Understanding closures
+      </h2>
     </RoutePreview>
   );
 }

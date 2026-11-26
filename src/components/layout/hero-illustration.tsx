@@ -20,35 +20,103 @@ export function HeroIllustration() {
           strokeWidth="1.5"
           strokeDasharray="4 4"
         />
-        <rect x="17" y="57" width="115" height="45" rx="6" fill="var(--card)" stroke="var(--border)" />
+        <rect
+          x="17"
+          y="57"
+          width="115"
+          height="45"
+          rx="6"
+          fill="var(--card)"
+          stroke="var(--border)"
+        />
         <text x="29" y="75" fill="var(--muted-foreground)" fontSize="9" fontFamily="monospace">
           01 / UNDERSTAND
         </text>
-        <text x="29" y="90" fill="var(--foreground)" fontSize="12" fontFamily="system-ui" fontWeight="650">
+        <text
+          x="29"
+          y="90"
+          fill="var(--foreground)"
+          fontSize="12"
+          fontFamily="system-ui"
+          fontWeight="650"
+        >
           Mental model
         </text>
-        <rect x="289" y="43" width="114" height="45" rx="6" fill="var(--card)" stroke="var(--border)" />
+        <rect
+          x="289"
+          y="43"
+          width="114"
+          height="45"
+          rx="6"
+          fill="var(--card)"
+          stroke="var(--border)"
+        />
         <text x="301" y="61" fill="var(--muted-foreground)" fontSize="9" fontFamily="monospace">
           02 / BUILD
         </text>
-        <text x="301" y="76" fill="var(--foreground)" fontSize="12" fontFamily="system-ui" fontWeight="650">
+        <text
+          x="301"
+          y="76"
+          fill="var(--foreground)"
+          fontSize="12"
+          fontFamily="system-ui"
+          fontWeight="650"
+        >
           Working code
         </text>
-        <rect x="17" y="190" width="115" height="45" rx="6" fill="var(--card)" stroke="var(--border)" />
+        <rect
+          x="17"
+          y="190"
+          width="115"
+          height="45"
+          rx="6"
+          fill="var(--card)"
+          stroke="var(--border)"
+        />
         <text x="29" y="208" fill="var(--muted-foreground)" fontSize="9" fontFamily="monospace">
           03 / DEBUG
         </text>
-        <text x="29" y="223" fill="var(--foreground)" fontSize="12" fontFamily="system-ui" fontWeight="650">
+        <text
+          x="29"
+          y="223"
+          fill="var(--foreground)"
+          fontSize="12"
+          fontFamily="system-ui"
+          fontWeight="650"
+        >
           Find the why
         </text>
-        <rect x="289" y="199" width="114" height="45" rx="6" fill="var(--card)" stroke="var(--border)" />
+        <rect
+          x="289"
+          y="199"
+          width="114"
+          height="45"
+          rx="6"
+          fill="var(--card)"
+          stroke="var(--border)"
+        />
         <text x="301" y="217" fill="var(--muted-foreground)" fontSize="9" fontFamily="monospace">
           04 / REFINE
         </text>
-        <text x="301" y="232" fill="var(--foreground)" fontSize="12" fontFamily="system-ui" fontWeight="650">
+        <text
+          x="301"
+          y="232"
+          fill="var(--foreground)"
+          fontSize="12"
+          fontFamily="system-ui"
+          fontWeight="650"
+        >
           Think in systems
         </text>
-        <rect x="115" y="95" width="190" height="95" rx="9" fill="var(--code)" stroke="var(--border)" />
+        <rect
+          x="115"
+          y="95"
+          width="190"
+          height="95"
+          rx="9"
+          fill="var(--code)"
+          stroke="var(--border)"
+        />
         <path d="M115 116H305" stroke="#ffffff25" />
         <circle cx="128" cy="106" r="2.5" fill="#eba98d" />
         <circle cx="137" cy="106" r="2.5" fill="#efcc88" />
