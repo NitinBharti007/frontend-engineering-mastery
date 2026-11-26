@@ -107,7 +107,7 @@ export function AppShell({
             <kbd>Ctrl K</kbd>
           </button>
           <HeaderThemeToggle />
-          <Link href="/dashboard" className="fem-avatar" aria-label="My learning progress">
+          <Link href="/account" prefetch={false} className="fem-avatar" aria-label="My account">
             FE
           </Link>
         </div>
