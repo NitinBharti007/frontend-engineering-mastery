@@ -3,12 +3,16 @@
 import { useMemo, useSyncExternalStore } from "react";
 import {
   emptyProgress,
+  itemsProgress,
+  progressDelta,
+  progressItems,
   localDay,
   normalizeProgress,
   recordActivity,
   toggleChapterId,
   toggleId,
 } from "./progress-model";
+import { learningSync, enqueueLearning } from "./learning-sync";
 import type { LearningProgress } from "./progress-model";
 
 const key = "fem-learning-progress-v1";
@@ -17,7 +21,7 @@ const initial = JSON.stringify(emptyProgress());
 let memory = initial;
 let sessionOnly = false;
 
-function getSnapshot(): string {
+export function guestProgressSnapshot(): string {
   let raw = memory;
   if (!sessionOnly) {
     try {
@@ -27,6 +31,14 @@ function getSnapshot(): string {
     }
   }
   return JSON.stringify(normalizeProgress(raw, localDay(new Date())));
+}
+
+function getSnapshot(): string {
+  const state = learningSync.get();
+  if (state.mode === "account" && state.snapshot)
+    return JSON.stringify(itemsProgress(state.snapshot.items, localDay(new Date())));
+  if (state.mode === "checking") return JSON.stringify(emptyProgress(localDay(new Date())));
+  return guestProgressSnapshot();
 }
 
 function getServerSnapshot(): string {
@@ -57,7 +69,15 @@ export function useLearningProgress(): LearningProgress {
 function update(change: (current: LearningProgress) => LearningProgress) {
   const day = localDay(new Date());
   const next = change(normalizeProgress(getSnapshot(), day));
-  memory = JSON.stringify(normalizeProgress(JSON.stringify(next), day));
+  const normalized = normalizeProgress(JSON.stringify(next), day);
+  const scope = learningSync.get();
+  if (scope.mode === "checking") return;
+  if (scope.mode === "account") {
+    const delta = progressDelta(normalizeProgress(getSnapshot(), day), normalized);
+    if (delta.add.length || delta.remove.length) enqueueLearning(delta);
+    return;
+  }
+  memory = JSON.stringify(normalized);
   try {
     window.localStorage.setItem(key, memory);
     sessionOnly = false;
@@ -77,5 +97,21 @@ export const learningProgress = {
     update((p) => ({ ...p, activities: recordActivity(p.activities, id) })),
   passLab: () => update((p) => ({ ...p, lab: true })),
   toggleReviewed: (id: number) => update((p) => ({ ...p, reviewed: toggleId(p.reviewed, id) })),
-  reset: () => update(() => emptyProgress(localDay(new Date()))),
+  recordAttempt: (activityId: string, passed: boolean) => {
+    if (learningSync.get().mode === "account")
+      enqueueLearning({ add: [], remove: [], attempt: { activityId, passed } });
+    else if (passed)
+      update((p) => ({ ...p, activities: recordActivity(p.activities, activityId) }));
+  },
+  importGuest: () =>
+    enqueueLearning({
+      add: progressItems(normalizeProgress(guestProgressSnapshot(), localDay(new Date()))),
+      remove: [],
+    }),
+  reset: () => {
+    const state = learningSync.get();
+    if (state.mode === "account" && state.snapshot && state.pending === 0)
+      enqueueLearning({ add: [], remove: [], resetRevision: state.snapshot.revision });
+    else if (state.mode === "guest") update(() => emptyProgress(localDay(new Date())));
+  },
 };

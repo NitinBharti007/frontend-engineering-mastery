@@ -9,6 +9,7 @@ import "../styles/core-pages.css";
 import "../styles/mdx-reader.css";
 import "../styles/interactive-learning.css";
 import "../styles/auth.css";
+import "../styles/learning-sync.css";
 
 export const metadata: Metadata = {
   title: {

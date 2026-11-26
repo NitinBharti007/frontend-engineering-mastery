@@ -29,4 +29,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/account/:path*", "/auth/:path*"] };
+export const config = { matcher: ["/account/:path*", "/auth/:path*", "/api/learning"] };

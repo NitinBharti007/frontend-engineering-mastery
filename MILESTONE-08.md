@@ -1,0 +1,11 @@
+# Milestone 08 — Learning progress synchronization
+
+Apply the version-controlled migration in supabase/migrations/20261126140000_learning_progress.sql to the existing development Supabase project using SQL Editor. Review first; do not apply to an unrelated project. No service-role key or new environment variables are needed. Keep the previous auth settings.
+
+Guest progress and track remain local. Account progress, track and quiz/prediction attempts use authenticated PostgreSQL rows protected by RLS. The API verifies the user and expected account ID; writes require the configured same origin. Ordinary changes merge at item level, same-item changes follow commit order, and reset requires an exact revision. Receipts make retries idempotent. Guest import is explicit, additive and does not erase the guest record. Reset preserves study track and attempt history. Account changes are memory-only until saved; offline changes may be lost on reload or sign-out. Refresh on focus/navigation, online and 30-second polling, not realtime subscriptions. Theme stays device-local. Progress and attempts are self-reported, not a credential.
+
+Manual acceptance: verify guest functionality, apply migration, sign in, verify empty account is separate from guest data, import explicitly, verify chapter/module/task/quiz/challenge progress and study track across two devices, verify wrong and correct quiz submissions count, undo, reset, simultaneous independent changes, stale reset conflict, offline retry, sign-out and second-account isolation, mobile/light/dark, no Suspense warning. Test using disposable accounts. Confirm database RLS with the automated SQL tests before relying on this in production. Never paste private credentials or user tokens into GitHub.
+
+## Request-time authentication regression
+
+The shared server auth factory awaits Next.js connection() before constructing the Supabase client, which reads the clock while checking session expiry. The email callbacks and learning API GET handler also wait for a request. Cache Components and partial prefetching remain enabled. CI builds with loopback-only Supabase fixture settings and exercises guest and authenticated routes with a mocked expired session; it never contacts the development Supabase project. Retest real signed-in navigation, reload and progress sync in development after pulling the fix.

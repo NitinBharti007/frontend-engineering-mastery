@@ -1,5 +1,5 @@
 import "server-only";
-import { NextResponse, type NextRequest } from "next/server";
+import { connection, NextResponse, type NextRequest } from "next/server";
 import { callbackCode, parseEmail } from "@/lib/auth-model";
 import { serverAuth } from "./server";
 import {
@@ -24,6 +24,7 @@ function finish(location: Destination) {
 
 /** Both route handlers select a fixed purpose, never an untrusted URL parameter. */
 export async function handleEmailCallback(request: NextRequest, recovery: boolean) {
+  await connection();
   const code = callbackCode(request.nextUrl.searchParams);
   if (!code) return finish("/auth/link-error");
   const expectedEmail = await readRecoveryRequest();

@@ -1,0 +1,18 @@
+.learning-sync-status {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.core-panel.learning-sync-status {
+  padding: 14px;
+}
+.learning-sync-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.learning-sync-wide {
+  grid-column: 1 / -1;
+}
+.fem-side-bottom .learning-sync-status {
+  margin-top: 8px;
+}

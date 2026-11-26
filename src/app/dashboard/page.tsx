@@ -11,7 +11,7 @@ export default function DashboardPage() {
       <CoreHeading
         eyebrow="Learning journal"
         title="Small steps. Strong foundations."
-        description="Track what you have actually completed and return to the topics that need more attention. Preview progress is stored on this device only."
+        description="Track what you have actually completed and return to the topics that need more attention. Guest progress stays on this device; signed-in learners can synchronize their progress across devices."
       />
       <ProgressDashboard />
       <CoreFooter

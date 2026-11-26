@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { learningSync, enqueueLearning } from "./learning-sync";
 
 export type LearningTrack = "intensive" | "standard";
 const key = "fem-learning-track";
@@ -23,6 +24,9 @@ function subscribe(notify: () => void) {
 }
 
 function getSnapshot(): LearningTrack {
+  const scope = learningSync.get();
+  if (scope.mode === "account") return scope.snapshot?.track ?? "intensive";
+  if (scope.mode === "checking") return "intensive";
   if (sessionOnly) return fallback;
   try {
     const value = window.localStorage.getItem(key);
@@ -37,6 +41,12 @@ function getServerSnapshot(): LearningTrack {
 }
 
 export function setLearningTrack(track: LearningTrack) {
+  const scope = learningSync.get();
+  if (scope.mode === "account") {
+    enqueueLearning({ add: [], remove: [], track });
+    return;
+  }
+  if (scope.mode !== "guest") return;
   fallback = track;
   try {
     window.localStorage.setItem(key, track);

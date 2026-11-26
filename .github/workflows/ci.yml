@@ -34,3 +34,16 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm build
       - run: node tests/production-smoke.mjs
+      # Exercise request-time auth with a loopback fixture, never real credentials.
+      - name: Build with configured Supabase fixture
+        run: pnpm build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:3918
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_fixture
+          AUTH_SITE_URL: http://127.0.0.1:3917
+      - name: Configured authentication runtime smoke checks
+        run: node tests/auth-runtime-smoke.mjs
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:3918
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_fixture
+          AUTH_SITE_URL: http://127.0.0.1:3917

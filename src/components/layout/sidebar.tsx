@@ -16,6 +16,7 @@ import { usePathname } from "next/navigation";
 import { Progress } from "@/components/ui/progress";
 import { isRouteActive, quickLinks, workspaceLinks } from "@/lib/navigation";
 import { useLearningTrack } from "@/lib/learning-track";
+import { SyncStatus } from "@/components/learning/learning-sync-status";
 import { useLearningProgress } from "@/lib/learning-progress";
 
 const icons = {
@@ -113,9 +114,9 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         </Link>
         <div className="flex items-center gap-2">
           <span className="fem-status-dot" aria-hidden="true" />
-          <strong>Handbook · v0.7</strong>
+          <strong>Handbook · v0.8</strong>
         </div>
-        <p className="mt-1.5">Progress stays on this device for now. Accounts are optional.</p>
+        <SyncStatus compact />
       </div>
     </div>
   );

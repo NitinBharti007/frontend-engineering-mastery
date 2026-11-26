@@ -3,8 +3,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { serverAuth } from "@/lib/supabase/server";
-import { signOut } from "@/app/auth/actions";
-import { Button } from "@/components/ui/button";
+
+import { AccountSyncPanel } from "@/components/learning/learning-sync-status";
 
 export const metadata: Metadata = { title: "My account", robots: { index: false, follow: false } };
 
@@ -18,7 +18,7 @@ async function AccountContent() {
       <section className="auth-intro">
         <p className="eyebrow !text-primary">Account / Identity</p>
         <h1>My account</h1>
-        <p>Your verified Supabase identity is separate from the learning history on this device.</p>
+        <p>Your learning progress follows your verified account across devices.</p>
       </section>
       <section className="core-panel auth-card">
         <h2>Account details</h2>
@@ -28,18 +28,10 @@ async function AccountContent() {
           <dt>Email verification</dt>
           <dd>{data.user.email_confirmed_at ? "Verified" : "Pending"}</dd>
         </dl>
-        <p className="core-small core-muted">
-          Cloud progress synchronization is planned for the next milestone. Local progress is not
-          linked to your account yet; avoid sharing a browser profile if privacy matters.
-        </p>
+        <AccountSyncPanel />
         <Link href="/dashboard" className="fem-action">
           Open learning progress
         </Link>
-        <form action={signOut}>
-          <Button type="submit" variant="secondary">
-            Sign out
-          </Button>
-        </form>
       </section>
     </div>
   );
