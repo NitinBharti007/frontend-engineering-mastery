@@ -54,6 +54,21 @@ try {
     "Unknown chapter must render the not-found response.",
   );
   console.log("PASS unknown chapter", missing.status);
+  const auth = await fetch(origin + "/auth", { signal: AbortSignal.timeout(15000) });
+  assert.equal(auth.status, 200);
+  assert.ok((await auth.text()).includes("Continue as guest"));
+  const account = await fetch(origin + "/account", {
+    redirect: "manual",
+    signal: AbortSignal.timeout(15000),
+  });
+  const accountHtml = await account.text();
+  assert.ok(
+    (account.status >= 300 && account.status < 400 && account.headers.get("location")?.includes("/auth")) ||
+      (account.status === 200 && accountHtml.includes("NEXT_REDIRECT") && accountHtml.includes("/auth")),
+    "Guest account access must redirect to auth.",
+  );
+  assert.ok(!accountHtml.includes("Account details"));
+  console.log("PASS guest auth and account protection");
 } finally {
   server.kill();
 }

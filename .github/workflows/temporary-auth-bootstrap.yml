@@ -1,0 +1,48 @@
+name: Temporary auth bootstrap
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  bootstrap:
+    if: github.head_ref == 'feat/6-supabase-authentication'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HUSKY: 0
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm format
+      - name: Emit generated files
+        run: |
+          node --input-type=module <<'NODE'
+          import { execFileSync } from "node:child_process";
+          import { readFileSync } from "node:fs";
+          import { createHash } from "node:crypto";
+          const paths = execFileSync("git", ["diff", "--name-only", "-z"], { encoding: "utf8" }).split("\0").filter(Boolean);
+          for (const path of paths) {
+            if (!(path.startsWith("src/") || path.startsWith("tests/") || ["pnpm-lock.yaml", "package.json", "MILESTONE-07.md", ".gitignore"].includes(path))) throw Error("Unexpected output path");
+            const bytes = readFileSync(path);
+            const chunks = bytes.toString("base64").match(/.{1,6000}/g) ?? [];
+            console.log("FEM_FILE " + JSON.stringify({path, chunks: chunks.length, bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex")}));
+            chunks.forEach((data, index) => console.log("FEM_CHUNK " + JSON.stringify({path, index, data})));
+          }
+          console.log("FEM_DONE " + paths.length);
+          NODE
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm typecheck
+      - run: pnpm build
+      - run: node tests/production-smoke.mjs
