@@ -104,14 +104,7 @@ try {
 
   server = spawn(
     process.execPath,
-    [
-      "node_modules/next/dist/bin/next",
-      "start",
-      "--hostname",
-      "127.0.0.1",
-      "--port",
-      "3917",
-    ],
+    ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", "3917"],
     { stdio: ["ignore", "pipe", "pipe"] },
   );
   for (const stream of [server.stdout, server.stderr]) {
