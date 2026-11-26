@@ -35,7 +35,8 @@ export function guestProgressSnapshot(): string {
 
 function getSnapshot(): string {
   const state = learningSync.get();
-  if (state.mode === "account" && state.snapshot) return JSON.stringify(itemsProgress(state.snapshot.items, localDay(new Date())));
+  if (state.mode === "account" && state.snapshot)
+    return JSON.stringify(itemsProgress(state.snapshot.items, localDay(new Date())));
   if (state.mode === "checking") return JSON.stringify(emptyProgress(localDay(new Date())));
   return guestProgressSnapshot();
 }
@@ -97,13 +98,20 @@ export const learningProgress = {
   passLab: () => update((p) => ({ ...p, lab: true })),
   toggleReviewed: (id: number) => update((p) => ({ ...p, reviewed: toggleId(p.reviewed, id) })),
   recordAttempt: (activityId: string, passed: boolean) => {
-    if (learningSync.get().mode === "account") enqueueLearning({ add: [], remove: [], attempt: { activityId, passed } });
-    else if (passed) update((p) => ({ ...p, activities: recordActivity(p.activities, activityId) }));
+    if (learningSync.get().mode === "account")
+      enqueueLearning({ add: [], remove: [], attempt: { activityId, passed } });
+    else if (passed)
+      update((p) => ({ ...p, activities: recordActivity(p.activities, activityId) }));
   },
-  importGuest: () => enqueueLearning({ add: progressItems(normalizeProgress(guestProgressSnapshot(), localDay(new Date()))), remove: [] }),
+  importGuest: () =>
+    enqueueLearning({
+      add: progressItems(normalizeProgress(guestProgressSnapshot(), localDay(new Date()))),
+      remove: [],
+    }),
   reset: () => {
     const state = learningSync.get();
-    if (state.mode === "account" && state.snapshot && state.pending === 0) enqueueLearning({ add: [], remove: [], resetRevision: state.snapshot.revision });
+    if (state.mode === "account" && state.snapshot && state.pending === 0)
+      enqueueLearning({ add: [], remove: [], resetRevision: state.snapshot.revision });
     else if (state.mode === "guest") update(() => emptyProgress(localDay(new Date())));
   },
 };

@@ -2,8 +2,12 @@
 
 import { useSyncExternalStore } from "react";
 import {
-  isUuid, parseSyncSnapshot, projectPatch,
-  type SyncPatch, type SyncSnapshot, type SyncReply,
+  isUuid,
+  parseSyncSnapshot,
+  projectPatch,
+  type SyncPatch,
+  type SyncSnapshot,
+  type SyncReply,
 } from "./progress-model";
 
 type State = {
@@ -13,7 +17,13 @@ type State = {
   snapshot: SyncSnapshot | null;
   pending: number;
 };
-const initial: State = { mode: "checking", status: "checking", userId: null, snapshot: null, pending: 0 };
+const initial: State = {
+  mode: "checking",
+  status: "checking",
+  userId: null,
+  snapshot: null,
+  pending: 0,
+};
 let state = initial;
 let confirmed: SyncSnapshot | null = null;
 let queue: SyncPatch[] = [];
@@ -23,7 +33,9 @@ let conflict = false;
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 };
 const get = () => state;
 const server = () => initial;
@@ -47,7 +59,12 @@ function clear(mode: "checking" | "guest", status: State["status"]) {
 
 function show(status: State["status"]) {
   if (!confirmed || !state.userId) return;
-  publish({ ...state, status, snapshot: queue.reduce(projectPatch, confirmed), pending: queue.length });
+  publish({
+    ...state,
+    status,
+    snapshot: queue.reduce(projectPatch, confirmed),
+    pending: queue.length,
+  });
 }
 
 async function request(userId?: string, patch?: SyncPatch): Promise<SyncReply> {
@@ -56,7 +73,13 @@ async function request(userId?: string, patch?: SyncPatch): Promise<SyncReply> {
       cache: "no-store",
       credentials: "same-origin",
       signal: AbortSignal.timeout(15000),
-      ...(patch ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId, patch }) } : {}),
+      ...(patch
+        ? {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ userId, patch }),
+          }
+        : {}),
     });
     const data = await res.json();
     if (data.kind === "guest" || data.kind === "identity-changed") return { kind: data.kind };
@@ -91,14 +114,24 @@ export async function syncLearning() {
       conflict = false;
     }
     confirmed = result.snapshot;
-    publish({ mode: "account", status: "synced", userId: result.userId, snapshot: confirmed, pending: queue.length });
+    publish({
+      mode: "account",
+      status: "synced",
+      userId: result.userId,
+      snapshot: confirmed,
+      pending: queue.length,
+    });
     while (queue.length) {
       show("saving");
       const patch = queue[0];
       const response = await request(result.userId, patch);
       if (currentEpoch !== epoch) return;
-      if (response.kind === "guest" || response.kind === "identity-changed" ||
-        ((response.kind === "account" || response.kind === "conflict") && response.userId !== result.userId)) {
+      if (
+        response.kind === "guest" ||
+        response.kind === "identity-changed" ||
+        ((response.kind === "account" || response.kind === "conflict") &&
+          response.userId !== result.userId)
+      ) {
         clear("checking", "checking");
         return;
       }
@@ -133,7 +166,13 @@ export const learningSync = {
   get,
   subscribe,
   retry: syncLearning,
-  forget() { clear("checking", "checking"); },
-  guest() { clear("guest", "local"); },
-  busy() { return running; },
+  forget() {
+    clear("checking", "checking");
+  },
+  guest() {
+    clear("guest", "local");
+  },
+  busy() {
+    return running;
+  },
 };

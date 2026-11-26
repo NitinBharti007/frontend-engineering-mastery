@@ -45,7 +45,9 @@ export function ProgressDashboard() {
   ] as const;
   return (
     <div className="core-progress-grid">
-      <div className="learning-sync-wide"><SyncStatus /></div>
+      <div className="learning-sync-wide">
+        <SyncStatus />
+      </div>
       <section className="core-panel core-progress-summary">
         <svg role="img" aria-label={percent + "% of modules complete"} viewBox="0 0 124 124">
           <circle cx="62" cy="62" r="49" fill="none" stroke="var(--border)" strokeWidth="8" />
@@ -127,7 +129,9 @@ export function ProgressDashboard() {
             onClick={() => {
               if (
                 window.confirm(
-                  sync.mode === "account" ? "Reset synced completion across devices? Your study track and attempt history will remain." : "Reset guest progress on this device? Your theme and study track will remain.",
+                  sync.mode === "account"
+                    ? "Reset synced completion across devices? Your study track and attempt history will remain."
+                    : "Reset guest progress on this device? Your theme and study track will remain.",
                 )
               ) {
                 learningProgress.reset();

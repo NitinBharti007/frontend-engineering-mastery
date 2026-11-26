@@ -130,17 +130,29 @@ export function isLearningTrack(value: unknown): value is LearningTrack {
 }
 
 export function isLearningItem(value: unknown): value is string {
-  return typeof value === "string" && value.length <= 102 &&
-    /^(lesson:closure|m:([1-9]|1[0-9]|20)|c:(0[1-9]|1[0-9]|20)[.](0[1-9]|[1-9][0-9])|i:[1-6]|a:(quiz|prediction|challenge)[.][a-z0-9]+([.-][a-z0-9]+)*|d:[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]):[0-5])$/.test(value);
+  return (
+    typeof value === "string" &&
+    value.length <= 102 &&
+    /^(lesson:closure|m:([1-9]|1[0-9]|20)|c:(0[1-9]|1[0-9]|20)[.](0[1-9]|[1-9][0-9])|i:[1-6]|a:(quiz|prediction|challenge)[.][a-z0-9]+([.-][a-z0-9]+)*|d:[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]):[0-5])$/.test(
+      value,
+    )
+  );
 }
 
 export function isLearningItems(value: unknown): value is string[] {
-  return Array.isArray(value) && value.length <= maxSyncItems && value.every(isLearningItem) &&
-    new Set(value).size === value.length;
+  return (
+    Array.isArray(value) &&
+    value.length <= maxSyncItems &&
+    value.every(isLearningItem) &&
+    new Set(value).size === value.length
+  );
 }
 
 export function isUuid(value: unknown): value is string {
-  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+  return (
+    typeof value === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+  );
 }
 
 function isCounter(value: unknown): value is number {
@@ -154,41 +166,63 @@ export function parseSyncPatch(value: unknown): SyncPatch | null {
   const remove = new Set(p.remove);
   if (p.add.some((item) => remove.has(item))) return null;
   if (p.track !== undefined && !isLearningTrack(p.track)) return null;
-  if (p.attempt !== undefined &&
-    (!p.attempt || typeof p.attempt !== "object" ||
+  if (
+    p.attempt !== undefined &&
+    (!p.attempt ||
+      typeof p.attempt !== "object" ||
       typeof p.attempt.activityId !== "string" ||
       !isLearningItem("a:" + p.attempt.activityId) ||
-      typeof p.attempt.passed !== "boolean")) return null;
-  if (p.resetRevision !== undefined &&
-    (!isCounter(p.resetRevision) || p.add.length || p.remove.length || p.track !== undefined || p.attempt !== undefined)) return null;
+      typeof p.attempt.passed !== "boolean")
+  )
+    return null;
+  if (
+    p.resetRevision !== undefined &&
+    (!isCounter(p.resetRevision) ||
+      p.add.length ||
+      p.remove.length ||
+      p.track !== undefined ||
+      p.attempt !== undefined)
+  )
+    return null;
   return {
     id: p.id,
     add: p.add,
     remove: p.remove,
     ...(p.track === undefined ? {} : { track: p.track }),
     ...(p.resetRevision === undefined ? {} : { resetRevision: p.resetRevision }),
-    ...(p.attempt === undefined ? {} : { attempt: { activityId: p.attempt.activityId, passed: p.attempt.passed } }),
+    ...(p.attempt === undefined
+      ? {}
+      : { attempt: { activityId: p.attempt.activityId, passed: p.attempt.passed } }),
   };
 }
 
 export function parseSyncSnapshot(value: unknown): SyncSnapshot | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const p = value as Partial<SyncSnapshot>;
-  if (!isLearningItems(p.items) || !isLearningTrack(p.track) ||
-    !isCounter(p.revision) || !isCounter(p.attempts)) return null;
+  if (
+    !isLearningItems(p.items) ||
+    !isLearningTrack(p.track) ||
+    !isCounter(p.revision) ||
+    !isCounter(p.attempts)
+  )
+    return null;
   return { items: [...p.items].sort(), track: p.track, revision: p.revision, attempts: p.attempts };
 }
 
 export function progressItems(progress: LearningProgress): string[] {
-  return [...new Set([
-    ...progress.modules.map((id) => "m:" + id),
-    ...progress.chapters.map((id) => "c:" + id),
-    ...progress.activities.map((id) => "a:" + id),
-    ...progress.reviewed.map((id) => "i:" + id),
-    ...progress.tasks.map((id) => "d:" + progress.taskDay + ":" + id),
-    ...(progress.lesson ? ["lesson:closure"] : []),
-    ...(progress.lab ? ["a:challenge.remove-duplicates"] : []),
-  ].filter(isLearningItem))].sort();
+  return [
+    ...new Set(
+      [
+        ...progress.modules.map((id) => "m:" + id),
+        ...progress.chapters.map((id) => "c:" + id),
+        ...progress.activities.map((id) => "a:" + id),
+        ...progress.reviewed.map((id) => "i:" + id),
+        ...progress.tasks.map((id) => "d:" + progress.taskDay + ":" + id),
+        ...(progress.lesson ? ["lesson:closure"] : []),
+        ...(progress.lab ? ["a:challenge.remove-duplicates"] : []),
+      ].filter(isLearningItem),
+    ),
+  ].sort();
 }
 
 export function itemsProgress(items: readonly string[], day: string): LearningProgress {

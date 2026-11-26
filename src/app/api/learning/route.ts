@@ -4,7 +4,10 @@ import { authSiteOrigin } from "@/lib/supabase/config";
 import { isUuid, maxSyncBytes, parseSyncPatch, parseSyncSnapshot } from "@/lib/progress-model";
 
 function reply(body: unknown, status = 200) {
-  return NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store", "Vary": "Cookie" } });
+  return NextResponse.json(body, {
+    status,
+    headers: { "Cache-Control": "private, no-store", Vary: "Cookie" },
+  });
 }
 
 function snapshot(row: Record<string, unknown>) {
@@ -20,7 +23,12 @@ async function identity() {
   const client = await serverAuth();
   if (!client) return { kind: "guest" } as const;
   const { data, error } = await client.auth.getUser();
-  if (error && error.name !== "AuthSessionMissingError" && error.status !== 401 && error.status !== 403) {
+  if (
+    error &&
+    error.name !== "AuthSessionMissingError" &&
+    error.status !== 401 &&
+    error.status !== 403
+  ) {
     return { kind: "unavailable" } as const;
   }
   if (!data.user?.email_confirmed_at) return { kind: "guest" } as const;
@@ -29,10 +37,13 @@ async function identity() {
 
 export async function GET() {
   const auth = await identity();
-  if (auth.kind !== "account") return reply({ kind: auth.kind }, auth.kind === "unavailable" ? 503 : 200);
-  const { data, error } = await auth.client.from("learning_profiles")
+  if (auth.kind !== "account")
+    return reply({ kind: auth.kind }, auth.kind === "unavailable" ? 503 : 200);
+  const { data, error } = await auth.client
+    .from("learning_profiles")
     .select("completed_items,study_track,revision,attempt_count")
-    .eq("user_id", auth.userId).maybeSingle();
+    .eq("user_id", auth.userId)
+    .maybeSingle();
   if (error) return reply({ kind: "unavailable" }, 503);
   const state = data ? snapshot(data) : { items: [], track: "intensive", revision: 0, attempts: 0 };
   if (!state) return reply({ kind: "unavailable" }, 503);
@@ -41,8 +52,11 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const site = authSiteOrigin();
-  if (!site || request.headers.get("origin") !== site ||
-    !request.headers.get("content-type")?.startsWith("application/json")) {
+  if (
+    !site ||
+    request.headers.get("origin") !== site ||
+    !request.headers.get("content-type")?.startsWith("application/json")
+  ) {
     return reply({ kind: "unavailable" }, 403);
   }
   const auth = await identity();
@@ -70,7 +84,8 @@ export async function POST(request: Request) {
   }
   if (!body || typeof body !== "object") return reply({ kind: "unavailable" }, 400);
   const input = body as { userId?: unknown; patch?: unknown };
-  if (!isUuid(input.userId) || input.userId !== auth.userId) return reply({ kind: "identity-changed" }, 409);
+  if (!isUuid(input.userId) || input.userId !== auth.userId)
+    return reply({ kind: "identity-changed" }, 409);
   const patch = parseSyncPatch(input.patch);
   if (!patch) return reply({ kind: "unavailable" }, 400);
   const { data, error } = await auth.client.rpc("fem_apply_learning_patch", {
@@ -83,8 +98,13 @@ export async function POST(request: Request) {
     p_activity_id: patch.attempt?.activityId ?? null,
     p_passed: patch.attempt?.passed ?? null,
   });
-  if (error || !data || !["applied", "conflict"].includes(data.status)) return reply({ kind: "unavailable" }, 503);
+  if (error || !data || !["applied", "conflict"].includes(data.status))
+    return reply({ kind: "unavailable" }, 503);
   const state = snapshot(data.snapshot);
   if (!state) return reply({ kind: "unavailable" }, 503);
-  return reply({ kind: data.status === "conflict" ? "conflict" : "account", userId: auth.userId, snapshot: state });
+  return reply({
+    kind: data.status === "conflict" ? "conflict" : "account",
+    userId: auth.userId,
+    snapshot: state,
+  });
 }

@@ -29,7 +29,9 @@ async function AccountContent() {
           <dd>{data.user.email_confirmed_at ? "Verified" : "Pending"}</dd>
         </dl>
         <AccountSyncPanel />
-        <Link href="/dashboard" className="fem-action">Open learning progress</Link>
+        <Link href="/dashboard" className="fem-action">
+          Open learning progress
+        </Link>
       </section>
     </div>
   );
