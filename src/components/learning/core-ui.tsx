@@ -1,12 +1,4 @@
-import {
-  Box,
-  CodeXml,
-  Globe,
-  Layers,
-  ShieldCheck,
-  Sparkles,
-  SquareTerminal,
-} from "lucide-react";
+import { Box, CodeXml, Globe, Layers, ShieldCheck, Sparkles, SquareTerminal } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { phases } from "@/lib/core-data";
@@ -61,15 +53,7 @@ export function Breadcrumb({ area, title }: { area: string; title: string }) {
   );
 }
 
-export function CoreFooter({
-  note,
-  href,
-  label,
-}: {
-  note: string;
-  href: string;
-  label: string;
-}) {
+export function CoreFooter({ note, href, label }: { note: string; href: string; label: string }) {
   return (
     <footer className="core-footer">
       <span>{note}</span>

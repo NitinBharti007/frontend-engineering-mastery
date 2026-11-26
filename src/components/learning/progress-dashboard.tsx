@@ -17,7 +17,11 @@ export function ProgressDashboard() {
     ["Sample lesson", progress.lesson ? "Completed" : "Not completed", progress.lesson],
     ["Coding challenge", progress.lab ? "Passed" : "Not passed", progress.lab],
     ["Today's study tasks", progress.tasks.length + "/6", progress.tasks.length === 6],
-    ["Interview questions reviewed", progress.reviewed.length + "/6", progress.reviewed.length === 6],
+    [
+      "Interview questions reviewed",
+      progress.reviewed.length + "/6",
+      progress.reviewed.length === 6,
+    ],
   ] as const;
   return (
     <div className="core-progress-grid">
@@ -37,7 +41,14 @@ export function ProgressDashboard() {
             strokeWidth="8"
             transform="rotate(-90 62 62)"
           />
-          <text x="62" y="59" fill="var(--foreground)" fontSize="25" fontWeight="700" textAnchor="middle">
+          <text
+            x="62"
+            y="59"
+            fill="var(--foreground)"
+            fontSize="25"
+            fontWeight="700"
+            textAnchor="middle"
+          >
             {percent}%
           </text>
           <text x="62" y="76" fill="var(--muted-foreground)" fontSize="10" textAnchor="middle">
@@ -47,7 +58,11 @@ export function ProgressDashboard() {
         <div className="min-w-0">
           <p className="eyebrow !text-primary">Curriculum progress</p>
           <h2>{count} of 20 complete</h2>
-          <p>{track === "standard" ? "Standard study plan · 28 weeks" : "Intensive study plan · 35 days"}</p>
+          <p>
+            {track === "standard"
+              ? "Standard study plan · 28 weeks"
+              : "Intensive study plan · 35 days"}
+          </p>
           <Link href="/roadmap" className="fem-action core-smallbtn mt-3">
             Open roadmap
           </Link>
@@ -71,7 +86,9 @@ export function ProgressDashboard() {
               <div key={phase.name} className="grid gap-2">
                 <div className="core-row core-between">
                   <span>{phase.name}</span>
-                  <span className="core-muted">{completed}/{phase.ids.length}</span>
+                  <span className="core-muted">
+                    {completed}/{phase.ids.length}
+                  </span>
                 </div>
                 <Progress value={(completed / phase.ids.length) * 100} label={phase.name} />
               </div>
@@ -86,7 +103,11 @@ export function ProgressDashboard() {
             type="button"
             className="fem-action core-smallbtn"
             onClick={() => {
-              if (window.confirm("Reset all local learning progress? Your theme and study track will be preserved.")) {
+              if (
+                window.confirm(
+                  "Reset all local learning progress? Your theme and study track will be preserved.",
+                )
+              ) {
                 learningProgress.reset();
               }
             }}
@@ -96,7 +117,9 @@ export function ProgressDashboard() {
         </div>
         <div className="mt-3">
           {count === 0 ? (
-            <p className="core-small core-muted">No modules completed yet. Start with the roadmap.</p>
+            <p className="core-small core-muted">
+              No modules completed yet. Start with the roadmap.
+            </p>
           ) : (
             progress.modules.map((id) => (
               <div key={id} className="core-entry">

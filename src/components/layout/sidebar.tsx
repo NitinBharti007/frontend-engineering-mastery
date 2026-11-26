@@ -85,7 +85,9 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         </div>
         <strong>{track === "intensive" ? "Intensive · 35 days" : "Standard · 28 weeks"}</strong>
         <Progress value={progress.modules.length * 5} label="Module completion" />
-        <span className="text-xs text-muted-foreground">{progress.modules.length} of 20 modules</span>
+        <span className="text-xs text-muted-foreground">
+          {progress.modules.length} of 20 modules
+        </span>
         <Link
           href="/roadmap"
           onClick={onNavigate}

@@ -24,7 +24,7 @@ export function CodeEditor({
   const passed = result?.tests.filter((item) => item.pass).length ?? 0;
   const output = running
     ? "Running…"
-    : result?.error ??
+    : (result?.error ??
       (result?.logs.length
         ? result.logs.join("\n")
         : result
@@ -35,9 +35,12 @@ export function CodeEditor({
               : "Review the failed cases and try again."
           : lesson
             ? "Ready to run."
-            : "Write a solution and run the tests.");
+            : "Write a solution and run the tests."));
   return (
-    <section className="core-codebox" aria-label={lesson ? "Closure code experiment" : "Challenge editor"}>
+    <section
+      className="core-codebox"
+      aria-label={lesson ? "Closure code experiment" : "Challenge editor"}
+    >
       <div className="core-code-head">
         <strong>{lesson ? "counter.js" : "solution.js"} · editable</strong>
         <div className="core-row core-wrap gap-1.5">
@@ -57,7 +60,9 @@ export function CodeEditor({
       </div>
       <textarea
         className="core-editor"
-        aria-label={lesson ? "Editable JavaScript counter example" : "JavaScript coding challenge editor"}
+        aria-label={
+          lesson ? "Editable JavaScript counter example" : "JavaScript coding challenge editor"
+        }
         value={code}
         onChange={(event) => onChange(event.target.value)}
         spellCheck={false}
@@ -70,7 +75,13 @@ export function CodeEditor({
           <small>{lesson ? "Console output" : "Test results · 5 cases"}</small>
           {!lesson && (
             <small role="status" className="core-test-summary">
-              {running ? "Running" : result?.error ? "Error" : result ? passed + "/5 passed" : "Not run"}
+              {running
+                ? "Running"
+                : result?.error
+                  ? "Error"
+                  : result
+                    ? passed + "/5 passed"
+                    : "Not run"}
             </small>
           )}
         </div>
@@ -78,14 +89,20 @@ export function CodeEditor({
           <div className="core-test-list">
             {result.tests.map((item) => (
               <div className={"core-test-row " + (item.pass ? "pass" : "fail")} key={item.name}>
-                {item.pass ? <Check size={16} aria-hidden="true" /> : <X size={16} aria-hidden="true" />}
+                {item.pass ? (
+                  <Check size={16} aria-hidden="true" />
+                ) : (
+                  <X size={16} aria-hidden="true" />
+                )}
                 <span>{item.name}</span>
                 <span>{item.pass ? "PASS" : "FAIL"}</span>
               </div>
             ))}
           </div>
         )}
-        <pre className={result?.error ? "error" : ""} aria-live="polite">{output}</pre>
+        <pre className={result?.error ? "error" : ""} aria-live="polite">
+          {output}
+        </pre>
       </div>
     </section>
   );

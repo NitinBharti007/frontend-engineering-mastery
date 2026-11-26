@@ -60,9 +60,14 @@
         window.addEventListener("message", (event) => {
           if (event.source !== window.parent || started) return;
           const request = event.data;
-          if (request?.kind !== "fem-run" || typeof request.id !== "string" ||
-              typeof request.code !== "string" || request.code.length > 16000 ||
-              !["lesson", "test"].includes(request.mode)) return;
+          if (
+            request?.kind !== "fem-run" ||
+            typeof request.id !== "string" ||
+            typeof request.code !== "string" ||
+            request.code.length > 16000 ||
+            !["lesson", "test"].includes(request.mode)
+          )
+            return;
           started = true;
           let worker;
           let url;
@@ -81,7 +86,11 @@
             worker = new Worker(url);
             worker.onmessage = (message) => finish(message.data);
             worker.onerror = (error) => finish({ error: error.message || "Worker failed." });
-            timer = setTimeout(() => finish({ error: "Execution stopped after 2 seconds. Check for an infinite loop." }), 2000);
+            timer = setTimeout(
+              () =>
+                finish({ error: "Execution stopped after 2 seconds. Check for an infinite loop." }),
+              2000,
+            );
             worker.postMessage({ code: request.code, mode: request.mode });
           } catch (error) {
             finish({ error: String(error) });

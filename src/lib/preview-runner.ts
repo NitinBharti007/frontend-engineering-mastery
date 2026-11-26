@@ -46,7 +46,10 @@ function normalize(value: unknown, mode: PreviewMode): PreviewResult {
   if (!value || typeof value !== "object") return failure("Invalid preview response.");
   const data = value as Partial<PreviewResult>;
   const logs = Array.isArray(data.logs)
-    ? data.logs.filter((line): line is string => typeof line === "string").slice(0, 100).map((line) => line.slice(0, 1000))
+    ? data.logs
+        .filter((line): line is string => typeof line === "string")
+        .slice(0, 100)
+        .map((line) => line.slice(0, 1000))
     : [];
   if (typeof data.error === "string") return { logs, tests: [], error: data.error.slice(0, 2000) };
   if (mode === "lesson") return { logs, tests: [] };
@@ -69,7 +72,8 @@ export function runPreview(
   signal: AbortSignal,
 ): Promise<PreviewResult> {
   if (signal.aborted) return Promise.resolve(failure("Run cancelled."));
-  if (code.length > 16_000) return Promise.resolve(failure("Keep the example below 16,000 characters."));
+  if (code.length > 16_000)
+    return Promise.resolve(failure("Keep the example below 16,000 characters."));
   return new Promise((resolve) => {
     const frame = document.createElement("iframe");
     frame.title = "Isolated JavaScript preview";
@@ -102,7 +106,10 @@ export function runPreview(
     }
     window.addEventListener("message", receive);
     signal.addEventListener("abort", abort, { once: true });
-    timer = window.setTimeout(() => finish(failure("Preview stopped or unavailable. Check for an infinite loop.")), 5000);
+    timer = window.setTimeout(
+      () => finish(failure("Preview stopped or unavailable. Check for an infinite loop.")),
+      5000,
+    );
     frame.src = "/learning-preview/runner.html";
     document.body.append(frame);
   });

@@ -19,9 +19,9 @@ export function localDay(date: Date): string {
 
 function validIds(value: unknown, min: number, max: number): number[] {
   if (!Array.isArray(value)) return [];
-  return [...new Set(value.filter((n): n is number => Number.isInteger(n) && n >= min && n <= max))].sort(
-    (a, b) => a - b,
-  );
+  return [
+    ...new Set(value.filter((n): n is number => Number.isInteger(n) && n >= min && n <= max)),
+  ].sort((a, b) => a - b);
 }
 
 export function normalizeProgress(raw: string | null, day: string): LearningProgress {

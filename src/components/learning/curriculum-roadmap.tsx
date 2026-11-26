@@ -77,7 +77,10 @@ export function CurriculumRoadmap() {
                   )}
                 </div>
                 {id === 5 ? (
-                  <Link href="/learn#closures" className="fem-action core-smallbtn core-module-open">
+                  <Link
+                    href="/learn#closures"
+                    className="fem-action core-smallbtn core-module-open"
+                  >
                     Sample lesson
                   </Link>
                 ) : (
