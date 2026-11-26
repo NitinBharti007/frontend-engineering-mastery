@@ -22,7 +22,9 @@ export function StepVisualizer({ title, steps }: { title: string; steps: Step[] 
     <section className="core-panel mdx-interaction learning-visualizer" aria-label={title}>
       <div className="core-row core-between core-wrap">
         <strong>{title}</strong>
-        <span className="core-tag">Step {active + 1} / {steps.length}</span>
+        <span className="core-tag">
+          Step {active + 1} / {steps.length}
+        </span>
       </div>
       <div className="mdx-journey learning-steps" role="group" aria-label="Select step">
         {steps.map((item, i) => (
@@ -48,9 +50,25 @@ export function StepVisualizer({ title, steps }: { title: string; steps: Step[] 
         )}
       </div>
       <div className="core-row core-between core-wrap">
-        <button type="button" className="fem-action core-smallbtn" disabled={active === 0} onClick={() => setIndex(active - 1)}>Previous</button>
-        <button type="button" className="fem-action core-smallbtn" onClick={() => setIndex(0)}>Reset</button>
-        <button type="button" className="fem-action fem-action-primary core-smallbtn" disabled={active === steps.length - 1} onClick={() => setIndex(active + 1)}>Next step →</button>
+        <button
+          type="button"
+          className="fem-action core-smallbtn"
+          disabled={active === 0}
+          onClick={() => setIndex(active - 1)}
+        >
+          Previous
+        </button>
+        <button type="button" className="fem-action core-smallbtn" onClick={() => setIndex(0)}>
+          Reset
+        </button>
+        <button
+          type="button"
+          className="fem-action fem-action-primary core-smallbtn"
+          disabled={active === steps.length - 1}
+          onClick={() => setIndex(active + 1)}
+        >
+          Next step →
+        </button>
       </div>
       <div className="learning-step-track" aria-hidden="true">
         <div style={{ width: ((active + 1) / steps.length) * 100 + "%" }} />
@@ -84,7 +102,10 @@ const journey = [
 
 export function RequestJourney() {
   return (
-    <StepVisualizer title="Interactive mental model / simplified journey" steps={journey.map(([title, description]) => ({ title, description }))} />
+    <StepVisualizer
+      title="Interactive mental model / simplified journey"
+      steps={journey.map(([title, description]) => ({ title, description }))}
+    />
   );
 }
 
@@ -105,14 +126,19 @@ export function KnowledgeCheck({ activityId, question, options, correct, explana
   const passed = isCorrectSelection(selected, correct);
   const completed = activityId && progress.activities.includes(activityId);
   return (
-    <form className="core-panel core-quiz mdx-interaction" onSubmit={(event) => {
-      event.preventDefault();
-      if (!selected.length) return;
-      setChecked(true);
-      if (passed && activityId) learningProgress.completeActivity(activityId);
-    }}>
+    <form
+      className="core-panel core-quiz mdx-interaction"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!selected.length) return;
+        setChecked(true);
+        if (passed && activityId) learningProgress.completeActivity(activityId);
+      }}
+    >
       <div className="core-row core-between core-wrap">
-        <span className="eyebrow !text-primary">{multiple ? "Multiple answers" : "Knowledge check"}</span>
+        <span className="eyebrow !text-primary">
+          {multiple ? "Multiple answers" : "Knowledge check"}
+        </span>
         {completed && <span className="core-tag core-green">Previously correct</span>}
       </div>
       <fieldset className="min-w-0">
@@ -126,7 +152,13 @@ export function KnowledgeCheck({ activityId, question, options, correct, explana
                 name={group}
                 checked={selected.includes(i)}
                 onChange={() => {
-                  setSelected((current) => multiple ? current.includes(i) ? current.filter((item) => item !== i) : [...current, i] : [i]);
+                  setSelected((current) =>
+                    multiple
+                      ? current.includes(i)
+                        ? current.filter((item) => item !== i)
+                        : [...current, i]
+                      : [i],
+                  );
                   setChecked(false);
                 }}
               />
@@ -136,15 +168,28 @@ export function KnowledgeCheck({ activityId, question, options, correct, explana
         </div>
       </fieldset>
       <div className="core-row core-wrap">
-        <button type="submit" disabled={!selected.length} className="fem-action fem-action-primary core-smallbtn">Check answer</button>
-        <button type="button" className="fem-action core-smallbtn" onClick={() => {
-          setSelected([]);
-          setChecked(false);
-        }}>Reset</button>
+        <button
+          type="submit"
+          disabled={!selected.length}
+          className="fem-action fem-action-primary core-smallbtn"
+        >
+          Check answer
+        </button>
+        <button
+          type="button"
+          className="fem-action core-smallbtn"
+          onClick={() => {
+            setSelected([]);
+            setChecked(false);
+          }}
+        >
+          Reset
+        </button>
       </div>
       {checked && (
         <div className={"core-feedback" + (passed ? "" : " wrong")} role="status">
-          {passed ? "Correct! " : "Not quite. "}{explanation}
+          {passed ? "Correct! " : "Not quite. "}
+          {explanation}
         </div>
       )}
     </form>
@@ -155,7 +200,9 @@ export function PredictOutput({ code, ...quiz }: QuizProps & { code: string }) {
   return (
     <section className="learning-prediction" aria-label="Predict the output">
       <div className="eyebrow !text-primary">Predict the output / active recall</div>
-      <CopyablePre><code>{code}</code></CopyablePre>
+      <CopyablePre>
+        <code>{code}</code>
+      </CopyablePre>
       <KnowledgeCheck {...quiz} />
     </section>
   );

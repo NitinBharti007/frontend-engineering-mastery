@@ -39,7 +39,10 @@ export function CodePlayground({
           preview.reset();
         }}
       />
-      <p className="core-small core-muted">Synchronous JavaScript in an isolated browser worker. No DOM, network or server access is intended. Results are local practice, not a secure assessment.</p>
+      <p className="core-small core-muted">
+        Synchronous JavaScript in an isolated browser worker. No DOM, network or server access is
+        intended. Results are local practice, not a secure assessment.
+      </p>
     </section>
   );
 }

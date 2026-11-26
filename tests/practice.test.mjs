@@ -25,7 +25,9 @@ test("preview responses enforce case identity and bounded output", () => {
   const tests = challengeSpecs.test.cases.map(({ name }) => ({ name, pass: true }));
   assert.equal(allTestsPassed(normalizePreview({ logs: [], tests }, "test"), "test"), true);
   assert.ok(normalizePreview({ tests: tests.slice(1) }, "test").error);
-  assert.ok(normalizePreview({ tests: tests.map((item) => ({ ...item, pass: "yes" })) }, "test").error);
+  assert.ok(
+    normalizePreview({ tests: tests.map((item) => ({ ...item, pass: "yes" })) }, "test").error,
+  );
   assert.equal(allTestsPassed({ logs: [], tests: [] }, "lesson"), false);
   const logs = Array.from({ length: 120 }, () => "x".repeat(1500));
   const result = normalizePreview({ logs }, "lesson");
@@ -56,12 +58,20 @@ test("iframe worker evaluates trusted fixtures for both modes and catches syntax
   const source = html.match(/const workerSource = String\.raw`([\s\S]*?)`;/)?.[1];
   assert.ok(source);
   assert.ok(html.includes("connect-src 'none'"));
-  assert.ok(html.includes("self.origin === \"null\""));
+  assert.ok(html.includes('self.origin === "null"'));
   const runner = (mode, code, cases) => {
     let result;
-    const self = { postMessage: (value) => { result = value; } };
+    const self = {
+      postMessage: (value) => {
+        result = value;
+      },
+    };
     vm.runInNewContext(source, { self }, { timeout: 1000 });
-    vm.runInNewContext("self.onmessage({data})", { self, data: { mode, code, cases } }, { timeout: 1000 });
+    vm.runInNewContext(
+      "self.onmessage({data})",
+      { self, data: { mode, code, cases } },
+      { timeout: 1000 },
+    );
     return normalizePreview(result, mode);
   };
   for (const mode of challengeModes) {

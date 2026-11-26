@@ -124,7 +124,11 @@ If the document spends most of its time waiting for a response, investigate the 
 <KnowledgeCheck
   activityId="quiz.01.01.protocols"
   question="Which statements are accurate? Select all that apply."
-  options={["TCP provides an ordered reliable byte stream.", "HTTP/3 uses QUIC.", "Every navigation requires a new DNS lookup."]}
+  options={[
+    "TCP provides an ordered reliable byte stream.",
+    "HTTP/3 uses QUIC.",
+    "Every navigation requires a new DNS lookup.",
+  ]}
   correct={[0, 1]}
   explanation="TCP and QUIC offer different transport models; caches and connection reuse mean a navigation may not need a fresh DNS lookup."
 />

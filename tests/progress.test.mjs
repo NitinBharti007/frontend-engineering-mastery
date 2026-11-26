@@ -87,5 +87,7 @@ test("activity completion is idempotent and legacy lab progress migrates", () =>
   assert.deepEqual(recordActivity(after, "invalid"), after);
   assert.deepEqual(before, ["quiz.01.02.dns"]);
   assert.equal(normalizeProgress(JSON.stringify({ activities: after }), "").lab, true);
-  assert.deepEqual(normalizeProgress(JSON.stringify({ lab: true }), "").activities, ["challenge.remove-duplicates"]);
+  assert.deepEqual(normalizeProgress(JSON.stringify({ lab: true }), "").activities, [
+    "challenge.remove-duplicates",
+  ]);
 });

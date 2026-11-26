@@ -9,7 +9,9 @@ export function CopyablePre(props: ComponentPropsWithoutRef<"pre">) {
     <div className="learning-snippet">
       <div className="learning-snippet-header">
         <span>Code example</span>
-        <CopyButton getText={() => (ref.current?.querySelector("code") ?? ref.current)?.textContent ?? ""} />
+        <CopyButton
+          getText={() => (ref.current?.querySelector("code") ?? ref.current)?.textContent ?? ""}
+        />
       </div>
       <pre {...props} ref={ref} />
     </div>

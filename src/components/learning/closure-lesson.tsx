@@ -171,7 +171,11 @@ export function ClosureLesson() {
             Change the initial value or call the function again. Run the example and compare the
             output with your prediction.
           </p>
-          <CodePlayground initialCode={lessonCode} filename="counter.js" title="Experiment with the retained binding" />
+          <CodePlayground
+            initialCode={lessonCode}
+            filename="counter.js"
+            title="Experiment with the retained binding"
+          />
         </section>
         <section className="core-lesson-section" id="production">
           <p className="eyebrow !text-primary">03 / Production thinking</p>
@@ -193,7 +197,11 @@ export function ClosureLesson() {
           <KnowledgeCheck
             activityId="quiz.closure-binding"
             question="Why does the count persist?"
-            options={["The variable becomes global.", "The returned function retains access to the outer binding.", "JavaScript copies the variable on every call."]}
+            options={[
+              "The variable becomes global.",
+              "The returned function retains access to the outer binding.",
+              "JavaScript copies the variable on every call.",
+            ]}
             correct={1}
             explanation="A closure retains access to the outer lexical binding."
           />

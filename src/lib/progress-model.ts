@@ -53,9 +53,18 @@ export function toggleChapterId(ids: readonly string[], id: string): string[] {
 
 export function completedActivities(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
-  return [...new Set(value.filter((id): id is string =>
-    typeof id === "string" && id.length <= 100 && /^(quiz|prediction|challenge)\.[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(id)
-  ))].sort().slice(0, 10000);
+  return [
+    ...new Set(
+      value.filter(
+        (id): id is string =>
+          typeof id === "string" &&
+          id.length <= 100 &&
+          /^(quiz|prediction|challenge)\.[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(id),
+      ),
+    ),
+  ]
+    .sort()
+    .slice(0, 10000);
 }
 
 export function recordActivity(ids: readonly string[], id: string): string[] {

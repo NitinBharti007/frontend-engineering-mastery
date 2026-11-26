@@ -28,14 +28,17 @@ export const challengeSpecs: Record<ChallengeMode, ChallengeSpec> = {
     title: "Remove duplicates",
     difficulty: "Easy · Arrays",
     signature: "removeDuplicates(arr)",
-    description: "Return unique values in their original insertion order. Do not mutate the input array.",
-    starter: "function removeDuplicates(arr) {\n  // Write your implementation here.\n  return arr;\n}",
+    description:
+      "Return unique values in their original insertion order. Do not mutate the input array.",
+    starter:
+      "function removeDuplicates(arr) {\n  // Write your implementation here.\n  return arr;\n}",
     solution: "function removeDuplicates(arr) {\n  return [...new Set(arr)];\n}",
     hints: [
       "Which built-in data structure stores unique values and preserves insertion order?",
       "Try empty arrays, repeated values, and mixed strings and numbers. Keep the input unchanged.",
     ],
-    explanation: "Typical Set implementations give expected O(n) time and O(n) extra space. Objects are deduplicated by identity, not deep equality.",
+    explanation:
+      "Typical Set implementations give expected O(n) time and O(n) extra space. Objects are deduplicated by identity, not deep equality.",
     cases: [
       { name: "Repeated numbers", input: [1, 2, 2, 3], expected: [1, 2, 3] },
       { name: "All duplicates", input: [1, 1, 1], expected: [1] },
@@ -50,14 +53,18 @@ export const challengeSpecs: Record<ChallengeMode, ChallengeSpec> = {
     title: "Sum positive numbers",
     difficulty: "Easy · Arrays",
     signature: "sumPositive(numbers)",
-    description: "Return the sum of strictly positive numbers. The input contains finite integers. Do not mutate the input.",
-    starter: "function sumPositive(numbers) {\n  // Write your implementation here.\n  return 0;\n}",
-    solution: "function sumPositive(numbers) {\n  return numbers.reduce((sum, n) => n > 0 ? sum + n : sum, 0);\n}",
+    description:
+      "Return the sum of strictly positive numbers. The input contains finite integers. Do not mutate the input.",
+    starter:
+      "function sumPositive(numbers) {\n  // Write your implementation here.\n  return 0;\n}",
+    solution:
+      "function sumPositive(numbers) {\n  return numbers.reduce((sum, n) => n > 0 ? sum + n : sum, 0);\n}",
     hints: [
       "Zero is not positive. Include only values greater than zero.",
       "Use an initial accumulator of zero so an empty array works.",
     ],
-    explanation: "A single reduce pass takes O(n) time and O(1) extra working space. A filter followed by reduce creates an intermediate array.",
+    explanation:
+      "A single reduce pass takes O(n) time and O(1) extra working space. A filter followed by reduce creates an intermediate array.",
     cases: [
       { name: "Mixed signs", input: [-3, 4, 0, 5, -2], expected: 9 },
       { name: "All negative", input: [-8, -1], expected: 0 },
@@ -81,15 +88,23 @@ export const assessmentIds = [
   "prediction.lab.closure",
 ] as const;
 
-export const activityIds = [...assessmentIds, ...challengeModes.map((mode) => challengeSpecs[mode].id)];
+export const activityIds = [
+  ...assessmentIds,
+  ...challengeModes.map((mode) => challengeSpecs[mode].id),
+];
 
-export function isCorrectSelection(selected: readonly number[], correct: number | readonly number[]) {
+export function isCorrectSelection(
+  selected: readonly number[],
+  correct: number | readonly number[],
+) {
   const expected = typeof correct === "number" ? [correct] : correct;
-  return expected.length > 0 &&
+  return (
+    expected.length > 0 &&
     new Set(expected).size === expected.length &&
     new Set(selected).size === selected.length &&
     selected.length === expected.length &&
-    expected.every((value) => selected.includes(value));
+    expected.every((value) => selected.includes(value))
+  );
 }
 
 export type PreviewResult = {
@@ -115,16 +130,30 @@ export function normalizePreview(value: unknown, mode: PreviewMode): PreviewResu
   if (typeof data.error === "string") return { logs, tests: [], error: data.error.slice(0, 2000) };
   if (mode === "lesson") return { logs, tests: [] };
   const cases = challengeSpecs[mode].cases;
-  if (!Array.isArray(data.tests) || data.tests.length !== cases.length ||
-      cases.some(({ name }, index) => data.tests?.[index]?.name !== name || typeof data.tests?.[index]?.pass !== "boolean")) {
+  if (
+    !Array.isArray(data.tests) ||
+    data.tests.length !== cases.length ||
+    cases.some(
+      ({ name }, index) =>
+        data.tests?.[index]?.name !== name || typeof data.tests?.[index]?.pass !== "boolean",
+    )
+  ) {
     return previewFailure("Invalid test response.");
   }
-  return { logs, tests: cases.map(({ name }, i) => ({ name, pass: data.tests?.[i]?.pass === true })) };
+  return {
+    logs,
+    tests: cases.map(({ name }, i) => ({ name, pass: data.tests?.[i]?.pass === true })),
+  };
 }
 
 export function allTestsPassed(result: PreviewResult, mode: PreviewMode): boolean {
   if (mode === "lesson" || result.error) return false;
   const cases = challengeSpecs[mode].cases;
-  return cases.length > 0 && result.tests.length === cases.length &&
-    cases.every(({ name }, index) => result.tests[index]?.name === name && result.tests[index]?.pass);
+  return (
+    cases.length > 0 &&
+    result.tests.length === cases.length &&
+    cases.every(
+      ({ name }, index) => result.tests[index]?.name === name && result.tests[index]?.pass,
+    )
+  );
 }

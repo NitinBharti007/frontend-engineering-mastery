@@ -53,7 +53,9 @@ export function CodeEditor({
         <div className="core-row core-wrap gap-1.5">
           <CopyButton getText={() => code} />
           {running && onStop && (
-            <button className="fem-action core-smallbtn" type="button" onClick={onStop}>Stop</button>
+            <button className="fem-action core-smallbtn" type="button" onClick={onStop}>
+              Stop
+            </button>
           )}
           <button className="fem-action core-smallbtn" type="button" onClick={onReset}>
             Reset
@@ -71,9 +73,7 @@ export function CodeEditor({
       </div>
       <textarea
         className="core-editor"
-        aria-label={
-          lesson ? "Editable JavaScript example" : "JavaScript coding challenge editor"
-        }
+        aria-label={lesson ? "Editable JavaScript example" : "JavaScript coding challenge editor"}
         value={code}
         onChange={(event) => onChange(event.target.value)}
         spellCheck={false}

@@ -56,12 +56,16 @@ Try these examples in your browser console on a public test page. Change the bas
 <CodePlayground
   title="Experiment with URL parsing"
   filename="url.js"
-  initialCode={'const url = new URL("https://shop.example.com:443/products?sort=price#reviews");\nconsole.log(url.hostname);\nconsole.log(url.origin);\nconsole.log(url.searchParams.get("sort"));'}
+  initialCode={
+    'const url = new URL("https://shop.example.com:443/products?sort=price#reviews");\nconsole.log(url.hostname);\nconsole.log(url.origin);\nconsole.log(url.searchParams.get("sort"));'
+  }
 />
 
 <PredictOutput
   activityId="prediction.01.02.url"
-  code={'const url = new URL("../products/42", "https://example.com/store/catalog/");\nconsole.log(url.pathname);'}
+  code={
+    'const url = new URL("../products/42", "https://example.com/store/catalog/");\nconsole.log(url.pathname);'
+  }
   question="Which path will be printed?"
   options={["/products/42", "/store/products/42", "/store/catalog/products/42"]}
   correct={1}

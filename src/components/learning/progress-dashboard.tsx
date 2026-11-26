@@ -17,12 +17,22 @@ export function ProgressDashboard() {
   const percent = count * 5;
   const chapterCount = chapters.filter(({ id }) => progress.chapters.includes(id)).length;
   const assessmentCount = assessmentIds.filter((id) => progress.activities.includes(id)).length;
-  const challengeCount = challengeModes.filter((mode) => progress.activities.includes(challengeSpecs[mode].id)).length;
+  const challengeCount = challengeModes.filter((mode) =>
+    progress.activities.includes(challengeSpecs[mode].id),
+  ).length;
   const practice = [
     ["Published chapters", chapterCount + "/" + chapters.length, chapterCount === chapters.length],
-    ["Knowledge checks & predictions", assessmentCount + "/" + assessmentIds.length, assessmentCount === assessmentIds.length],
+    [
+      "Knowledge checks & predictions",
+      assessmentCount + "/" + assessmentIds.length,
+      assessmentCount === assessmentIds.length,
+    ],
     ["Sample lesson", progress.lesson ? "Completed" : "Not completed", progress.lesson],
-    ["Coding challenges", challengeCount + "/" + challengeModes.length, challengeCount === challengeModes.length],
+    [
+      "Coding challenges",
+      challengeCount + "/" + challengeModes.length,
+      challengeCount === challengeModes.length,
+    ],
     ["Today's study tasks", progress.tasks.length + "/6", progress.tasks.length === 6],
     [
       "Interview questions reviewed",

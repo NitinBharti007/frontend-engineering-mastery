@@ -18,7 +18,11 @@ export function CopyButton({ getText }: { getText: () => string }) {
   return (
     <span className="learning-copy">
       <button type="button" className="fem-action core-smallbtn" onClick={() => void copy()}>
-        {status === "copied" ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+        {status === "copied" ? (
+          <Check size={14} aria-hidden="true" />
+        ) : (
+          <Copy size={14} aria-hidden="true" />
+        )}
         Copy
       </button>
       <span role="status" className="learning-copy-status">

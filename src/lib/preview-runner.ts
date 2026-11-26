@@ -1,5 +1,11 @@
 /** Browser-only preview. The iframe has an opaque origin and creates a disposable worker. */
-import { challengeSpecs, normalizePreview, previewFailure, type PreviewMode, type PreviewResult } from "./practice-model";
+import {
+  challengeSpecs,
+  normalizePreview,
+  previewFailure,
+  type PreviewMode,
+  type PreviewResult,
+} from "./practice-model";
 
 export type { PreviewMode, PreviewResult } from "./practice-model";
 
@@ -52,13 +58,16 @@ export function runPreview(
       if (event.source !== frame.contentWindow || event.origin !== "null") return;
       const message = event.data;
       if (message?.kind === "fem-ready") {
-        frame.contentWindow?.postMessage({
-          kind: "fem-run",
-          id,
-          code,
-          mode,
-          cases: mode === "lesson" ? [] : challengeSpecs[mode].cases,
-        }, "*");
+        frame.contentWindow?.postMessage(
+          {
+            kind: "fem-run",
+            id,
+            code,
+            mode,
+            cases: mode === "lesson" ? [] : challengeSpecs[mode].cases,
+          },
+          "*",
+        );
       } else if (message?.kind === "fem-result" && message.id === id) {
         finish(normalizePreview(message.result, mode));
       }
