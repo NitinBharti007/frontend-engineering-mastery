@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { connection, NextResponse } from "next/server";
 import { serverAuth } from "@/lib/supabase/server";
 import { authSiteOrigin } from "@/lib/supabase/config";
 import { isUuid, maxSyncBytes, parseSyncPatch, parseSyncSnapshot } from "@/lib/progress-model";
@@ -36,6 +36,8 @@ async function identity() {
 }
 
 export async function GET() {
+  // Identity-specific responses must never be generated ahead of a request.
+  await connection();
   const auth = await identity();
   if (auth.kind !== "account")
     return reply({ kind: auth.kind }, auth.kind === "unavailable" ? 503 : 200);
