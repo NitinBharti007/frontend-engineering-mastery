@@ -5,6 +5,8 @@ import { Check } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { phases } from "@/lib/core-data";
 import { modules } from "@/lib/navigation";
+import { chapters } from "@/lib/curriculum";
+import { assessmentIds, challengeModes, challengeSpecs } from "@/lib/practice-model";
 import { useLearningTrack } from "@/lib/learning-track";
 import { learningProgress, useLearningProgress } from "@/lib/learning-progress";
 
@@ -13,9 +15,14 @@ export function ProgressDashboard() {
   const progress = useLearningProgress();
   const count = progress.modules.length;
   const percent = count * 5;
+  const chapterCount = chapters.filter(({ id }) => progress.chapters.includes(id)).length;
+  const assessmentCount = assessmentIds.filter((id) => progress.activities.includes(id)).length;
+  const challengeCount = challengeModes.filter((mode) => progress.activities.includes(challengeSpecs[mode].id)).length;
   const practice = [
+    ["Published chapters", chapterCount + "/" + chapters.length, chapterCount === chapters.length],
+    ["Knowledge checks & predictions", assessmentCount + "/" + assessmentIds.length, assessmentCount === assessmentIds.length],
     ["Sample lesson", progress.lesson ? "Completed" : "Not completed", progress.lesson],
-    ["Coding challenge", progress.lab ? "Passed" : "Not passed", progress.lab],
+    ["Coding challenges", challengeCount + "/" + challengeModes.length, challengeCount === challengeModes.length],
     ["Today's study tasks", progress.tasks.length + "/6", progress.tasks.length === 6],
     [
       "Interview questions reviewed",

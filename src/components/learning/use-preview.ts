@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { runPreview, type PreviewMode, type PreviewResult } from "@/lib/preview-runner";
+import { allTestsPassed, previewFailure } from "@/lib/practice-model";
 
 export function usePreview(mode: PreviewMode, onPass?: () => void) {
   const [result, setResult] = useState<PreviewResult | null>(null);
@@ -26,7 +27,7 @@ export function usePreview(mode: PreviewMode, onPass?: () => void) {
     active.current = null;
     setRunning(false);
     setResult(next);
-    if (!next.error && next.tests.length === 5 && next.tests.every((item) => item.pass)) {
+    if (allTestsPassed(next, mode)) {
       onPass?.();
     }
   }
@@ -38,5 +39,12 @@ export function usePreview(mode: PreviewMode, onPass?: () => void) {
     setResult(null);
   }
 
-  return { result, running, run, reset };
+  function stop() {
+    active.current?.abort();
+    active.current = null;
+    setRunning(false);
+    setResult(previewFailure("Run stopped."));
+  }
+
+  return { result, running, run, reset, stop };
 }

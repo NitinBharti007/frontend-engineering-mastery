@@ -31,17 +31,17 @@
                 self.postMessage({ logs });
                 return;
               }
-              const fn = new Function("console", data.code + "\n;return typeof removeDuplicates === 'function' ? removeDuplicates : null;")(console);
-              if (!fn) throw new Error("Define removeDuplicates(arr) first.");
-              const cases = [
-                ["Repeated numbers", [1, 2, 2, 3], [1, 2, 3]],
-                ["All duplicates", [1, 1, 1], [1]],
-                ["Empty array", [], []],
-                ["Repeated strings", ["a", "b", "a"], ["a", "b"]],
-                ["Mixed values & order", [1, "1", 1, 2, "1"], [1, "1", 2]],
-              ];
-              const equal = (a, b) => Array.isArray(a) && a.length === b.length && b.every((v, i) => Object.is(a[i], v));
-              const tests = cases.map(([name, input, expected]) => {
+              // Only the fixed challenge modes select a function name. Cases come from the
+              // trusted application registry, never from learner code or an MDX expression.
+              const suffix = data.mode === "test"
+                ? "\n;return typeof removeDuplicates === 'function' ? removeDuplicates : null;"
+                : "\n;return typeof sumPositive === 'function' ? sumPositive : null;";
+              const fn = new Function("console", data.code + suffix)(console);
+              if (!fn) throw new Error(data.mode === "test" ? "Define removeDuplicates(arr) first." : "Define sumPositive(numbers) first.");
+              const equal = (a, b) => Array.isArray(b)
+                ? Array.isArray(a) && a.length === b.length && b.every((v, i) => Object.is(a[i], v))
+                : Object.is(a, b);
+              const tests = data.cases.map(({name, input, expected}) => {
                 const copy = input.slice();
                 try {
                   const result = fn(copy);
@@ -65,7 +65,9 @@
             typeof request.id !== "string" ||
             typeof request.code !== "string" ||
             request.code.length > 16000 ||
-            !["lesson", "test"].includes(request.mode)
+            !["lesson", "test", "sum-positive"].includes(request.mode) ||
+            !Array.isArray(request.cases) ||
+            request.cases.length !== (request.mode === "lesson" ? 0 : 5)
           )
             return;
           started = true;
@@ -91,7 +93,7 @@
                 finish({ error: "Execution stopped after 2 seconds. Check for an infinite loop." }),
               2000,
             );
-            worker.postMessage({ code: request.code, mode: request.mode });
+            worker.postMessage({ code: request.code, mode: request.mode, cases: request.cases });
           } catch (error) {
             finish({ error: String(error) });
           }

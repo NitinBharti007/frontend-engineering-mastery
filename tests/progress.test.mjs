@@ -5,6 +5,7 @@ import {
   emptyProgress,
   localDay,
   normalizeProgress,
+  recordActivity,
   toggleChapterId,
   toggleId,
 } from "../src/lib/progress-model.ts";
@@ -21,6 +22,7 @@ test("seven phases partition the curriculum without duplicates", () => {
 
 test("invalid stored data cannot create invalid progress totals", () => {
   const raw = JSON.stringify({
+    activities: ["quiz.01.01.internet", "quiz.01.01.internet", "bad", 1],
     chapters: ["01.01", "01.01", "bad", "21.01", null],
     modules: [20, 1, 1, 0, 21, "2", null],
     tasks: [0, 5, 6, 0],
@@ -30,6 +32,7 @@ test("invalid stored data cannot create invalid progress totals", () => {
     lab: true,
   });
   assert.deepEqual(normalizeProgress(raw, "2026-11-26"), {
+    activities: ["challenge.remove-duplicates", "quiz.01.01.internet"],
     chapters: ["01.01"],
     modules: [1, 20],
     tasks: [0, 5],
@@ -46,6 +49,7 @@ test("invalid stored data cannot create invalid progress totals", () => {
 test("daily tasks reset on the next local day without deleting other progress", () => {
   const state = {
     ...emptyProgress("2026-11-26"),
+    activities: ["quiz.01.02.dns"],
     chapters: ["01.01"],
     modules: [1, 2],
     tasks: [0, 1],
@@ -73,4 +77,15 @@ test("chapter completion is independent from module and sample lesson completion
   assert.deepEqual(toggleChapterId(ids, "01.01"), []);
   assert.deepEqual(toggleChapterId(ids, "invalid"), ids);
   assert.deepEqual(ids, ["01.01"]);
+});
+
+test("activity completion is idempotent and legacy lab progress migrates", () => {
+  const before = ["quiz.01.02.dns"];
+  const after = recordActivity(before, "challenge.remove-duplicates");
+  assert.deepEqual(after, ["challenge.remove-duplicates", "quiz.01.02.dns"]);
+  assert.deepEqual(recordActivity(after, "quiz.01.02.dns"), after);
+  assert.deepEqual(recordActivity(after, "invalid"), after);
+  assert.deepEqual(before, ["quiz.01.02.dns"]);
+  assert.equal(normalizeProgress(JSON.stringify({ activities: after }), "").lab, true);
+  assert.deepEqual(normalizeProgress(JSON.stringify({ lab: true }), "").activities, ["challenge.remove-duplicates"]);
 });

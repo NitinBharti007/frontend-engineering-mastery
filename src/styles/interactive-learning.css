@@ -1,0 +1,149 @@
+/* Reuse Hybrid V2 surface, code and typography tokens. */
+.learning-practice,
+.learning-experiment,
+.learning-prediction {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.learning-experiment,
+.learning-prediction {
+  margin: 20px 0;
+}
+.learning-challenge-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.learning-challenge-option {
+  text-align: left;
+  padding: 15px;
+  display: grid;
+  gap: 5px;
+}
+.learning-challenge-option[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--primary);
+}
+.learning-lab-section {
+  margin-top: 32px;
+  max-width: 850px;
+}
+.learning-copy {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.learning-copy-status {
+  font-size: 11px;
+}
+.learning-snippet {
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--code);
+  color: var(--code-foreground);
+  min-width: 0;
+  margin: 16px 0;
+}
+.learning-snippet-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #ffffff20;
+  font: 12px var(--font-code);
+}
+.learning-snippet-header .fem-action {
+  color: var(--code-foreground);
+  background: #ffffff0c;
+  border-color: #ffffff25;
+}
+.learning-snippet pre,
+.fem-mdx .learning-snippet pre {
+  margin: 0;
+  padding: 14px;
+  overflow: auto;
+  font: 13px/1.7 var(--font-code);
+  white-space: pre;
+}
+.fem-mdx .core-console pre {
+  padding: 0;
+  margin: 7px 0 0;
+  white-space: pre-wrap;
+  color: #a3e6bb;
+  background: transparent !important;
+}
+.fem-mdx .core-console pre.error {
+  color: #ffadad;
+}
+.learning-steps {
+  grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
+}
+.learning-state-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 8px;
+  margin: 10px 0 0;
+}
+.learning-state-grid > div {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 9px;
+  overflow-wrap: anywhere;
+}
+.learning-state-grid dt {
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.learning-state-grid dd {
+  font: 14px/1.5 var(--font-code);
+  color: var(--primary);
+}
+.learning-trace-code {
+  font: 13px/1.6 var(--font-code);
+  white-space: pre-wrap;
+  padding: 9px;
+  border-radius: 6px;
+  background: var(--code);
+  color: var(--code-foreground);
+  overflow: auto;
+}
+.learning-step-track {
+  height: 5px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--border);
+}
+.learning-step-track > div {
+  height: 100%;
+  background: var(--primary);
+  transition: width 180ms ease;
+}
+.core-quiz input[type="checkbox"] {
+  accent-color: var(--primary);
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.fem-mdx .learning-experiment > p {
+  margin: 0;
+}
+.fem-mdx .learning-challenge-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 560px) {
+  .learning-challenge-picker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .learning-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .learning-step-track > div {
+    transition: none;
+  }
+}
