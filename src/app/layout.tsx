@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { AppShell } from "@/components/layout/app-shell";
+import { handbookSearchEntries } from "@/lib/handbook-source";
 import "./globals.css";
 import "../styles/application-shell.css";
 import "../styles/core-pages.css";
+import "../styles/mdx-reader.css";
 
 export const metadata: Metadata = {
   title: {
@@ -20,7 +22,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
     <html lang="en" suppressHydrationWarning>
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
         <ThemeProvider>
-          <AppShell>{children}</AppShell>
+          <AppShell chapterSearch={handbookSearchEntries()}>{children}</AppShell>
         </ThemeProvider>
       </body>
     </html>

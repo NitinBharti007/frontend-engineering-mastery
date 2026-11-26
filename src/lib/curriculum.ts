@@ -1,0 +1,105 @@
+/** Stable publication IDs and URLs. Titles can evolve without changing chapter identity. */
+export const moduleSlugs = [
+  "web-internet-fundamentals",
+  "html-mastery",
+  "css-mastery",
+  "javascript-fundamentals",
+  "advanced-javascript",
+  "asynchronous-javascript",
+  "dom-browser-apis",
+  "problem-solving-dsa",
+  "typescript",
+  "professional-tooling",
+  "react-fundamentals",
+  "advanced-react",
+  "state-management-api-integration",
+  "nextjs-mastery",
+  "ui-design-systems",
+  "frontend-testing",
+  "frontend-performance",
+  "frontend-security",
+  "system-design-architecture",
+  "senior-engineer-skills-interviews",
+] as const;
+
+export const volumes = [
+  {
+    id: 1,
+    title: "Web, HTML & CSS",
+    moduleIds: [1, 2, 3],
+  },
+  {
+    id: 2,
+    title: "JavaScript engineering",
+    moduleIds: [4, 5, 6, 7],
+  },
+  {
+    id: 3,
+    title: "TypeScript & problem solving",
+    moduleIds: [8, 9, 10],
+  },
+  {
+    id: 4,
+    title: "React engineering",
+    moduleIds: [11, 12, 13],
+  },
+  {
+    id: 5,
+    title: "Next.js & modern frontend",
+    moduleIds: [14, 15],
+  },
+  {
+    id: 6,
+    title: "Testing, performance & security",
+    moduleIds: [16, 17, 18],
+  },
+  {
+    id: 7,
+    title: "Architecture & senior engineering",
+    moduleIds: [19],
+  },
+  {
+    id: 8,
+    title: "Interviews & projects",
+    moduleIds: [20],
+  },
+] as const;
+
+export type Chapter = {
+  id: string;
+  moduleId: number;
+  slug: string;
+  title: string;
+  minutes: number;
+};
+
+export const chapters: readonly Chapter[] = [
+  {
+    id: "01.01",
+    moduleId: 1,
+    slug: "understanding-the-internet-and-the-web",
+    title: "Understanding the Internet and the Web",
+    minutes: 20,
+  },
+  {
+    id: "01.02",
+    moduleId: 1,
+    slug: "urls-domains-and-dns",
+    title: "URLs, Domains and DNS",
+    minutes: 18,
+  },
+];
+
+export function chapterHref(chapter: Chapter): string {
+  return "/learn/" + moduleSlugs[chapter.moduleId - 1] + "/" + chapter.slug;
+}
+
+export function chaptersForModule(moduleId: number) {
+  return chapters.filter((chapter) => chapter.moduleId === moduleId);
+}
+
+export function adjacentChapters(id: string) {
+  const index = chapters.findIndex((chapter) => chapter.id === id);
+  if (index < 0) return { previous: undefined, next: undefined };
+  return { previous: chapters[index - 1], next: chapters[index + 1] };
+}

@@ -52,7 +52,9 @@ export function isRouteActive(pathname: string, href: string): boolean {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
 }
 
-export const searchItems = [
+export type SearchEntry = { href: string; label: string; detail: string; keywords?: string };
+
+export const searchItems: SearchEntry[] = [
   ...workspaceLinks.map(({ href, label }) => ({ href, label, detail: "Page" })),
   ...quickLinks.map(({ href, label }) => ({ href, label, detail: "Quick access" })),
   ...modules.map(({ id, title, description }) => ({
@@ -62,9 +64,11 @@ export const searchItems = [
   })),
 ];
 
-export function searchHandbook(query: string) {
+export function searchHandbook(query: string, chapters: SearchEntry[] = []) {
   const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  return searchItems.filter(({ label, detail }) =>
-    terms.every((term) => (label + " " + detail).toLowerCase().includes(term)),
+  return [...chapters, ...searchItems].filter(({ label, detail, keywords }) =>
+    terms.every((term) =>
+      (label + " " + detail + " " + (keywords ?? "")).toLowerCase().includes(term),
+    ),
   );
 }

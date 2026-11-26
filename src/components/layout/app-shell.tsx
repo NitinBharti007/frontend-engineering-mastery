@@ -4,13 +4,19 @@ import { Menu, Search, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { headerLinks, isRouteActive } from "@/lib/navigation";
+import { headerLinks, isRouteActive, type SearchEntry } from "@/lib/navigation";
 import { Brand } from "./brand";
 import { HeaderThemeToggle } from "./header-theme-toggle";
 import { SearchDialog } from "./search-dialog";
 import { Sidebar } from "./sidebar";
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({
+  children,
+  chapterSearch,
+}: {
+  children: ReactNode;
+  chapterSearch: SearchEntry[];
+}) {
   const pathname = usePathname() ?? "/";
   const drawerRef = useRef<HTMLDialogElement>(null);
   const searchRef = useRef<HTMLDialogElement>(null);
@@ -141,7 +147,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Sidebar onNavigate={closeDrawer} />
         </div>
       </dialog>
-      <SearchDialog dialogRef={searchRef} />
+      <SearchDialog dialogRef={searchRef} chapterSearch={chapterSearch} />
     </>
   );
 }

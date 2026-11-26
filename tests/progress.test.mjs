@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { phases, questions, studyTasks } from "../src/lib/core-data.ts";
-import { emptyProgress, localDay, normalizeProgress, toggleId } from "../src/lib/progress-model.ts";
+import {
+  emptyProgress,
+  localDay,
+  normalizeProgress,
+  toggleChapterId,
+  toggleId,
+} from "../src/lib/progress-model.ts";
 
 test("seven phases partition the curriculum without duplicates", () => {
   assert.equal(phases.length, 7);
@@ -15,6 +21,7 @@ test("seven phases partition the curriculum without duplicates", () => {
 
 test("invalid stored data cannot create invalid progress totals", () => {
   const raw = JSON.stringify({
+    chapters: ["01.01", "01.01", "bad", "21.01", null],
     modules: [20, 1, 1, 0, 21, "2", null],
     tasks: [0, 5, 6, 0],
     taskDay: "2026-11-26",
@@ -23,6 +30,7 @@ test("invalid stored data cannot create invalid progress totals", () => {
     lab: true,
   });
   assert.deepEqual(normalizeProgress(raw, "2026-11-26"), {
+    chapters: ["01.01"],
     modules: [1, 20],
     tasks: [0, 5],
     taskDay: "2026-11-26",
@@ -38,6 +46,7 @@ test("invalid stored data cannot create invalid progress totals", () => {
 test("daily tasks reset on the next local day without deleting other progress", () => {
   const state = {
     ...emptyProgress("2026-11-26"),
+    chapters: ["01.01"],
     modules: [1, 2],
     tasks: [0, 1],
     lesson: true,
@@ -56,4 +65,12 @@ test("toggling progress is immutable and repeatable", () => {
   assert.deepEqual(toggleId(before, 2), [1, 2, 3]);
   assert.deepEqual(toggleId(before, 1), [3]);
   assert.deepEqual(before, [1, 3]);
+});
+
+test("chapter completion is independent from module and sample lesson completion", () => {
+  const ids = ["01.01"];
+  assert.deepEqual(toggleChapterId(ids, "01.02"), ["01.01", "01.02"]);
+  assert.deepEqual(toggleChapterId(ids, "01.01"), []);
+  assert.deepEqual(toggleChapterId(ids, "invalid"), ids);
+  assert.deepEqual(ids, ["01.01"]);
 });

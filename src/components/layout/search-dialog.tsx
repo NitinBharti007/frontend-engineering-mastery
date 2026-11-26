@@ -4,14 +4,20 @@ import { BookOpen, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type KeyboardEvent, type RefObject } from "react";
-import { searchHandbook } from "@/lib/navigation";
+import { searchHandbook, type SearchEntry } from "@/lib/navigation";
 
-export function SearchDialog({ dialogRef }: { dialogRef: RefObject<HTMLDialogElement | null> }) {
+export function SearchDialog({
+  dialogRef,
+  chapterSearch,
+}: {
+  dialogRef: RefObject<HTMLDialogElement | null>;
+  chapterSearch: SearchEntry[];
+}) {
   const [query, setQuery] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
-  const results = searchHandbook(query);
+  const results = searchHandbook(query, chapterSearch);
   const close = () => dialogRef.current?.close();
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -62,7 +68,7 @@ export function SearchDialog({ dialogRef }: { dialogRef: RefObject<HTMLDialogEle
           <input
             ref={inputRef}
             data-search-input
-            aria-label="Search modules or pages"
+            aria-label="Search chapters, modules or pages"
             autoComplete="off"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -84,7 +90,7 @@ export function SearchDialog({ dialogRef }: { dialogRef: RefObject<HTMLDialogEle
         <div ref={listRef} className="fem-search-results">
           {results.length === 0 ? (
             <p className="px-3 py-6 text-center text-sm text-muted-foreground">
-              No matching modules or pages.
+              No matching chapters, modules or pages.
             </p>
           ) : (
             results.map(({ href, label, detail }) => (
@@ -100,7 +106,7 @@ export function SearchDialog({ dialogRef }: { dialogRef: RefObject<HTMLDialogEle
         </div>
         <div className="fem-search-footer">
           <span>↑ ↓ Navigate · Enter Open · Esc Close</span>
-          <span>Curriculum index</span>
+          <span>Chapter and curriculum index</span>
         </div>
       </div>
     </dialog>

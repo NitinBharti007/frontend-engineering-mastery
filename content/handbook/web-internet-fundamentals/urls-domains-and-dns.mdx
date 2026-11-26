@@ -1,0 +1,150 @@
+---
+title: URLs, Domains and DNS
+description: Understand URL components, origin boundaries, domain names and DNS resolution with practical browser exercises.
+---
+
+## 01. Learning objectives
+
+Learn to parse URLs accurately, distinguish domains from origins, explain DNS resolution and diagnose a name-resolution problem using observable evidence.
+
+## 02. Anatomy of a URL
+
+Consider the following example:
+
+```text
+https://shop.example.com:443/products?sort=price#reviews
+```
+
+| Component | Example          | Purpose                                                  |
+| --------- | ---------------- | -------------------------------------------------------- |
+| Scheme    | https            | Identifies how the resource is addressed                 |
+| Hostname  | shop.example.com | Names the destination host                               |
+| Port      | 443              | Identifies the endpoint port; default for HTTPS          |
+| Path      | /products        | Identifies a resource within the application             |
+| Query     | sort=price       | Supplies query parameters                                |
+| Fragment  | reviews          | Identifies a location or application state on the client |
+
+The fragment is not sent as part of a normal HTTP request target. Query parameters can reach servers and logs, so avoid placing secrets in them.
+
+## 03. Parse URLs using the browser API
+
+Avoid splitting strings manually when the standard URL API handles the syntax.
+
+```js
+const url = new URL("https://shop.example.com:443/products?sort=price#reviews");
+
+console.log(url.protocol); // "https:"
+console.log(url.hostname); // "shop.example.com"
+console.log(url.pathname); // "/products"
+console.log(url.searchParams.get("sort")); // "price"
+console.log(url.hash); // "#reviews"
+console.log(url.origin); // "https://shop.example.com"
+```
+
+The default HTTPS port is normalized away in this example. Relative URLs can be resolved against a base URL:
+
+```js
+const base = "https://example.com/store/catalog/";
+const product = new URL("../products/42", base);
+
+console.log(product.href);
+// "https://example.com/store/products/42"
+```
+
+Try these examples in your browser console on a public test page. Change the base path and observe the result. The URL constructor validates syntax but does not prove that a resource exists or that a destination is trustworthy.
+
+## 04. Domain names and DNS
+
+Domain names are human-readable names in a hierarchical naming system. DNS maps names to records, which may identify addresses, aliases or other information. A domain can exist without hosting a website, and one address may serve many domain names.
+
+Common DNS record types include:
+
+| Record | Role                                                        |
+| ------ | ----------------------------------------------------------- |
+| A      | IPv4 address                                                |
+| AAAA   | IPv6 address                                                |
+| CNAME  | Alias to another DNS name                                   |
+| NS     | Authoritative name server                                   |
+| MX     | Mail exchanger                                              |
+| TXT    | Text-based records used for verification and other purposes |
+
+A DNS resolver can answer from its cache or obtain an answer through recursive resolution. Conceptually, a recursive resolver can consult root, top-level-domain and authoritative servers to locate the answer. Implementations and cached information change the exact sequence.
+
+The time-to-live (TTL) of a DNS record influences how long cached data can be reused. DNS changes are not guaranteed to become visible everywhere immediately.
+
+## 05. Domains, origins and security
+
+For ordinary HTTP and HTTPS URLs, an origin is the tuple of scheme, host and port. Compare:
+
+```text
+https://example.com
+https://api.example.com
+http://example.com
+https://example.com:8443
+```
+
+These are four distinct origins. Sharing a parent domain does not make two origins equal.
+
+The same-origin policy limits certain cross-origin interactions in browsers. CORS is a mechanism by which servers can grant browsers permission to expose certain cross-origin responses to scripts. CORS is not a substitute for authenticating users and authorizing requests on the server.
+
+<Note title="Production thinking">
+  A DNS record, HTTPS certificate, application deployment and access-control policy solve different
+  problems. Do not assume that changing one automatically configures the others.
+</Note>
+
+## 06. Practical investigation
+
+Run these read-only lookups in PowerShell or a terminal with the appropriate command available:
+
+```powershell
+nslookup example.com
+nslookup -type=AAAA example.com
+```
+
+In PowerShell on Windows you can also use:
+
+```powershell
+Resolve-DnsName example.com
+```
+
+Look for returned addresses, aliases, resolver information and errors. Results can differ between resolvers and over time. An absent AAAA record does not by itself prove that a domain has no website.
+
+If a custom domain fails, first distinguish DNS lookup failure, connection failure, certificate validation failure and an HTTP error. Inspect the exact browser error and verify DNS configuration with the hosting provider before changing records.
+
+## 07. Knowledge check
+
+<KnowledgeCheck
+  question="Which URL shares the same origin as https://example.com/products?"
+  options={[
+    "https://api.example.com/products",
+    "https://example.com:443/about",
+    "http://example.com/products",
+  ]}
+  correct={1}
+  explanation="HTTPS with its default port 443 and the same hostname has the same origin regardless of path."
+/>
+
+<KnowledgeCheck
+  question="A DNS update has been made but an old address is still returned. What is a plausible reason?"
+  options={[
+    "Cached DNS data has not yet expired.",
+    "React state always overrides DNS.",
+    "The URL fragment prevents DNS resolution.",
+  ]}
+  correct={0}
+  explanation="Resolvers can cache records for their TTL; inspect the relevant records and resolver instead of assuming immediate propagation."
+/>
+
+## 08. Interview preparation and revision
+
+**Is a domain name the same as a URL?** No. A domain name may appear in the hostname part of a URL; the complete URL can also contain a scheme, port, path, query and fragment.
+
+**Why might a working DNS lookup still lead to a broken website?** A resolved address does not guarantee network reachability, TLS success, correct hosting configuration, a successful HTTP response or a working application.
+
+Before moving forward, practice identifying all URL components, comparing origins and inspecting DNS records.
+
+## Further reading
+
+- [MDN: URL](https://developer.mozilla.org/en-US/docs/Web/API/URL)
+- [MDN: Same-origin policy](https://developer.mozilla.org/en-US/docs/Web/Security/Same-origin_policy)
+- [RFC 1034: Domain names — concepts and facilities](https://www.rfc-editor.org/rfc/rfc1034)

@@ -1,0 +1,144 @@
+---
+title: Understanding the Internet and the Web
+description: Build a mental model of networks, protocols, clients, servers and the journey from a URL to a rendered page.
+---
+
+## 01. Learning objectives
+
+By the end of this chapter, you should be able to distinguish the Internet from the Web, explain the roles of clients and servers, trace a browser request, and investigate a basic connectivity problem without guessing.
+
+## 02. Internet versus Web
+
+The Internet is a global network of interconnected networks. Devices exchange data using agreed protocols. The Web is one service built on top of that infrastructure: browsers retrieve and interact with resources identified by URLs, typically using HTTP or HTTPS.
+
+Email, SSH and many multiplayer games also use the Internet; they do not necessarily use the Web.
+
+| Concept          | Internet                             | Web                                           |
+| ---------------- | ------------------------------------ | --------------------------------------------- |
+| What it is       | Network infrastructure and protocols | Interlinked resources and applications        |
+| Typical examples | IP routing, TCP, UDP                 | Websites, web APIs, hyperlinks                |
+| Key distinction  | Moves data between networks          | Uses networks to expose and consume resources |
+
+<Note title="Mental model">
+  Think of the Internet as a transport network and the Web as one of the services that uses it. The
+  analogy is useful, but real networks exchange packets, not physical parcels.
+</Note>
+
+## 03. How networks carry data
+
+A device connects to a network through wired or wireless interfaces. IP addresses identify network interfaces at the Internet layer; routers forward packets between networks. A packet carries addressing information and a portion of the data. Routers choose forwarding paths using routing information, rather than needing to understand the web page being transferred.
+
+IP offers best-effort delivery. Packets can be delayed, lost, duplicated or reordered. Higher-layer protocols provide different guarantees:
+
+- TCP provides an ordered, reliable byte stream between endpoints.
+- UDP provides datagrams without TCP's built-in reliability or ordering.
+- QUIC builds secure streams over UDP and is used by HTTP/3.
+
+A single web page may involve multiple requests, multiple connections and different destinations. Modern browsers often reuse connections.
+
+## 04. Clients, servers and protocols
+
+A client initiates a request. A server receives requests and returns responses. These are roles in an interaction, not necessarily separate physical computers. Your browser can act as an HTTP client, while a web application or CDN acts as a server.
+
+A protocol defines the rules for communication. At the application layer, HTTP defines request and response semantics. HTTPS is HTTP communicated over a secure transport using TLS, providing confidentiality, integrity and server authentication when certificate validation succeeds.
+
+Here is an illustrative HTTP/1.1 request:
+
+```http
+GET /articles/web HTTP/1.1
+Host: example.com
+Accept: text/html
+```
+
+A simplified response might look like:
+
+```http
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+
+<h1>Welcome to the Web</h1>
+```
+
+The browser interprets the response according to its metadata and content. HTTP/2 and HTTP/3 encode messages differently on the wire, although many application-level semantics remain familiar.
+
+## 05. From a URL to a page
+
+When you enter a URL, the browser determines how to locate and retrieve a resource. It may use a cache, service worker or already-open connection, so there is no universal sequence requiring a fresh DNS lookup and connection on every navigation.
+
+Explore the simplified path below.
+
+<RequestJourney />
+
+Once HTML starts arriving, the browser can parse it, construct the DOM, discover stylesheets and scripts, and perform layout, painting and compositing as appropriate. These operations may overlap with network activity. Rendering is not a single final operation after every resource has downloaded.
+
+## 06. Practical debugging in DevTools
+
+Use a public test site such as [example.com](https://example.com/) for this exercise.
+
+1. Open the site and the browser's Developer Tools.
+2. Open the Network panel and reload.
+3. Select the document request. Find the request URL, status code and response headers.
+4. Inspect its timing information. Look for connection setup, waiting and download phases where available.
+5. Enable the Network panel's cache-disabling option and reload while DevTools is open. Compare the results.
+6. Restore the original setting when you finish.
+
+Do not expect identical timings on every run. DNS caches, reused connections, intermediaries and network conditions affect measurements.
+
+## 07. Real-world engineering scenario
+
+A customer says the checkout page is slow. Before optimizing React, determine where the time goes.
+
+If the document spends most of its time waiting for a response, investigate the network path, server processing and caching. If the response arrives quickly but the interface remains unresponsive, inspect JavaScript execution and rendering using the Performance panel. Compare measurements with a known-good baseline and representative devices.
+
+<Note title="Common mistake">
+  A successful HTTP response does not prove the application is correct. A 200 response can still
+  contain unexpected data, a broken interface or an application-level error.
+</Note>
+
+## 08. Knowledge check
+
+<KnowledgeCheck
+  question="Which statement correctly describes the relationship between the Internet and the Web?"
+  options={[
+    "They are two names for exactly the same thing.",
+    "The Web is a service built on top of the Internet.",
+    "The Internet is a browser feature.",
+  ]}
+  correct={1}
+  explanation="The Internet provides network infrastructure; the Web uses that infrastructure to exchange and present resources."
+/>
+
+<KnowledgeCheck
+  question="A document request returns HTTP 200, but the page freezes. What should you investigate?"
+  options={[
+    "Assume the DNS server is broken.",
+    "Inspect browser execution and rendering, while checking other measured costs.",
+    "Assume the application must be healthy.",
+  ]}
+  correct={1}
+  explanation="A successful status does not rule out expensive JavaScript, rendering or other application problems."
+/>
+
+## 09. Interview preparation
+
+**What happens when you type a URL into a browser?**
+
+Explain the major layers in order: URL parsing, possible cache and DNS resolution, connection and security negotiation, HTTP exchange, then parsing and rendering. Mention that caches, service workers and reused connections can alter the sequence. An experienced answer distinguishes a useful mental model from a guaranteed implementation sequence.
+
+**What is the difference between TCP and HTTP?**
+
+TCP provides a reliable ordered byte stream; HTTP describes application-level requests and responses. HTTP can use different transports, including QUIC for HTTP/3.
+
+## 10. Revision checklist
+
+- Internet infrastructure and Web resources are different concepts.
+- IP forwarding and application protocols solve different problems.
+- Clients and servers are roles.
+- DNS, transport, TLS, HTTP and rendering are distinct layers of a browser journey.
+- Use evidence from Network and Performance tools before optimizing.
+
+## Further reading
+
+- [MDN: How the web works](https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Web_standards/How_the_web_works)
+- [MDN: Overview of HTTP](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview)
+- [RFC 9000: QUIC](https://www.rfc-editor.org/rfc/rfc9000)

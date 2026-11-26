@@ -1,5 +1,6 @@
 /** Local preview progress is self-reported and is not authorization or certification. */
 export type LearningProgress = {
+  chapters: string[];
   modules: number[];
   tasks: number[];
   taskDay: string;
@@ -9,7 +10,15 @@ export type LearningProgress = {
 };
 
 export function emptyProgress(day = ""): LearningProgress {
-  return { modules: [], tasks: [], taskDay: day, lesson: false, lab: false, reviewed: [] };
+  return {
+    chapters: [],
+    modules: [],
+    tasks: [],
+    taskDay: day,
+    lesson: false,
+    lab: false,
+    reviewed: [],
+  };
 }
 
 export function localDay(date: Date): string {
@@ -24,12 +33,29 @@ function validIds(value: unknown, min: number, max: number): number[] {
   ].sort((a, b) => a - b);
 }
 
+function validChapterIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [
+    ...new Set(
+      value.filter(
+        (id): id is string =>
+          typeof id === "string" && /^(0[1-9]|1[0-9]|20)\.(0[1-9]|[1-9][0-9])$/.test(id),
+      ),
+    ),
+  ].sort();
+}
+
+export function toggleChapterId(ids: readonly string[], id: string): string[] {
+  return validChapterIds(ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]);
+}
+
 export function normalizeProgress(raw: string | null, day: string): LearningProgress {
   try {
     const parsed: unknown = JSON.parse(raw ?? "null");
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return emptyProgress(day);
     const value = parsed as Partial<LearningProgress>;
     return {
+      chapters: validChapterIds(value.chapters),
       modules: validIds(value.modules, 1, 20),
       tasks: value.taskDay === day ? validIds(value.tasks, 0, 5) : [],
       taskDay: day,

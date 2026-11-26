@@ -27,7 +27,7 @@ export default function Home() {
           </p>
           <div className="fem-hero-actions">
             <Link href="/learn" className="fem-action fem-action-primary">
-              Preview lesson <ArrowRight size={17} aria-hidden="true" />
+              Start learning <ArrowRight size={17} aria-hidden="true" />
             </Link>
             <Link href="/roadmap" className="fem-action">
               Explore roadmap <Map size={17} aria-hidden="true" />
@@ -39,7 +39,7 @@ export default function Home() {
       <HomeStats />
       <HomeLearning />
       <CoreFooter
-        note="Frontend Engineering Mastery · Sample learning workspace"
+        note="Frontend Engineering Mastery · Learning handbook"
         href="/design-system"
         label="View the design system"
       />
