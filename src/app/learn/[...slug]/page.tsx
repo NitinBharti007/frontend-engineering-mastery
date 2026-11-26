@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, Clock } from "lucide-react";
@@ -29,7 +30,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: page.data.title, description: page.data.description };
 }
 
-export default async function ChapterPage({ params }: Props) {
+export default function ChapterPage({ params }: Props) {
+  return (
+    <Suspense fallback={<ChapterLoading />}>
+      <ChapterContent params={params} />
+    </Suspense>
+  );
+}
+
+function ChapterLoading() {
+  return (
+    <section className="core-panel core-pad core-stack" role="status" aria-live="polite">
+      <p className="eyebrow !text-primary">Learning handbook</p>
+      <p className="text-sm font-semibold">Loading chapter…</p>
+      <p className="core-small core-muted">Preparing the lesson and its interactive examples.</p>
+    </section>
+  );
+}
+
+async function ChapterContent({ params }: Props) {
   const { chapter, page } = findChapter((await params).slug);
   const Body = page.data.body;
   const { previous, next } = adjacentChapters(chapter.id);
