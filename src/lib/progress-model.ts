@@ -10,7 +10,15 @@ export type LearningProgress = {
 };
 
 export function emptyProgress(day = ""): LearningProgress {
-  return { chapters: [], modules: [], tasks: [], taskDay: day, lesson: false, lab: false, reviewed: [] };
+  return {
+    chapters: [],
+    modules: [],
+    tasks: [],
+    taskDay: day,
+    lesson: false,
+    lab: false,
+    reviewed: [],
+  };
 }
 
 export function localDay(date: Date): string {
@@ -27,7 +35,14 @@ function validIds(value: unknown, min: number, max: number): number[] {
 
 function validChapterIds(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
-  return [...new Set(value.filter((id): id is string => typeof id === "string" && /^(0[1-9]|1[0-9]|20)\.(0[1-9]|[1-9][0-9])$/.test(id)))].sort();
+  return [
+    ...new Set(
+      value.filter(
+        (id): id is string =>
+          typeof id === "string" && /^(0[1-9]|1[0-9]|20)\.(0[1-9]|[1-9][0-9])$/.test(id),
+      ),
+    ),
+  ].sort();
 }
 
 export function toggleChapterId(ids: readonly string[], id: string): string[] {

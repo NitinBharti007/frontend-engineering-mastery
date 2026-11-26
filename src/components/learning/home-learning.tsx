@@ -13,7 +13,8 @@ import { learningProgress, useLearningProgress } from "@/lib/learning-progress";
 export function HomeLearning() {
   const track = useLearningTrack();
   const progress = useLearningProgress();
-  const nextChapter = chapters.find((chapter) => !progress.chapters.includes(chapter.id)) ?? chapters[0];
+  const nextChapter =
+    chapters.find((chapter) => !progress.chapters.includes(chapter.id)) ?? chapters[0];
   return (
     <>
       <div className="core-section-title">
@@ -35,7 +36,10 @@ export function HomeLearning() {
             <span className="core-tag core-amber">Beginner</span>
           </div>
           <div className="core-row core-between core-wrap">
-            <Link href={chapterHref(nextChapter)} className="fem-action fem-action-primary core-smallbtn">
+            <Link
+              href={chapterHref(nextChapter)}
+              className="fem-action fem-action-primary core-smallbtn"
+            >
               Open lesson <ArrowRight size={15} aria-hidden="true" />
             </Link>
             <span className="core-small core-muted">

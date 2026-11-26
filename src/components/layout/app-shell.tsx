@@ -10,7 +10,13 @@ import { HeaderThemeToggle } from "./header-theme-toggle";
 import { SearchDialog } from "./search-dialog";
 import { Sidebar } from "./sidebar";
 
-export function AppShell({ children, chapterSearch }: { children: ReactNode; chapterSearch: SearchEntry[] }) {
+export function AppShell({
+  children,
+  chapterSearch,
+}: {
+  children: ReactNode;
+  chapterSearch: SearchEntry[];
+}) {
   const pathname = usePathname() ?? "/";
   const drawerRef = useRef<HTMLDialogElement>(null);
   const searchRef = useRef<HTMLDialogElement>(null);

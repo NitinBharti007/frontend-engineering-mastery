@@ -73,7 +73,11 @@ export function CurriculumRoadmap() {
                   <strong>{item.title}</strong>
                   <p>{item.description}</p>
                   {published.map((chapter) => (
-                    <Link className="core-small text-primary block mt-1" key={chapter.id} href={chapterHref(chapter)}>
+                    <Link
+                      className="core-small text-primary block mt-1"
+                      key={chapter.id}
+                      href={chapterHref(chapter)}
+                    >
                       {chapter.id} · {chapter.title} →
                     </Link>
                   ))}
@@ -92,7 +96,11 @@ export function CurriculumRoadmap() {
                   </Link>
                 ) : (
                   <span className={"core-tag" + (complete ? " core-green" : "")}>
-                    {complete ? "Complete" : published.length > 0 ? published.length + " chapters" : "Planned"}
+                    {complete
+                      ? "Complete"
+                      : published.length > 0
+                        ? published.length + " chapters"
+                        : "Planned"}
                   </span>
                 )}
                 <button

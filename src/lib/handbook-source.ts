@@ -35,7 +35,7 @@ export function handbookSearchEntries(): SearchEntry[] {
     detail: "Chapter " + chapter.id + " · " + modules[chapter.moduleId - 1].title,
     keywords: [
       page.data.description ?? "",
-      ...page.data.toc.map((heading) => typeof heading.title === "string" ? heading.title : ""),
+      ...page.data.toc.map((heading) => (typeof heading.title === "string" ? heading.title : "")),
     ].join(" "),
   }));
 }

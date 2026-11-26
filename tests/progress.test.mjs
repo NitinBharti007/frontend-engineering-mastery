@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { phases, questions, studyTasks } from "../src/lib/core-data.ts";
-import { emptyProgress, localDay, normalizeProgress, toggleChapterId, toggleId } from "../src/lib/progress-model.ts";
+import {
+  emptyProgress,
+  localDay,
+  normalizeProgress,
+  toggleChapterId,
+  toggleId,
+} from "../src/lib/progress-model.ts";
 
 test("seven phases partition the curriculum without duplicates", () => {
   assert.equal(phases.length, 7);

@@ -14,13 +14,21 @@ export default function LearnPage() {
         <span aria-hidden="true">/</span>
         <span aria-current="page">Lesson reader</span>
       </div>
-      <CoreHeading eyebrow="The engineering handbook / Library" title="Read. Run. Understand." description="Explore published chapters in curriculum order. New chapters will appear here as they are written and reviewed." />
+      <CoreHeading
+        eyebrow="The engineering handbook / Library"
+        title="Read. Run. Understand."
+        description="Explore published chapters in curriculum order. New chapters will appear here as they are written and reviewed."
+      />
       <ChapterIndex />
       <div className="mt-12 border-t border-border pt-6">
         <p className="eyebrow mb-4">Interactive sample · Advanced JavaScript</p>
         <ClosureLesson />
       </div>
-      <CoreFooter note="Published chapters plus the original interactive closure sample" href="/roadmap" label="Back to roadmap" />
+      <CoreFooter
+        note="Published chapters plus the original interactive closure sample"
+        href="/roadmap"
+        label="Back to roadmap"
+      />
     </>
   );
 }

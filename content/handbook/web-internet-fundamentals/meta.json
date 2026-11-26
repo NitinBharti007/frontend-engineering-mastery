@@ -1,7 +1,4 @@
 {
   "title": "Web & internet fundamentals",
-  "pages": [
-    "understanding-the-internet-and-the-web",
-    "urls-domains-and-dns"
-  ]
+  "pages": ["understanding-the-internet-and-the-web", "urls-domains-and-dns"]
 }

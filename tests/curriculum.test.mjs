@@ -1,14 +1,24 @@
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { test } from "node:test";
-import { adjacentChapters, chapters, chapterHref, chaptersForModule, moduleSlugs, volumes } from "../src/lib/curriculum.ts";
+import {
+  adjacentChapters,
+  chapters,
+  chapterHref,
+  chaptersForModule,
+  moduleSlugs,
+  volumes,
+} from "../src/lib/curriculum.ts";
 import { searchHandbook } from "../src/lib/navigation.ts";
 
 test("eight volumes cover twenty unique module IDs and slugs", () => {
   assert.equal(volumes.length, 8);
   assert.equal(moduleSlugs.length, 20);
   assert.equal(new Set(moduleSlugs).size, 20);
-  assert.deepEqual(volumes.flatMap((volume) => [...volume.moduleIds]), Array.from({ length: 20 }, (_, i) => i + 1));
+  assert.deepEqual(
+    volumes.flatMap((volume) => [...volume.moduleIds]),
+    Array.from({ length: 20 }, (_, i) => i + 1),
+  );
 });
 
 test("published chapter IDs, slugs and source files agree", () => {
@@ -16,7 +26,8 @@ test("published chapter IDs, slugs and source files agree", () => {
   assert.equal(new Set(chapters.map(chapterHref)).size, chapters.length);
   for (const chapter of chapters) {
     assert.ok(chapter.id.startsWith(String(chapter.moduleId).padStart(2, "0") + "."));
-    const path = "content/handbook/" + moduleSlugs[chapter.moduleId - 1] + "/" + chapter.slug + ".mdx";
+    const path =
+      "content/handbook/" + moduleSlugs[chapter.moduleId - 1] + "/" + chapter.slug + ".mdx";
     assert.ok(existsSync(path), path);
     assert.ok(readFileSync(path, "utf8").includes("title: " + chapter.title), path);
   }
@@ -29,11 +40,16 @@ test("chapter navigation has correct boundaries and no planned dead links", () =
   assert.equal(adjacentChapters("01.01").next.id, "01.02");
   assert.equal(adjacentChapters("01.02").previous.id, "01.01");
   assert.equal(adjacentChapters("01.02").next, undefined);
-  assert.deepEqual(adjacentChapters("bad"), {previous: undefined, next: undefined});
+  assert.deepEqual(adjacentChapters("bad"), { previous: undefined, next: undefined });
 });
 
 test("compiled chapter search entries participate in the existing keyboard search", () => {
-  const entry = {href: chapterHref(chapters[0]), label: chapters[0].title, detail: "Chapter 01.01", keywords: "packet switching request journey"};
+  const entry = {
+    href: chapterHref(chapters[0]),
+    label: chapters[0].title,
+    detail: "Chapter 01.01",
+    keywords: "packet switching request journey",
+  };
   assert.equal(searchHandbook("packet switching", [entry])[0]?.href, entry.href);
   assert.equal(searchHandbook("", [entry]).length, 30);
 });

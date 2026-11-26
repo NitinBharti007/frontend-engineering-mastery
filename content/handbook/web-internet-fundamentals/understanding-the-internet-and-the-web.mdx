@@ -13,14 +13,15 @@ The Internet is a global network of interconnected networks. Devices exchange da
 
 Email, SSH and many multiplayer games also use the Internet; they do not necessarily use the Web.
 
-| Concept | Internet | Web |
-| --- | --- | --- |
-| What it is | Network infrastructure and protocols | Interlinked resources and applications |
-| Typical examples | IP routing, TCP, UDP | Websites, web APIs, hyperlinks |
-| Key distinction | Moves data between networks | Uses networks to expose and consume resources |
+| Concept          | Internet                             | Web                                           |
+| ---------------- | ------------------------------------ | --------------------------------------------- |
+| What it is       | Network infrastructure and protocols | Interlinked resources and applications        |
+| Typical examples | IP routing, TCP, UDP                 | Websites, web APIs, hyperlinks                |
+| Key distinction  | Moves data between networks          | Uses networks to expose and consume resources |
 
 <Note title="Mental model">
-  Think of the Internet as a transport network and the Web as one of the services that uses it. The analogy is useful, but real networks exchange packets, not physical parcels.
+  Think of the Internet as a transport network and the Web as one of the services that uses it. The
+  analogy is useful, but real networks exchange packets, not physical parcels.
 </Note>
 
 ## 03. How networks carry data
@@ -90,21 +91,30 @@ A customer says the checkout page is slow. Before optimizing React, determine wh
 If the document spends most of its time waiting for a response, investigate the network path, server processing and caching. If the response arrives quickly but the interface remains unresponsive, inspect JavaScript execution and rendering using the Performance panel. Compare measurements with a known-good baseline and representative devices.
 
 <Note title="Common mistake">
-  A successful HTTP response does not prove the application is correct. A 200 response can still contain unexpected data, a broken interface or an application-level error.
+  A successful HTTP response does not prove the application is correct. A 200 response can still
+  contain unexpected data, a broken interface or an application-level error.
 </Note>
 
 ## 08. Knowledge check
 
 <KnowledgeCheck
   question="Which statement correctly describes the relationship between the Internet and the Web?"
-  options={["They are two names for exactly the same thing.", "The Web is a service built on top of the Internet.", "The Internet is a browser feature."]}
+  options={[
+    "They are two names for exactly the same thing.",
+    "The Web is a service built on top of the Internet.",
+    "The Internet is a browser feature.",
+  ]}
   correct={1}
   explanation="The Internet provides network infrastructure; the Web uses that infrastructure to exchange and present resources."
 />
 
 <KnowledgeCheck
   question="A document request returns HTTP 200, but the page freezes. What should you investigate?"
-  options={["Assume the DNS server is broken.", "Inspect browser execution and rendering, while checking other measured costs.", "Assume the application must be healthy."]}
+  options={[
+    "Assume the DNS server is broken.",
+    "Inspect browser execution and rendering, while checking other measured costs.",
+    "Assume the application must be healthy.",
+  ]}
   correct={1}
   explanation="A successful status does not rule out expensive JavaScript, rendering or other application problems."
 />

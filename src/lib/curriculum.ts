@@ -19,78 +19,50 @@ export const moduleSlugs = [
   "frontend-performance",
   "frontend-security",
   "system-design-architecture",
-  "senior-engineer-skills-interviews"
+  "senior-engineer-skills-interviews",
 ] as const;
 
 export const volumes = [
   {
-    "id": 1,
-    "title": "Web, HTML & CSS",
-    "moduleIds": [
-      1,
-      2,
-      3
-    ]
+    id: 1,
+    title: "Web, HTML & CSS",
+    moduleIds: [1, 2, 3],
   },
   {
-    "id": 2,
-    "title": "JavaScript engineering",
-    "moduleIds": [
-      4,
-      5,
-      6,
-      7
-    ]
+    id: 2,
+    title: "JavaScript engineering",
+    moduleIds: [4, 5, 6, 7],
   },
   {
-    "id": 3,
-    "title": "TypeScript & problem solving",
-    "moduleIds": [
-      8,
-      9,
-      10
-    ]
+    id: 3,
+    title: "TypeScript & problem solving",
+    moduleIds: [8, 9, 10],
   },
   {
-    "id": 4,
-    "title": "React engineering",
-    "moduleIds": [
-      11,
-      12,
-      13
-    ]
+    id: 4,
+    title: "React engineering",
+    moduleIds: [11, 12, 13],
   },
   {
-    "id": 5,
-    "title": "Next.js & modern frontend",
-    "moduleIds": [
-      14,
-      15
-    ]
+    id: 5,
+    title: "Next.js & modern frontend",
+    moduleIds: [14, 15],
   },
   {
-    "id": 6,
-    "title": "Testing, performance & security",
-    "moduleIds": [
-      16,
-      17,
-      18
-    ]
+    id: 6,
+    title: "Testing, performance & security",
+    moduleIds: [16, 17, 18],
   },
   {
-    "id": 7,
-    "title": "Architecture & senior engineering",
-    "moduleIds": [
-      19
-    ]
+    id: 7,
+    title: "Architecture & senior engineering",
+    moduleIds: [19],
   },
   {
-    "id": 8,
-    "title": "Interviews & projects",
-    "moduleIds": [
-      20
-    ]
-  }
+    id: 8,
+    title: "Interviews & projects",
+    moduleIds: [20],
+  },
 ] as const;
 
 export type Chapter = {

@@ -6,7 +6,13 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { searchHandbook, type SearchEntry } from "@/lib/navigation";
 
-export function SearchDialog({ dialogRef, chapterSearch }: { dialogRef: RefObject<HTMLDialogElement | null>; chapterSearch: SearchEntry[] }) {
+export function SearchDialog({
+  dialogRef,
+  chapterSearch,
+}: {
+  dialogRef: RefObject<HTMLDialogElement | null>;
+  chapterSearch: SearchEntry[];
+}) {
   const [query, setQuery] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);

@@ -67,6 +67,8 @@ export const searchItems: SearchEntry[] = [
 export function searchHandbook(query: string, chapters: SearchEntry[] = []) {
   const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
   return [...chapters, ...searchItems].filter(({ label, detail, keywords }) =>
-    terms.every((term) => (label + " " + detail + " " + (keywords ?? "")).toLowerCase().includes(term)),
+    terms.every((term) =>
+      (label + " " + detail + " " + (keywords ?? "")).toLowerCase().includes(term),
+    ),
   );
 }
