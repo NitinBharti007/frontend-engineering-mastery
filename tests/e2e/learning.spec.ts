@@ -9,8 +9,12 @@ test("guest learning survives navigation and reload", async ({ page }) => {
   await page.reload();
   await expect(page.getByRole("button", { name: "Chapter completed" })).toBeVisible();
   await page.goto("/roadmap");
+  await expect(page.getByText("Guest · this device").first()).toBeVisible();
   await page.locator("#module-01").getByRole("button").click();
-  await expect(page.locator("#module-01").getByRole("button")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#module-01").getByRole("button")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: "1 of 20 complete" })).toBeVisible();
 });
@@ -36,7 +40,9 @@ test("coding challenge executes in the browser sandbox", async ({ page }) => {
   await page.goto("/playground");
   await expect(page.getByText("Guest · this device").first()).toBeVisible();
   const editor = page.getByRole("region", { name: "Challenge editor" });
-  await editor.getByRole("textbox").fill("function removeDuplicates(arr) { return [...new Set(arr)]; }");
+  await editor
+    .getByRole("textbox")
+    .fill("function removeDuplicates(arr) { return [...new Set(arr)]; }");
   await editor.getByRole("button", { name: "Run tests" }).click();
   await expect(editor.getByRole("status")).toHaveText("5/5 passed");
   await expect(page.getByText("Previously passed")).toBeVisible();

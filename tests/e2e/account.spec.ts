@@ -6,7 +6,9 @@ async function login(page: Page, account: number) {
   await page.getByLabel("Password", { exact: true }).fill("fixture-password-123");
   await page.locator("form").getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/account$/);
-  await expect(page.getByText("learner" + account + "@example.test", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("learner" + account + "@example.test", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "Import guest progress" })).toBeEnabled();
 }
 async function module(page: Page, id: string) {
@@ -14,7 +16,10 @@ async function module(page: Page, id: string) {
   await expect(page.getByText("Synced to account").first()).toBeVisible();
   return page.locator("#module-" + id).getByRole("button");
 }
-test("account isolation, explicit import, cross-device sync and guest restoration", async ({ page, browser }) => {
+test("account isolation, explicit import, cross-device sync and guest restoration", async ({
+  page,
+  browser,
+}) => {
   await page.goto("/roadmap");
   await expect(page.getByText("Guest · this device").first()).toBeVisible();
   await page.locator("#module-01").getByRole("button").click();
@@ -25,7 +30,7 @@ test("account isolation, explicit import, cross-device sync and guest restoratio
   await page.getByRole("button", { name: "Import guest progress" }).click();
   await expect(page.getByText("Synced to account").last()).toBeVisible();
   await expect(await module(page, "01")).toHaveAttribute("aria-pressed", "true");
-  const other = await browser.newContext();
+  const other = await browser.newContext({ baseURL: "http://127.0.0.1:3921" });
   try {
     const second = await other.newPage();
     await login(second, 1);
@@ -43,8 +48,14 @@ test("account isolation, explicit import, cross-device sync and guest restoratio
     await expect(page).toHaveURL(/\/auth$/);
     await page.goto("/roadmap");
     await expect(page.getByText("Guest · this device").first()).toBeVisible();
-    await expect(page.locator("#module-01").getByRole("button")).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("#module-02").getByRole("button")).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator("#module-01").getByRole("button")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.locator("#module-02").getByRole("button")).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
   } finally {
     await other.close();
   }
@@ -53,8 +64,14 @@ test("guest and cross-origin mutations are rejected by the real API", async ({ r
   const guest = await request.get("/api/learning");
   expect(await guest.json()).toEqual({ kind: "guest" });
   expect(guest.headers()["cache-control"]).toContain("no-store");
-  const cross = await request.post("/api/learning", { headers: { origin: "https://example.invalid" }, data: {} });
+  const cross = await request.post("/api/learning", {
+    headers: { origin: "https://example.invalid" },
+    data: {},
+  });
   expect(cross.status()).toBe(403);
-  const denied = await request.post("/api/learning", { headers: { origin: "http://127.0.0.1:3921" }, data: {} });
+  const denied = await request.post("/api/learning", {
+    headers: { origin: "http://127.0.0.1:3921" },
+    data: {},
+  });
   expect(denied.status()).toBe(401);
 });

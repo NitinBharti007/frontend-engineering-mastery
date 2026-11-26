@@ -3,7 +3,11 @@ import { enqueueLearning, learningSync } from "@/lib/learning-sync";
 
 const a = "11111111-1111-4111-8111-111111111111";
 const b = "22222222-2222-4222-8222-222222222222";
-const account = (userId: string, items: string[] = [], revision = 0) => ({ kind: "account", userId, snapshot: { items, track: "intensive", revision, attempts: 0 } });
+const account = (userId: string, items: string[] = [], revision = 0) => ({
+  kind: "account",
+  userId,
+  snapshot: { items, track: "intensive", revision, attempts: 0 },
+});
 const response = (body: unknown) => new Response(JSON.stringify(body));
 
 beforeEach(() => learningSync.forget());
@@ -13,7 +17,9 @@ afterEach(async () => {
 });
 
 it("retains failed writes and retries with the same operation ID", async () => {
-  const fetcher = vi.fn()
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(response(account(a)))
     .mockResolvedValueOnce(response(account(a)))
     .mockRejectedValueOnce(new Error("offline"))
     .mockResolvedValueOnce(response(account(a)))
@@ -27,11 +33,16 @@ it("retains failed writes and retries with the same operation ID", async () => {
   await learningSync.retry();
   expect(learningSync.get().pending).toBe(0);
   expect(learningSync.get().status).toBe("synced");
-  expect(JSON.parse(fetcher.mock.calls[3][1].body).userId).toBe(a);
+  const failedWrite = JSON.parse(fetcher.mock.calls[2][1].body);
+  const retriedWrite = JSON.parse(fetcher.mock.calls[4][1].body);
+  expect(failedWrite.userId).toBe(a);
+  expect(retriedWrite).toEqual(failedWrite);
+  expect(failedWrite.patch.id).toMatch(/^[0-9a-f-]{36}$/i);
 });
 
 it("does not send pending account A changes after switching to account B", async () => {
-  const fetcher = vi.fn()
+  const fetcher = vi
+    .fn()
     .mockResolvedValueOnce(response(account(a)))
     .mockRejectedValueOnce(new Error("offline"))
     .mockResolvedValueOnce(response(account(b, ["m:2"], 1)));
@@ -48,7 +59,15 @@ it("does not send pending account A changes after switching to account B", async
 
 it("ignores a stale response after forgetting identity", async () => {
   let finish!: (value: Response) => void;
-  vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => { finish = resolve; })));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          finish = resolve;
+        }),
+    ),
+  );
   const pending = learningSync.retry();
   learningSync.forget();
   finish(response(account(a, ["m:1"])));
