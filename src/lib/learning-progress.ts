@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-import { emptyProgress, localDay, normalizeProgress, toggleId } from "./progress-model";
+import { emptyProgress, localDay, normalizeProgress, toggleChapterId, toggleId } from "./progress-model";
 import type { LearningProgress } from "./progress-model";
 
 const key = "fem-learning-progress-v1";
@@ -61,6 +61,7 @@ function update(change: (current: LearningProgress) => LearningProgress) {
 }
 
 export const learningProgress = {
+  toggleChapter: (id: string) => update((p) => ({ ...p, chapters: toggleChapterId(p.chapters, id) })),
   toggleModule: (id: number) => update((p) => ({ ...p, modules: toggleId(p.modules, id) })),
   toggleTask: (id: number) => update((p) => ({ ...p, tasks: toggleId(p.tasks, id) })),
   toggleLesson: () => update((p) => ({ ...p, lesson: !p.lesson })),

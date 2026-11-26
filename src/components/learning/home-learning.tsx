@@ -5,6 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { PhaseIcon } from "./core-ui";
 import { Progress } from "@/components/ui/progress";
 import { formatNumber, phases, studyTasks } from "@/lib/core-data";
+import { chapters, chapterHref } from "@/lib/curriculum";
 import { modules } from "@/lib/navigation";
 import { useLearningTrack } from "@/lib/learning-track";
 import { learningProgress, useLearningProgress } from "@/lib/learning-progress";
@@ -12,6 +13,7 @@ import { learningProgress, useLearningProgress } from "@/lib/learning-progress";
 export function HomeLearning() {
   const track = useLearningTrack();
   const progress = useLearningProgress();
+  const nextChapter = chapters.find((chapter) => !progress.chapters.includes(chapter.id)) ?? chapters[0];
   return (
     <>
       <div className="core-section-title">
@@ -21,23 +23,23 @@ export function HomeLearning() {
       <div className="core-home-grid">
         <article className="core-panel core-continue">
           <span className="core-number" aria-hidden="true">
-            05.04
+            {nextChapter.id}
           </span>
-          <p className="eyebrow !text-primary">Sample chapter / JavaScript</p>
-          <h3>Functions that remember.</h3>
+          <p className="eyebrow !text-primary">Published chapter / Web foundations</p>
+          <h3>{nextChapter.title}</h3>
           <p className="core-small core-muted">
-            Closures, lexical scope and the private state behind everyday frontend patterns.
+            Build your mental model of the web, then practice the underlying engineering concepts.
           </p>
           <div className="core-row core-wrap">
-            <span className="core-tag">18 min · sample</span>
-            <span className="core-tag core-amber">Intermediate</span>
+            <span className="core-tag">{nextChapter.minutes} min · published</span>
+            <span className="core-tag core-amber">Beginner</span>
           </div>
           <div className="core-row core-between core-wrap">
-            <Link href="/learn#closures" className="fem-action fem-action-primary core-smallbtn">
+            <Link href={chapterHref(nextChapter)} className="fem-action fem-action-primary core-smallbtn">
               Open lesson <ArrowRight size={15} aria-hidden="true" />
             </Link>
             <span className="core-small core-muted">
-              {progress.lesson ? "Completed" : "Not completed"}
+              {progress.chapters.includes(nextChapter.id) ? "Completed" : "Not completed"}
             </span>
           </div>
         </article>

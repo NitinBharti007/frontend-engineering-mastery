@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Check, Circle } from "lucide-react";
 import { PhaseIcon } from "./core-ui";
 import { formatNumber, phases } from "@/lib/core-data";
+import { chaptersForModule, chapterHref } from "@/lib/curriculum";
 import { modules, moduleAnchor } from "@/lib/navigation";
 import { setLearningTrack, useLearningTrack } from "@/lib/learning-track";
 import { learningProgress, useLearningProgress } from "@/lib/learning-progress";
@@ -64,12 +65,18 @@ export function CurriculumRoadmap() {
           {phase.ids.map((id) => {
             const item = modules[id - 1];
             const complete = progress.modules.includes(id);
+            const published = chaptersForModule(id);
             return (
               <article id={moduleAnchor(id)} className="core-module-row" key={id}>
                 <span className="core-num">{formatNumber(id)}</span>
                 <div className="min-w-0">
                   <strong>{item.title}</strong>
                   <p>{item.description}</p>
+                  {published.map((chapter) => (
+                    <Link className="core-small text-primary block mt-1" key={chapter.id} href={chapterHref(chapter)}>
+                      {chapter.id} · {chapter.title} →
+                    </Link>
+                  ))}
                   {id === 5 && (
                     <Link className="core-small text-primary" href="/learn#closures">
                       Preview closures lesson →
@@ -85,7 +92,7 @@ export function CurriculumRoadmap() {
                   </Link>
                 ) : (
                   <span className={"core-tag" + (complete ? " core-green" : "")}>
-                    {complete ? "Complete" : "Planned"}
+                    {complete ? "Complete" : published.length > 0 ? published.length + " chapters" : "Planned"}
                   </span>
                 )}
                 <button
