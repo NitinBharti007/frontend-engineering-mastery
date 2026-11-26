@@ -5,6 +5,7 @@ import {
   emptyProgress,
   localDay,
   normalizeProgress,
+  recordActivity,
   toggleChapterId,
   toggleId,
 } from "./progress-model";
@@ -72,6 +73,8 @@ export const learningProgress = {
   toggleModule: (id: number) => update((p) => ({ ...p, modules: toggleId(p.modules, id) })),
   toggleTask: (id: number) => update((p) => ({ ...p, tasks: toggleId(p.tasks, id) })),
   toggleLesson: () => update((p) => ({ ...p, lesson: !p.lesson })),
+  completeActivity: (id: string) =>
+    update((p) => ({ ...p, activities: recordActivity(p.activities, id) })),
   passLab: () => update((p) => ({ ...p, lab: true })),
   toggleReviewed: (id: number) => update((p) => ({ ...p, reviewed: toggleId(p.reviewed, id) })),
   reset: () => update(() => emptyProgress(localDay(new Date()))),

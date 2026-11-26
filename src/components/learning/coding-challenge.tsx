@@ -4,79 +4,116 @@ import Link from "next/link";
 import { useState } from "react";
 import { CodeEditor } from "./code-editor";
 import { usePreview } from "./use-preview";
-import { challengeCode, referenceSolution } from "@/lib/preview-runner";
-import { learningProgress } from "@/lib/learning-progress";
+import { challengeModes, challengeSpecs, type ChallengeMode } from "@/lib/practice-model";
+import { learningProgress, useLearningProgress } from "@/lib/learning-progress";
 
-export function CodingChallenge() {
-  const [code, setCode] = useState(challengeCode);
-  const preview = usePreview("test", learningProgress.passLab);
+export function PracticeChallenge({ mode }: { mode: ChallengeMode }) {
+  const challenge = challengeSpecs[mode];
+  const [code, setCode] = useState(challenge.starter);
+  const progress = useLearningProgress();
+  const preview = usePreview(mode, () => learningProgress.completeActivity(challenge.id));
+  const completed = progress.activities.includes(challenge.id);
   return (
-    <div className="core-lab-grid" id="arrays">
+    <div className="core-lab-grid learning-challenge-grid">
       <article className="core-panel core-challenge">
         <div className="core-row core-between core-wrap">
-          <span className="eyebrow !text-primary">Challenge 018</span>
-          <span className="core-tag core-green">Easy · Arrays</span>
+          <span className="eyebrow !text-primary">Challenge {challenge.number}</span>
+          <span className="core-tag core-green">{challenge.difficulty}</span>
         </div>
-        <h2>Remove duplicates</h2>
+        <h2>{challenge.title}</h2>
         <p>
-          Implement <code>removeDuplicates(arr)</code> so it returns an array containing unique
-          values in their original insertion order. Do not mutate the input array.
+          <code>{challenge.signature}</code> — {challenge.description}
         </p>
-        <div className="core-sample">
-          Input: [1, 2, 2, 3]
-          <br />
-          Output: [1, 2, 3]
-        </div>
-        <div className="core-sample">
-          Input: [&quot;a&quot;, &quot;b&quot;, &quot;a&quot;]
-          <br />
-          Output: [&quot;a&quot;, &quot;b&quot;]
-        </div>
-        <details>
-          <summary>Hint 01 · Think about uniqueness</summary>
-          <p>Which built-in data structure stores unique values and preserves insertion order?</p>
-        </details>
-        <details>
-          <summary>Hint 02 · Edge cases</summary>
-          <p>
-            Try an empty array, repeated values and a mixture of strings and numbers. Keep the input
-            unchanged.
-          </p>
-        </details>
+        {challenge.cases.slice(0, 2).map(({ name, input, expected }) => (
+          <div className="core-sample" key={name}>
+            Input: {JSON.stringify(input)}
+            <br />
+            Output: {JSON.stringify(expected)}
+          </div>
+        ))}
+        {challenge.hints.map((hint, i) => (
+          <details key={hint}>
+            <summary>Hint {String(i + 1).padStart(2, "0")}</summary>
+            <p>{hint}</p>
+          </details>
+        ))}
         <details>
           <summary>Reveal a reference solution</summary>
-          <pre className="my-3">{referenceSolution}</pre>
-          <p>
-            Expected O(n) time on typical Set implementations, with O(n) extra space. For objects,
-            Set deduplicates by identity, not deep value equality.
-          </p>
+          <pre className="my-3">{challenge.solution}</pre>
+          <p>{challenge.explanation}</p>
           <button
             type="button"
             className="fem-action core-smallbtn mt-3"
             onClick={() => {
-              setCode(referenceSolution);
+              setCode(challenge.solution);
               preview.reset();
             }}
           >
             Load into editor
           </button>
         </details>
-        <Link href="/learn#closures" className="core-small text-primary">
-          ← Return to sample lesson
-        </Link>
+        <span className={"core-tag" + (completed ? " core-green" : "")}>
+          {completed ? "Previously passed" : "Not yet passed"}
+        </span>
       </article>
       <CodeEditor
-        mode="test"
+        mode={mode}
         code={code}
-        onChange={setCode}
+        onChange={(value) => {
+          setCode(value);
+          preview.reset();
+        }}
         running={preview.running}
         result={preview.result}
         onRun={() => void preview.run(code)}
+        onStop={preview.stop}
         onReset={() => {
-          setCode(challengeCode);
+          setCode(challenge.starter);
           preview.reset();
         }}
       />
     </div>
+  );
+}
+
+export function CodingChallenge() {
+  const [mode, setMode] = useState<ChallengeMode>("test");
+  const progress = useLearningProgress();
+  return (
+    <section id="arrays" className="learning-practice">
+      <div className="core-row core-between core-wrap">
+        <strong>Choose a challenge</strong>
+        <span className="core-small core-muted">
+          {
+            challengeModes.filter((item) => progress.activities.includes(challengeSpecs[item].id))
+              .length
+          }
+          /{challengeModes.length} passed
+        </span>
+      </div>
+      <div className="learning-challenge-picker" role="group" aria-label="Coding challenges">
+        {challengeModes.map((item) => (
+          <button
+            key={item}
+            type="button"
+            className="core-panel learning-challenge-option"
+            aria-pressed={item === mode}
+            onClick={() => setMode(item)}
+          >
+            <span className="eyebrow">Challenge {challengeSpecs[item].number}</span>
+            <strong>{challengeSpecs[item].title}</strong>
+            <span className="core-small core-muted">
+              {progress.activities.includes(challengeSpecs[item].id)
+                ? "Passed"
+                : challengeSpecs[item].difficulty}
+            </span>
+          </button>
+        ))}
+      </div>
+      <PracticeChallenge key={mode} mode={mode} />
+      <Link href="/learn#closures" className="core-small text-primary">
+        ← Return to sample lesson
+      </Link>
+    </section>
   );
 }

@@ -53,6 +53,25 @@ console.log(product.href);
 
 Try these examples in your browser console on a public test page. Change the base path and observe the result. The URL constructor validates syntax but does not prove that a resource exists or that a destination is trustworthy.
 
+<CodePlayground
+  title="Experiment with URL parsing"
+  filename="url.js"
+  initialCode={
+    'const url = new URL("https://shop.example.com:443/products?sort=price#reviews");\nconsole.log(url.hostname);\nconsole.log(url.origin);\nconsole.log(url.searchParams.get("sort"));'
+  }
+/>
+
+<PredictOutput
+  activityId="prediction.01.02.url"
+  code={
+    'const url = new URL("../products/42", "https://example.com/store/catalog/");\nconsole.log(url.pathname);'
+  }
+  question="Which path will be printed?"
+  options={["/products/42", "/store/products/42", "/store/catalog/products/42"]}
+  correct={1}
+  explanation="The relative path removes the catalog directory, then appends products/42."
+/>
+
 ## 04. Domain names and DNS
 
 Domain names are human-readable names in a hierarchical naming system. DNS maps names to records, which may identify addresses, aliases or other information. A domain can exist without hosting a website, and one address may serve many domain names.
@@ -114,6 +133,7 @@ If a custom domain fails, first distinguish DNS lookup failure, connection failu
 ## 07. Knowledge check
 
 <KnowledgeCheck
+  activityId="quiz.01.02.origin"
   question="Which URL shares the same origin as https://example.com/products?"
   options={[
     "https://api.example.com/products",
@@ -125,6 +145,7 @@ If a custom domain fails, first distinguish DNS lookup failure, connection failu
 />
 
 <KnowledgeCheck
+  activityId="quiz.01.02.dns"
   question="A DNS update has been made but an old address is still returned. What is a plausible reason?"
   options={[
     "Cached DNS data has not yet expired.",

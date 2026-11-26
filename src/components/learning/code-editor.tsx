@@ -1,6 +1,8 @@
 "use client";
 
 import { Play, Check, X } from "lucide-react";
+import { CopyButton } from "./copy-button";
+import { allTestsPassed, challengeSpecs } from "@/lib/practice-model";
 import type { PreviewMode, PreviewResult } from "@/lib/preview-runner";
 
 export function CodeEditor({
@@ -11,6 +13,8 @@ export function CodeEditor({
   result,
   onRun,
   onReset,
+  onStop,
+  filename,
 }: {
   code: string;
   onChange: (code: string) => void;
@@ -19,9 +23,12 @@ export function CodeEditor({
   result: PreviewResult | null;
   onRun: () => void;
   onReset: () => void;
+  onStop?: () => void;
+  filename?: string;
 }) {
   const lesson = mode === "lesson";
   const passed = result?.tests.filter((item) => item.pass).length ?? 0;
+  const total = mode === "lesson" ? 0 : challengeSpecs[mode].cases.length;
   const output = running
     ? "Running…"
     : (result?.error ??
@@ -30,8 +37,8 @@ export function CodeEditor({
         : result
           ? lesson
             ? "(No console output)"
-            : passed === 5
-              ? "All tests passed. Consider complexity and object identity."
+            : allTestsPassed(result, mode)
+              ? "All tests passed. Review the solution and its trade-offs."
               : "Review the failed cases and try again."
           : lesson
             ? "Ready to run."
@@ -39,11 +46,17 @@ export function CodeEditor({
   return (
     <section
       className="core-codebox"
-      aria-label={lesson ? "Closure code experiment" : "Challenge editor"}
+      aria-label={lesson ? "JavaScript experiment" : "Challenge editor"}
     >
       <div className="core-code-head">
-        <strong>{lesson ? "counter.js" : "solution.js"} · editable</strong>
+        <strong>{filename ?? (lesson ? "example.js" : "solution.js")} · editable</strong>
         <div className="core-row core-wrap gap-1.5">
+          <CopyButton getText={() => code} />
+          {running && onStop && (
+            <button className="fem-action core-smallbtn" type="button" onClick={onStop}>
+              Stop
+            </button>
+          )}
           <button className="fem-action core-smallbtn" type="button" onClick={onReset}>
             Reset
           </button>
@@ -60,9 +73,7 @@ export function CodeEditor({
       </div>
       <textarea
         className="core-editor"
-        aria-label={
-          lesson ? "Editable JavaScript counter example" : "JavaScript coding challenge editor"
-        }
+        aria-label={lesson ? "Editable JavaScript example" : "JavaScript coding challenge editor"}
         value={code}
         onChange={(event) => onChange(event.target.value)}
         spellCheck={false}
@@ -72,7 +83,7 @@ export function CodeEditor({
       />
       <div className="core-console">
         <div className="core-row core-between core-wrap">
-          <small>{lesson ? "Console output" : "Test results · 5 cases"}</small>
+          <small>{lesson ? "Console output" : "Test results · " + total + " cases"}</small>
           {!lesson && (
             <small role="status" className="core-test-summary">
               {running
@@ -80,7 +91,7 @@ export function CodeEditor({
                 : result?.error
                   ? "Error"
                   : result
-                    ? passed + "/5 passed"
+                    ? passed + "/" + total + " passed"
                     : "Not run"}
             </small>
           )}

@@ -7,6 +7,7 @@ import "./globals.css";
 import "../styles/application-shell.css";
 import "../styles/core-pages.css";
 import "../styles/mdx-reader.css";
+import "../styles/interactive-learning.css";
 
 export const metadata: Metadata = {
   title: {

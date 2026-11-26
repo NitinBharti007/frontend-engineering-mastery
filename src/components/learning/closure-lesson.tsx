@@ -4,8 +4,8 @@ import Link from "next/link";
 import { ArrowRight, Check, Clock, FlaskConical } from "lucide-react";
 import { useState } from "react";
 import { CoreHeading } from "./core-ui";
-import { CodeEditor } from "./code-editor";
-import { usePreview } from "./use-preview";
+import { CodePlayground } from "./code-playground";
+import { KnowledgeCheck } from "./mdx-interactions";
 import { Progress } from "@/components/ui/progress";
 import { lessonCode } from "@/lib/preview-runner";
 import { learningProgress, useLearningProgress } from "@/lib/learning-progress";
@@ -125,62 +125,8 @@ function ClosureDiagram() {
   );
 }
 
-function KnowledgeCheck() {
-  const [answer, setAnswer] = useState("");
-  const [checked, setChecked] = useState(false);
-  const answers = [
-    ["global", "The variable becomes global."],
-    ["closure", "The returned function retains access to the outer binding."],
-    ["copy", "JavaScript copies the variable on every call."],
-  ];
-  return (
-    <form
-      className="core-panel core-quiz"
-      onSubmit={(event) => {
-        event.preventDefault();
-        setChecked(true);
-      }}
-    >
-      <fieldset className="grid min-w-0 gap-2.5">
-        <legend className="sr-only">Why does the count persist?</legend>
-        {answers.map(([value, label]) => (
-          <label key={value}>
-            <input
-              type="radio"
-              name="closure-answer"
-              value={value}
-              checked={answer === value}
-              onChange={() => {
-                setAnswer(value);
-                setChecked(false);
-              }}
-            />
-            {label}
-          </label>
-        ))}
-      </fieldset>
-      <div className="core-row core-wrap">
-        <button type="submit" className="fem-action fem-action-primary">
-          Check answer
-        </button>
-        <span className={"core-feedback" + (answer === "closure" ? "" : " wrong")} role="status">
-          {checked
-            ? !answer
-              ? "Choose an answer first."
-              : answer === "closure"
-                ? "Correct — access to the binding is retained."
-                : "Not quite. It is neither global nor copied on each call."
-            : ""}
-        </span>
-      </div>
-    </form>
-  );
-}
-
 export function ClosureLesson() {
   const progress = useLearningProgress();
-  const [code, setCode] = useState(lessonCode);
-  const preview = usePreview("lesson");
   return (
     <div className="core-lesson-layout">
       <article className="core-lesson-content" id="closures">
@@ -225,22 +171,11 @@ export function ClosureLesson() {
             Change the initial value or call the function again. Run the example and compare the
             output with your prediction.
           </p>
-          <CodeEditor
-            mode="lesson"
-            code={code}
-            onChange={setCode}
-            running={preview.running}
-            result={preview.result}
-            onRun={() => void preview.run(code)}
-            onReset={() => {
-              setCode(lessonCode);
-              preview.reset();
-            }}
+          <CodePlayground
+            initialCode={lessonCode}
+            filename="counter.js"
+            title="Experiment with the retained binding"
           />
-          <p className="!text-xs">
-            The local preview runs synchronous JavaScript in a time-limited worker inside a
-            sandboxed frame. DOM, networking and framework experiments are not included.
-          </p>
         </section>
         <section className="core-lesson-section" id="production">
           <p className="eyebrow !text-primary">03 / Production thinking</p>
@@ -259,7 +194,17 @@ export function ClosureLesson() {
         <section className="core-lesson-section" id="knowledge">
           <p className="eyebrow !text-primary">04 / Check your understanding</p>
           <h2>Why does the count persist?</h2>
-          <KnowledgeCheck />
+          <KnowledgeCheck
+            activityId="quiz.closure-binding"
+            question="Why does the count persist?"
+            options={[
+              "The variable becomes global.",
+              "The returned function retains access to the outer binding.",
+              "JavaScript copies the variable on every call.",
+            ]}
+            correct={1}
+            explanation="A closure retains access to the outer lexical binding."
+          />
         </section>
         <div className="core-lesson-bottom">
           <button
