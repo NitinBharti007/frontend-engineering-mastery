@@ -16,6 +16,7 @@ import { usePathname } from "next/navigation";
 import { Progress } from "@/components/ui/progress";
 import { isRouteActive, quickLinks, workspaceLinks } from "@/lib/navigation";
 import { useLearningTrack } from "@/lib/learning-track";
+import { useLearningProgress } from "@/lib/learning-progress";
 
 const icons = {
   home: House,
@@ -68,6 +69,7 @@ function NavGroup({
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname() ?? "/";
   const track = useLearningTrack();
+  const progress = useLearningProgress();
   return (
     <div className="fem-sidebar-content">
       <NavGroup
@@ -82,8 +84,8 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           <span className="fem-status-dot" aria-hidden="true" />
         </div>
         <strong>{track === "intensive" ? "Intensive · 35 days" : "Standard · 28 weeks"}</strong>
-        <Progress value={0} label="Module completion — tracking not available yet" />
-        <span className="text-xs text-muted-foreground">0 of 20 modules</span>
+        <Progress value={progress.modules.length * 5} label="Module completion" />
+        <span className="text-xs text-muted-foreground">{progress.modules.length} of 20 modules</span>
         <Link
           href="/roadmap"
           onClick={onNavigate}
@@ -101,10 +103,10 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       <div className="fem-side-bottom">
         <div className="flex items-center gap-2">
           <span className="fem-status-dot" aria-hidden="true" />
-          <strong>Handbook · v0.3</strong>
+          <strong>Handbook · v0.4</strong>
         </div>
         <p className="mt-1.5">
-          Learning workspace under development. Progress tracking will follow.
+          Sample learning content. Progress stays on this device; no account is required.
         </p>
       </div>
     </div>

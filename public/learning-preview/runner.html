@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; worker-src blob:; connect-src 'none'; img-src 'none'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'"
+    />
+    <title>Local learning preview</title>
+  </head>
+  <body>
+    <script>
+      // Do not run learner code in the document or app's origin.
+      // This page must be embedded with sandbox="allow-scripts" and no allow-same-origin.
+      if (window.parent !== window && self.origin === "null") {
+        const workerSource = String.raw`
+          self.onmessage = ({ data }) => {
+            const logs = [];
+            const format = value => {
+              try { return typeof value === "string" ? value : JSON.stringify(value) ?? String(value); }
+              catch { return String(value); }
+            };
+            const write = (...values) => {
+              if (logs.length < 100) logs.push(values.map(format).join(" ").slice(0, 1000));
+            };
+            const console = { log: write, warn: write, error: write, info: write };
+            try {
+              if (data.mode === "lesson") {
+                new Function("console", data.code)(console);
+                self.postMessage({ logs });
+                return;
+              }
+              const fn = new Function("console", data.code + "\n;return typeof removeDuplicates === 'function' ? removeDuplicates : null;")(console);
+              if (!fn) throw new Error("Define removeDuplicates(arr) first.");
+              const cases = [
+                ["Repeated numbers", [1, 2, 2, 3], [1, 2, 3]],
+                ["All duplicates", [1, 1, 1], [1]],
+                ["Empty array", [], []],
+                ["Repeated strings", ["a", "b", "a"], ["a", "b"]],
+                ["Mixed values & order", [1, "1", 1, 2, "1"], [1, "1", 2]],
+              ];
+              const equal = (a, b) => Array.isArray(a) && a.length === b.length && b.every((v, i) => Object.is(a[i], v));
+              const tests = cases.map(([name, input, expected]) => {
+                const copy = input.slice();
+                try {
+                  const result = fn(copy);
+                  return { name, pass: equal(result, expected) && equal(copy, input) };
+                } catch {
+                  return { name, pass: false };
+                }
+              });
+              self.postMessage({ logs, tests });
+            } catch (error) {
+              self.postMessage({ logs, error: String(error).slice(0, 2000) });
+            }
+          };
+        `;
+        let started = false;
+        window.addEventListener("message", (event) => {
+          if (event.source !== window.parent || started) return;
+          const request = event.data;
+          if (request?.kind !== "fem-run" || typeof request.id !== "string" ||
+              typeof request.code !== "string" || request.code.length > 16000 ||
+              !["lesson", "test"].includes(request.mode)) return;
+          started = true;
+          let worker;
+          let url;
+          let timer;
+          let done = false;
+          function finish(result) {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            worker?.terminate();
+            if (url) URL.revokeObjectURL(url);
+            window.parent.postMessage({ kind: "fem-result", id: request.id, result }, "*");
+          }
+          try {
+            url = URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" }));
+            worker = new Worker(url);
+            worker.onmessage = (message) => finish(message.data);
+            worker.onerror = (error) => finish({ error: error.message || "Worker failed." });
+            timer = setTimeout(() => finish({ error: "Execution stopped after 2 seconds. Check for an infinite loop." }), 2000);
+            worker.postMessage({ code: request.code, mode: request.mode });
+          } catch (error) {
+            finish({ error: String(error) });
+          }
+        });
+        window.parent.postMessage({ kind: "fem-ready" }, "*");
+      }
+    </script>
+  </body>
+</html>
