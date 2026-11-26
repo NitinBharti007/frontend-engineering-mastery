@@ -5,14 +5,11 @@ import { chapters, chapterHref } from "../src/lib/curriculum.ts";
 
 const port = 3917;
 const origin = "http://127.0.0.1:" + port;
-const server = spawn(process.execPath, [
-  "node_modules/next/dist/bin/next",
-  "start",
-  "--hostname",
-  "127.0.0.1",
-  "--port",
-  String(port),
-], { stdio: "inherit" });
+const server = spawn(
+  process.execPath,
+  ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", String(port)],
+  { stdio: "inherit" },
+);
 let spawnError;
 server.on("error", (error) => {
   spawnError = error;
@@ -37,7 +34,9 @@ try {
   }
   assert.ok(ready, "Production server did not become ready.");
   for (const chapter of chapters) {
-    const response = await fetch(origin + chapterHref(chapter), { signal: AbortSignal.timeout(15000) });
+    const response = await fetch(origin + chapterHref(chapter), {
+      signal: AbortSignal.timeout(15000),
+    });
     assert.equal(response.status, 200, chapterHref(chapter));
     const html = await response.text();
     assert.ok(html.includes(chapter.title), chapter.title);
