@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
-import { createServerClient } from "@supabase/ssr";
+import { createHmac } from "node:crypto";
 
 const origin = "http://127.0.0.1:3917";
 const supabaseUrl = "http://127.0.0.1:3918";
@@ -33,15 +33,17 @@ function session(expired) {
     role: user.role,
     iss: supabaseUrl + "/auth/v1",
     session_id: "22222222-2222-4222-8222-222222222222",
-    iat: now - 120,
+    iat: expired ? now - 3660 : now - 1,
     exp,
   };
-  // Unsigned fixture data is accepted only by our local fake provider.
-  const token = [encode({ alg: "HS256", typ: "JWT" }), encode(claims), "Zml4dHVyZQ"].join(".");
+  // This key and token are test-only and are never used by a real Supabase project.
+  const payload = [encode({ alg: "HS256", typ: "JWT" }), encode(claims)].join(".");
+  const signature = createHmac("sha256", "local-fixture-only").update(payload).digest("base64url");
+  const token = payload + "." + signature;
   return {
     access_token: token,
     refresh_token: expired ? "fixture-expired" : "fixture-refreshed",
-    expires_in: exp - now,
+    expires_in: 3600,
     expires_at: exp,
     token_type: "bearer",
     user,
@@ -50,6 +52,7 @@ function session(expired) {
 
 let refreshes = 0;
 let profileReads = 0;
+const refreshedTokens = new Set();
 const provider = createServer((req, res) => {
   const url = new URL(req.url, supabaseUrl);
   const send = (data, status = 200) => {
@@ -58,13 +61,25 @@ const provider = createServer((req, res) => {
   };
   if (url.pathname === "/auth/v1/token" && url.searchParams.get("grant_type") === "refresh_token") {
     refreshes++;
-    return send(session(false));
+    const refreshed = session(false);
+    refreshedTokens.add("Bearer " + refreshed.access_token);
+    return send(refreshed);
+  }
+  if (url.pathname === "/auth/v1/user" || url.pathname === "/rest/v1/learning_profiles") {
+    if (!refreshedTokens.has(req.headers.authorization)) {
+      return send({ message: "Missing refreshed fixture session", code: "bad_jwt" }, 401);
+    }
   }
   if (url.pathname === "/auth/v1/user") return send(user);
   if (url.pathname === "/rest/v1/learning_profiles") {
     profileReads++;
     assert.equal(url.searchParams.get("user_id"), "eq." + user.id);
-    const row = { completed_items: ["m:1"], study_track: "standard", revision: 1, attempt_count: 0 };
+    const row = {
+      completed_items: ["m:1"],
+      study_track: "standard",
+      revision: 1,
+      attempt_count: 0,
+    };
     return send(req.headers.accept?.includes("vnd.pgrst.object") ? row : [row]);
   }
   return send({ message: "Unexpected fixture endpoint" }, 404);
@@ -74,34 +89,14 @@ await new Promise((resolve, reject) => {
   provider.listen(3918, "127.0.0.1", resolve);
 });
 
-// Let the installed SSR SDK encode its real cookie format.
-const jar = new Map();
-const client = createServerClient(supabaseUrl, key, {
-  cookies: {
-    getAll: () => [...jar].map(([name, value]) => ({ name, value })),
-    setAll: (values) => {
-      for (const { name, value } of values) jar.set(name, value);
-    },
-  },
-  global: {
-    fetch: async () =>
-      new Response(JSON.stringify(session(true)), {
-        headers: { "Content-Type": "application/json" },
-      }),
-  },
-});
+// Seed an already-expired session using @supabase/ssr 0.8.0's base64url cookie format.
+// The request must go through the real SDK refresh flow before the mock returns private data.
+const projectRef = new URL(supabaseUrl).hostname.split(".")[0];
+const cookie = "sb-" + projectRef + "-auth-token=base64-" + encode(session(true));
 
 let server;
 let logs = "";
 try {
-  const { error } = await client.auth.signInWithPassword({
-    email: user.email,
-    password: "fixture-password-only",
-  });
-  assert.equal(error, null);
-  const cookie = [...jar].map(([name, value]) => name + "=" + value).join("; ");
-  assert.ok(cookie.includes("auth-token"));
-
   server = spawn(
     process.execPath,
     ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", "3917"],
@@ -142,10 +137,12 @@ try {
   assert.deepEqual(await guest.json(), { kind: "guest" });
   assert.match(guest.headers.get("cache-control") ?? "", /no-store/);
   assert.equal(profileReads, 0);
+  assert.equal(refreshes, 0);
 
   const account = await get("/account", { cookie });
   assert.equal(account.status, 200);
   assert.ok((await account.text()).includes(user.email));
+  assert.ok(refreshes > 0, "The account request must refresh its expired session.");
   const progress = await get("/api/learning", { cookie });
   assert.equal(progress.status, 200);
   assert.deepEqual(await progress.json(), {
@@ -157,8 +154,10 @@ try {
   assert.ok(refreshes > 0, "The expired session must exercise SDK refresh.");
   assert.ok(profileReads > 0);
 
+  const readsBeforeGuest = profileReads;
   const guestAgain = await get("/api/learning");
   assert.deepEqual(await guestAgain.json(), { kind: "guest" });
+  assert.equal(profileReads, readsBeforeGuest);
   await delay(100);
   assert.doesNotMatch(logs, /blocking-prerender-current-time|encountered the unstable value/);
   console.log("PASS configured auth, expired-session refresh, and guest/account isolation");
