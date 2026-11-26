@@ -20,6 +20,7 @@ test("guest learning survives navigation and reload", async ({ page }) => {
 });
 test("keyboard search, mobile navigation and theme switch", async ({ page }) => {
   await page.goto("/");
+  await expect(page.getByRole("button", { name: /^Search handbook/ })).toBeVisible();
   await page.keyboard.press("Control+k");
   const search = page.getByRole("dialog", { name: "Search handbook" });
   await expect(search).toBeVisible();
@@ -31,6 +32,7 @@ test("keyboard search, mobile navigation and theme switch", async ({ page }) => 
   await page.getByRole("button", { name: "Switch to dark theme" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole("button", { name: "Search handbook", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Open navigation" }).click();
   await expect(page.getByRole("dialog", { name: "Navigation" })).toBeVisible();
   await page.keyboard.press("Escape");

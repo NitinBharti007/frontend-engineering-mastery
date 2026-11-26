@@ -45,8 +45,7 @@ async function module(page: Page, id: string) {
 
 function nextWrite(page: Page) {
   return page.waitForResponse(
-    (res) =>
-      new URL(res.url()).pathname === "/api/learning" && res.request().method() === "POST",
+    (res) => new URL(res.url()).pathname === "/api/learning" && res.request().method() === "POST",
   );
 }
 

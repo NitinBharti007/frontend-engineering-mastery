@@ -571,7 +571,18 @@ body:has(.fem-mobile-drawer[open], .fem-search-dialog[open]) {
     justify-content: center;
     padding: 0;
   }
-  .fem-search-trigger span,
+  /* Keep the icon-only button named when its visible label is collapsed. */
+  .fem-search-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
   .fem-search-trigger kbd {
     display: none;
   }

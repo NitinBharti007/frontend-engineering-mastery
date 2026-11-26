@@ -100,16 +100,20 @@ export function AppShell({
           <button
             type="button"
             className="fem-search-trigger"
-            aria-label="Search handbook Ctrl K"
             aria-keyshortcuts="Control+K Meta+K"
             onClick={openSearch}
           >
             <Search size={17} aria-hidden="true" />
-            <span>Search handbook</span>
+            <span className="fem-search-label">Search handbook</span>
             <kbd>Ctrl K</kbd>
           </button>
           <HeaderThemeToggle />
-          <Link href="/account" prefetch={false} className="fem-avatar" aria-label="FE — My account">
+          <Link
+            href="/account"
+            prefetch={false}
+            className="fem-avatar"
+            aria-label="FE — My account"
+          >
             FE
           </Link>
         </div>
