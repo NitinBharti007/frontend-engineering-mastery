@@ -1,17 +1,24 @@
 import type { Metadata } from "next";
-import { RoutePreview } from "@/components/layout/route-preview";
+import { Breadcrumb, CoreFooter, CoreHeading } from "@/components/learning/core-ui";
+import { InterviewQuestions } from "@/components/learning/interview-questions";
 
 export const metadata: Metadata = { title: "Interview prep" };
 
-export default function Page() {
+export default function InterviewsPage() {
   return (
-    <RoutePreview
-      title="Interview prep"
-      eyebrow="Practice / Interviews"
-      heading="Think like an engineer."
-      description="Prepare for conceptual, output-based, machine coding and system design interviews."
-    >
-      <h2 className="mt-3 text-lg font-semibold">Frontend interview question bank</h2>
-    </RoutePreview>
+    <>
+      <Breadcrumb area="Practice" title="Interview prep" />
+      <CoreHeading
+        eyebrow="From concepts to decisions"
+        title="Explain your thinking."
+        description="Practice answering clearly before revealing the reference explanation. Questions progress from fundamentals to realistic engineering decisions."
+      />
+      <InterviewQuestions />
+      <CoreFooter
+        note="Sample question bank · 6 questions, full bank planned"
+        href="/playground"
+        label="Try coding challenges"
+      />
+    </>
   );
 }

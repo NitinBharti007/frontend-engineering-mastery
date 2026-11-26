@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ArrowRight, Map } from "lucide-react";
 import { HeroIllustration } from "@/components/layout/hero-illustration";
 import { HomeStats } from "@/components/layout/home-stats";
+import { HomeLearning } from "@/components/learning/home-learning";
+import { CoreFooter } from "@/components/learning/core-ui";
 
 export default function Home() {
   return (
@@ -35,23 +37,12 @@ export default function Home() {
         <HeroIllustration />
       </section>
       <HomeStats />
-      <section
-        className="mt-8 rounded-lg border border-border bg-card p-5 sm:p-6"
-        aria-label="Development milestone"
-      >
-        <p className="eyebrow !text-primary">Milestone 03 / Application shell</p>
-        <h2 className="mt-2 font-serif text-2xl">The learning workspace is taking shape.</h2>
-        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Explore the real routes, search all 20 modules, switch your study plan and try both
-          themes. The full homepage, lesson and practice screens are the next development milestone.
-        </p>
-        <Link
-          className="mt-4 inline-block text-sm font-semibold text-primary hover:underline"
-          href="/design-system"
-        >
-          Explore our design system →
-        </Link>
-      </section>
+      <HomeLearning />
+      <CoreFooter
+        note="Frontend Engineering Mastery · Sample learning workspace"
+        href="/design-system"
+        label="View the design system"
+      />
     </>
   );
 }

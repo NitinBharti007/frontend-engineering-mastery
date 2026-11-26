@@ -1,19 +1,26 @@
 import type { Metadata } from "next";
-import { RoutePreview } from "@/components/layout/route-preview";
+import Link from "next/link";
+import { CoreFooter } from "@/components/learning/core-ui";
+import { ClosureLesson } from "@/components/learning/closure-lesson";
 
-export const metadata: Metadata = { title: "Lesson reader" };
+export const metadata: Metadata = { title: "Closures — Sample lesson" };
 
-export default function Page() {
+export default function LearnPage() {
   return (
-    <RoutePreview
-      title="Lesson reader"
-      eyebrow="Handbook / Learning"
-      heading="Understand the why."
-      description="Theory, internal working, examples and interactive explanations."
-    >
-      <h2 id="closures" className="mt-3 text-lg font-semibold">
-        05.04 — Understanding closures
-      </h2>
-    </RoutePreview>
+    <>
+      <div className="fem-breadcrumb">
+        <Link href="/roadmap">Roadmap</Link>
+        <span aria-hidden="true">/</span>
+        <span>Advanced JavaScript</span>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Closures</span>
+      </div>
+      <ClosureLesson />
+      <CoreFooter
+        note="Editorial reader · sample chapter, not the complete module"
+        href="/roadmap"
+        label="Back to roadmap"
+      />
+    </>
   );
 }

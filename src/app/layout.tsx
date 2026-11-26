@@ -4,6 +4,7 @@ import { ThemeProvider } from "@/components/providers/theme-provider";
 import { AppShell } from "@/components/layout/app-shell";
 import "./globals.css";
 import "../styles/application-shell.css";
+import "../styles/core-pages.css";
 
 export const metadata: Metadata = {
   title: {

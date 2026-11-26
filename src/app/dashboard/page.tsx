@@ -1,17 +1,24 @@
 import type { Metadata } from "next";
-import { RoutePreview } from "@/components/layout/route-preview";
+import { Breadcrumb, CoreFooter, CoreHeading } from "@/components/learning/core-ui";
+import { ProgressDashboard } from "@/components/learning/progress-dashboard";
 
 export const metadata: Metadata = { title: "My progress" };
 
-export default function Page() {
+export default function DashboardPage() {
   return (
-    <RoutePreview
-      title="My progress"
-      eyebrow="Workspace / Progress"
-      heading="Make every chapter count."
-      description="Your future home for learning records, practice results and revision."
-    >
-      <h2 className="mt-3 text-lg font-semibold">Personal learning dashboard</h2>
-    </RoutePreview>
+    <>
+      <Breadcrumb area="Workspace" title="My progress" />
+      <CoreHeading
+        eyebrow="Learning journal"
+        title="Small steps. Strong foundations."
+        description="Track what you have actually completed and return to the topics that need more attention. Preview progress is stored on this device only."
+      />
+      <ProgressDashboard />
+      <CoreFooter
+        note="Progress is self-reported, not a certification or skill assessment."
+        href="/learn"
+        label="Return to learning"
+      />
+    </>
   );
 }
