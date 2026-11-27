@@ -123,21 +123,77 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 36px;
   font-size: 13px;
-  padding: 3px 0;
+  padding: 6px 8px;
+  border-radius: 7px;
   cursor: pointer;
 }
-.core-checkrow input {
-  accent-color: var(--primary);
-  width: 17px;
-  height: 17px;
+.core-checkrow:hover {
+  background: var(--muted);
+}
+.core-task-control {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
   flex-shrink: 0;
 }
-.core-checkrow span:last-child {
+.core-task-control input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.core-task-check {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--input);
+  border-radius: 5px;
+  background: var(--panel);
+  color: var(--primary-foreground);
+  pointer-events: none;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.core-task-check svg {
+  visibility: hidden;
+}
+.core-task-control input:checked + .core-task-check {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+.core-task-control input:checked + .core-task-check svg {
+  visibility: visible;
+}
+.core-task-control input:focus-visible + .core-task-check {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.core-task-label {
+  min-width: 0;
+}
+.core-checkrow > span:last-child {
   margin-left: auto;
   color: var(--muted-foreground);
   font-size: 11px;
   white-space: nowrap;
+}
+@media (forced-colors: active) {
+  .core-task-control input {
+    opacity: 1;
+    appearance: auto;
+  }
+  .core-task-check {
+    display: none;
+  }
 }
 .core-phase-grid {
   display: grid;
