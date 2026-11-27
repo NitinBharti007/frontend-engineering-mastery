@@ -11,6 +11,16 @@ export const routes = {
 
 const allRoutes = Object.values(routes);
 const docs = /^(README|CONTRIBUTING|DESIGN-SYSTEM|MILESTONES|MILESTONE-\d{2}|AGENTS)\.md$/;
+const homePaths = [
+  "src/app/page.tsx",
+  "src/components/layout/hero-illustration.tsx",
+  "src/components/layout/home-stats.tsx",
+  "src/components/learning/home-learning.tsx",
+];
+const roadmapPage = "src/app/roadmap/page.tsx";
+const roadmapComponent = "src/components/learning/curriculum-roadmap.tsx";
+const sharedStyles = ["src/styles/application-shell.css", "src/styles/core-pages.css"];
+const chapterPath = /^content\/handbook\/[a-z0-9-]+\/(?:[a-z0-9-]+\.mdx|meta\.json)$/;
 
 export function classify(paths, forceFull = false) {
   const full = { mode: "full", routes: allRoutes };
@@ -18,20 +28,13 @@ export function classify(paths, forceFull = false) {
   const selected = new Set();
   for (const path of paths) {
     if (docs.test(path) || path.startsWith("tests/")) continue;
-    if (
-      path === "src/app/page.tsx" ||
-      /^src\/components\/layout\/(hero-illustration|home-stats)\.tsx$/.test(path) ||
-      path === "src/components/learning/home-learning.tsx"
-    ) {
+    if (homePaths.includes(path)) {
       selected.add(routes.home);
-    } else if (
-      path === "src/app/roadmap/page.tsx" ||
-      path === "src/components/learning/curriculum-roadmap.tsx"
-    ) {
+    } else if (path === roadmapPage || path === roadmapComponent) {
       selected.add(routes.roadmap);
-    } else if (path === "src/styles/application-shell.css" || path === "src/styles/core-pages.css") {
+    } else if (sharedStyles.includes(path)) {
       allRoutes.forEach((route) => selected.add(route));
-    } else if (/^content\/handbook\/[a-z0-9-]+\/(?:[a-z0-9-]+\.mdx|meta\.json)$/.test(path)) {
+    } else if (chapterPath.test(path)) {
       selected.add(routes.chapter);
       selected.add(routes.roadmap);
     } else {
@@ -54,18 +57,17 @@ function changedPaths(event, name) {
   } else {
     return null;
   }
-  if (
-    ![base, head].every(
-      (sha) => typeof sha === "string" && /^[0-9a-f]{40}$/.test(sha) && !/^0+$/.test(sha),
-    )
-  ) {
-    return null;
-  }
+  const validSha = (sha) => {
+    if (typeof sha !== "string") return false;
+    return /^[0-9a-f]{40}$/.test(sha) && !/^0+$/.test(sha);
+  };
+  if (![base, head].every(validSha)) return null;
   // --no-renames ensures moves out of runtime paths cannot be classified as docs-only.
-  const comparisonBase =
-    name === "pull_request"
-      ? execFileSync("git", ["merge-base", base, head], { encoding: "utf8" }).trim()
-      : base;
+  let comparisonBase = base;
+  if (name === "pull_request") {
+    const mergeBaseArgs = ["merge-base", base, head];
+    comparisonBase = execFileSync("git", mergeBaseArgs, { encoding: "utf8" }).trim();
+  }
   const args = ["diff", "--name-only", "--no-renames", "-z", comparisonBase, head];
   const output = execFileSync("git", args, {
     encoding: "utf8",
@@ -77,11 +79,10 @@ function changedPaths(event, name) {
 export function resolvePolicy(event, name, getPaths = changedPaths) {
   const release = (commit) => /^release(?:\(|:|!)/i.test(commit.message || "");
   const isRelease = name === "push" && event.commits?.some(release);
-  const forceFull =
-    !["pull_request", "push"].includes(name) ||
-    event.pull_request?.labels?.some((label) => label.name === "performance:full") ||
-    isRelease;
-  if (forceFull) return classify(null, true);
+  const labels = event.pull_request?.labels;
+  const hasFullLabel = labels?.some((label) => label.name === "performance:full");
+  const automatic = ["pull_request", "push"].includes(name);
+  if (!automatic || hasFullLabel || isRelease) return classify(null, true);
   try {
     return classify(getPaths(event, name));
   } catch {
