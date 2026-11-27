@@ -51,13 +51,12 @@ test("coding challenge executes in the browser sandbox", async ({ page }) => {
   await expect(page.getByText("Previously passed")).toBeVisible();
 });
 
-test("overview hero and study checklist retain responsive and keyboard behavior", async ({ page }) => {
+test("overview hero and study checklist", async ({ page }) => {
   await page.goto("/");
   const hero = page.locator(".fem-hero");
   await expect(hero.getByRole("heading", { level: 1 })).toBeVisible();
-  expect(await hero.evaluate((element) => getComputedStyle(element, "::before").content)).toBe(
-    "none",
-  );
+  const stripe = await hero.evaluate((element) => getComputedStyle(element, "::before").content);
+  expect(stripe).toBe("none");
   const session = page.getByRole("region", { name: "Today's study session" });
   const task = session.getByRole("checkbox").first();
   const mark = session.locator(".core-task-check").first();
