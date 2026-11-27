@@ -75,9 +75,11 @@ The committed curriculum registry is [src/lib/curriculum.ts](src/lib/curriculum.
 | 07     | Architecture & senior engineering | 19      |
 | 08     | Interviews & projects             | 20      |
 
-### Proposed milestone 12 — web and internet fundamentals
+### Milestone 12 — web and internet fundamentals
 
-Status: proposed; implementation not started. Confirm scope before starting content work.
+Status: in progress (issue #39). Begin learning volume 01 with module 01. Follow the
+[chapter authoring standard](CURRICULUM-STANDARD.md) and [coverage map](CURRICULUM-COVERAGE.md).
+Platform milestones and learning phases are distinct.
 
 | Chapter | Topic                                      | Status    |
 | ------- | ------------------------------------------ | --------- |
@@ -97,8 +99,9 @@ include learning objectives, technically accurate explanations, practical exampl
 interactive exercises, misconceptions, assessment and interview practice. Preserve stable chapter
 IDs, accessible UI, guest learning and account-scoped progress.
 
-Future milestone numbers and chapter scope should be agreed before implementation rather than
-treated as committed plans.
+The first review batch expands the two existing chapters without changing their stable IDs or URLs.
+The remaining eight chapters and module acceptance are pending. Subsequent volumes follow the
+coverage map; planned topics are not published lessons.
 
 ## Maintaining this file
 

@@ -1,22 +1,29 @@
 ---
 title: Understanding the Internet and the Web
-description: Build a mental model of networks, protocols, clients, servers and the journey from a URL to a rendered page.
+description: Build a mental model of networks, protocols, clients, servers and the journey from a web address to a rendered page.
 ---
 
 ## 01. Learning objectives
 
 By the end of this chapter, you should be able to distinguish the Internet from the Web, explain the roles of clients and servers, trace a browser request, and investigate a basic connectivity problem without guessing.
 
+No programming experience is required. All examples use fictional services or public documentation
+domains. You will need only a browser and its Developer Tools for the practical exercise.
+
+Imagine opening an online shop, adding a product to your cart and checking out. The page on your
+screen is only one part of the system. Data must travel between your device and other computers,
+and each layer has a different responsibility.
+
 ## 02. Internet versus Web
 
-The Internet is a global network of interconnected networks. Devices exchange data using agreed protocols. The Web is one service built on top of that infrastructure: browsers retrieve and interact with resources identified by URLs, typically using HTTP or HTTPS.
+The Internet is a global network of interconnected networks. A network is a group of connected devices that can exchange information. A protocol is an agreed set of rules for communication, much like agreeing on a language and message format before having a conversation. Devices exchange data using agreed protocols. The World Wide Web (WWW), or Web, is one service built on top of that infrastructure: browsers retrieve and interact with resources identified by Uniform Resource Locators (URLs), typically using Hypertext Transfer Protocol (HTTP) or its secure form, HTTPS (Hypertext Transfer Protocol Secure). A URL identifies where and how a resource can be accessed. HTTP defines the meaning of requests and responses between a client and a server.
 
-Email, SSH and many multiplayer games also use the Internet; they do not necessarily use the Web.
+Email, Secure Shell (SSH) and many multiplayer games also use the Internet; they do not necessarily use the Web. SSH lets a person securely connect to another computer, for example to administer a remote server.
 
 | Concept          | Internet                             | Web                                           |
 | ---------------- | ------------------------------------ | --------------------------------------------- |
 | What it is       | Network infrastructure and protocols | Interlinked resources and applications        |
-| Typical examples | IP routing, TCP, UDP                 | Websites, web APIs, hyperlinks                |
+| Typical examples | Routing data between networks        | Websites, online shops, hyperlinks            |
 | Key distinction  | Moves data between networks          | Uses networks to expose and consume resources |
 
 <Note title="Mental model">
@@ -26,21 +33,51 @@ Email, SSH and many multiplayer games also use the Internet; they do not necessa
 
 ## 03. How networks carry data
 
-A device connects to a network through wired or wireless interfaces. IP addresses identify network interfaces at the Internet layer; routers forward packets between networks. A packet carries addressing information and a portion of the data. Routers choose forwarding paths using routing information, rather than needing to understand the web page being transferred.
+A device connects to a network through wired or wireless interfaces. Internet Protocol (IP) addresses identify network interfaces at the Internet layer; routers forward packets between networks. A packet carries addressing information and a portion of the data. Routers choose forwarding paths using routing information, rather than needing to understand the web page being transferred.
 
 IP offers best-effort delivery. Packets can be delayed, lost, duplicated or reordered. Higher-layer protocols provide different guarantees:
 
-- TCP provides an ordered, reliable byte stream between endpoints.
-- UDP provides datagrams without TCP's built-in reliability or ordering.
-- QUIC builds secure streams over UDP and is used by HTTP/3.
+- Transmission Control Protocol (TCP) provides an ordered, reliable byte stream between endpoints. For example, a file transferred using TCP can be reconstructed in order even when segments arrive out of order.
+- User Datagram Protocol (UDP) sends individual messages called datagrams without TCP's built-in reliability or ordering. For example, a real-time voice application may prefer timely delivery over waiting for every lost message.
+- QUIC is the standardized name of a secure transport protocol built over UDP; it is not treated as an acronym in its current specification. HTTP/3 uses QUIC to carry HTTP messages. QUIC provides reliable streams and integrates secure connection establishment.
 
 A single web page may involve multiple requests, multiple connections and different destinations. Modern browsers often reuse connections.
 
+### A worked example: sending a request across networks
+
+Imagine your laptop is connected to home Wi-Fi. Its local Internet Protocol version 4 (IPv4) address might be 192.168.1.20. Wi-Fi is a name for wireless networking technology, not a technical acronym that needs an invented expansion.
+The Wi-Fi router forwards traffic towards the Internet service provider (ISP). Other routers
+forward traffic toward the destination. A home router often uses network address translation
+(NAT) for IPv4; it maps local connections to a public-facing address. This is not required for
+all networks, especially IPv6 networks.
+
+IPv4 addresses contain 32 bits; Internet Protocol version 6 (IPv6) addresses contain 128 bits. A bit is one binary digit (0 or 1). Eight bits make one byte. An IP address identifies a
+network-layer endpoint, whereas a transport port helps identify a service or connection on
+that endpoint. For example, HTTPS commonly uses port 443. The port is not a physical socket.
+
+<PacketJourneyLab />
+
+First follow the normal delivery path. Then turn on packet loss and follow the recovery path. The moving message represents data being forwarded, while the explanation shows what happens to it. Notice that the routing layer does not
+repair the lost packet. In a TCP connection, the transport layer detects missing data and can
+retransmit it. Actual TCP sends a byte stream using segments; retransmitted data need not use
+identical packet boundaries or the same route.
+
+### Speed is not just bandwidth
+
+Bandwidth is the capacity of a connection, throughput is the actual delivery rate, and latency
+is the time needed for data to travel or for an exchange to complete. A 1 megabyte (MB) response on a
+10 megabit-per-second (Mbit/s) connection takes about 0.8 seconds to transfer at that ideal rate, ignoring overhead
+and setup delays. Using decimal units, 1 megabyte equals 1,000,000 bytes, or 8,000,000 bits. Divide 8 megabits by 10 megabits per second to obtain 0.8 seconds. A fast connection can still have high latency. A slow server can also delay
+a response even when the network is fast.
+
+For a small Application Programming Interface (API) request, connection setup and server processing may dominate. For a large
+image, transfer rate may dominate. Measure the actual bottleneck before choosing a fix.
+
 ## 04. Clients, servers and protocols
 
-A client initiates a request. A server receives requests and returns responses. These are roles in an interaction, not necessarily separate physical computers. Your browser can act as an HTTP client, while a web application or CDN acts as a server.
+A client initiates a request. A server receives requests and returns responses. These are roles in an interaction, not necessarily separate physical computers. Your browser can act as an HTTP client, while a web application or a Content Delivery Network (CDN) acts as a server. A CDN is a distributed network of servers that can deliver content closer to users.
 
-A protocol defines the rules for communication. At the application layer, HTTP defines request and response semantics. HTTPS is HTTP communicated over a secure transport using TLS, providing confidentiality, integrity and server authentication when certificate validation succeeds.
+A protocol defines the rules for communication. At the application layer, HTTP defines request and response semantics. HTTPS is HTTP communicated over a secure transport using Transport Layer Security (TLS), providing confidentiality, integrity and server authentication when certificate validation succeeds.
 
 Here is an illustrative HTTP/1.1 request:
 
@@ -59,17 +96,17 @@ Content-Type: text/html; charset=utf-8
 <h1>Welcome to the Web</h1>
 ```
 
-The browser interprets the response according to its metadata and content. HTTP/2 and HTTP/3 encode messages differently on the wire, although many application-level semantics remain familiar.
+In the request, GET asks to retrieve a representation of the resource at /articles/web. Host names the destination host, and Accept tells the server which response media type the client prefers. In the response, 200 OK reports success. Content-Type describes the response body as HyperText Markup Language (HTML), the language used to describe web document structure. UTF-8 is an encoding of Unicode (Unicode Transformation Format, 8-bit code units); it determines how characters are represented as bytes. The blank line separates headers from the body in this HTTP/1.1 example. The browser interprets the response according to its metadata and content. HTTP/2 and HTTP/3 encode messages differently on the wire, although many application-level semantics remain familiar.
 
 ## 05. From a URL to a page
 
-When you enter a URL, the browser determines how to locate and retrieve a resource. It may use a cache, service worker or already-open connection, so there is no universal sequence requiring a fresh DNS lookup and connection on every navigation.
+When you enter a URL, the browser determines how to locate and retrieve a resource. It may use a cache, service worker or already-open connection, so there is no universal sequence requiring a fresh Domain Name System (DNS) lookup and connection on every navigation.
 
-Explore the simplified path below.
+Follow the animated request and response below. Each step identifies who sends the message, who receives it, and what the message contains. Use Play or advance one message at a time. The addresses and responses are fictional, and the animation duration is not a network measurement.
 
 <RequestJourney />
 
-Once HTML starts arriving, the browser can parse it, construct the DOM, discover stylesheets and scripts, and perform layout, painting and compositing as appropriate. These operations may overlap with network activity. Rendering is not a single final operation after every resource has downloaded.
+DNS helps resolve the hostname to records such as IP addresses. A cache is stored information that can be reused. A service worker is a browser-managed script that can intercept requests within its scope. Once HTML starts arriving, the browser can parse it (interpret its syntax), construct the Document Object Model (DOM), discover stylesheets written in Cascading Style Sheets (CSS) and scripts, and perform layout, painting and compositing as appropriate. The DOM represents the document as a tree of objects. Layout calculates element geometry; painting creates visual output; compositing combines visual layers. These operations may overlap with network activity. Rendering is not a single final operation after every resource has downloaded.
 
 ## 06. Practical debugging in DevTools
 
@@ -83,6 +120,12 @@ Use a public test site such as [example.com](https://example.com/) for this exer
 6. Restore the original setting when you finish.
 
 Do not expect identical timings on every run. DNS caches, reused connections, intermediaries and network conditions affect measurements.
+
+### Try a second experiment
+
+Open the Network panel, select a slow network profile if your browser offers one, and reload.
+Compare the document and image download timings with the normal profile. Restore the original
+profile afterwards. Network throttling is a simulation, not a measurement of a particular ISP.
 
 ## 07. Real-world engineering scenario
 
@@ -143,7 +186,15 @@ Explain the major layers in order: URL parsing, possible cache and DNS resolutio
 
 TCP provides a reliable ordered byte stream; HTTP describes application-level requests and responses. HTTP can use different transports, including QUIC for HTTP/3.
 
-## 10. Revision checklist
+## 10. Hands-on assignment
+
+Draw a browser-to-server flow on paper. Mark the URL, DNS lookup, transport connection, TLS,
+HTTP request and HTML response. Then inspect a real document request using DevTools.
+
+Expected result: explain which stages can be skipped or reused, distinguish a DNS failure from
+an HTTP error, and name at least two measurements you would collect before optimizing.
+
+## 11. Revision checklist
 
 - Internet infrastructure and Web resources are different concepts.
 - IP forwarding and application protocols solve different problems.

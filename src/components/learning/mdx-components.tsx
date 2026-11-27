@@ -1,9 +1,15 @@
 import type { ReactNode } from "react";
 import type { MDXComponents } from "mdx/types";
-import { KnowledgeCheck, PredictOutput, RequestJourney, StepVisualizer } from "./mdx-interactions";
+import { KnowledgeCheck, PredictOutput, StepVisualizer } from "./mdx-interactions";
 import { CodePlayground } from "./code-playground";
 import { CopyablePre } from "./copyable-pre";
 import { PracticeChallenge } from "./coding-challenge";
+import {
+  BrowserRequestLab,
+  DnsResolutionLab,
+  PacketJourneyLab,
+  UrlExplorer,
+} from "./web-fundamentals-labs";
 
 function Note({ children, title = "Engineering note" }: { children: ReactNode; title?: string }) {
   return (
@@ -16,7 +22,10 @@ function Note({ children, title = "Engineering note" }: { children: ReactNode; t
 
 export const handbookComponents: MDXComponents = {
   Note,
-  RequestJourney,
+  RequestJourney: BrowserRequestLab,
+  PacketJourneyLab,
+  UrlExplorer,
+  DnsResolutionLab,
   StepVisualizer,
   PredictOutput,
   CodePlayground,
