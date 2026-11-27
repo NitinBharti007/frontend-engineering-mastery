@@ -147,7 +147,7 @@ export function AppShell({
         id="fem-mobile-navigation"
         className="fem-mobile-drawer"
         ref={drawerRef}
-        aria-labelledby="fem-mobile-title"
+        aria-label="Navigation"
         onClose={() => setDrawerOpen(false)}
         onClick={(event) => {
           if (event.target === event.currentTarget) closeDrawer();
@@ -155,9 +155,6 @@ export function AppShell({
       >
         <div className="fem-drawer-inner">
           <div className="fem-drawer-heading">
-            <h2 id="fem-mobile-title" className="text-sm font-semibold">
-              Navigation
-            </h2>
             <button
               type="button"
               className="fem-icon-button"

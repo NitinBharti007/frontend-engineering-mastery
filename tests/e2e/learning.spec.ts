@@ -33,10 +33,19 @@ test("keyboard search, mobile navigation and theme switch", async ({ page }) => 
   await expect(page.locator("html")).toHaveClass(/dark/);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole("button", { name: "Search handbook", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Open navigation" }).click();
-  await expect(page.getByRole("dialog", { name: "Navigation" })).toBeVisible();
+  const menu = page.getByRole("button", { name: "Open navigation" });
+  await menu.click();
+  const drawer = page.getByRole("dialog", { name: "Navigation" });
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByRole("heading", { name: "Navigation", exact: true })).toHaveCount(0);
+  const close = drawer.getByRole("button", { name: "Close navigation" });
+  await expect(close).toHaveCSS("width", "36px");
+  await expect(close.locator("svg")).toHaveCSS("width", "15px");
+  await close.click();
+  await expect(drawer).not.toBeVisible();
+  await menu.click();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog", { name: "Navigation" })).not.toBeVisible();
+  await expect(drawer).not.toBeVisible();
 });
 test("coding challenge executes in the browser sandbox", async ({ page }) => {
   await page.goto("/playground");
