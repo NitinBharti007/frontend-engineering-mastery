@@ -17,6 +17,19 @@ const browser = { name: "Browser", icon: Monitor };
 const server = { name: "Web server", icon: Server };
 const resolver = { name: "DNS resolver", icon: Database };
 
+function FlowEndpoint({ actor, label }: { actor: Actor; label: string }) {
+  const Icon = actor.icon;
+  return (
+    <div className="web-flow-endpoint">
+      <Icon size={24} aria-hidden="true" />
+      <span>
+        <small>{label}</small>
+        <strong>{actor.name}</strong>
+      </span>
+    </div>
+  );
+}
+
 function MessageFlow({
   actors,
   messages,
@@ -45,16 +58,19 @@ function MessageFlow({
   }
 
   const reverse = step.from > step.to;
+  const local = step.from === step.to;
+  const direction = reverse ? "up" : "down";
   const Direction = reverse ? ArrowUp : ArrowDown;
   const source = actors[step.from];
   const destination = actors[step.to];
-  const SourceIcon = source.icon;
-  const DestinationIcon = destination.icon;
+  const receiverLabel = step.error ? "Intended receiver (not reached)" : "Receiver";
 
   return (
     <div className="web-flow">
       <div className="core-row core-between core-wrap">
-        <span className="eyebrow">Message {index + 1} of {messages.length}</span>
+        <span className="eyebrow">
+          Step {index + 1} of {messages.length}
+        </span>
         <span className="core-tag">{step.error ? "Delivery failed" : "Teaching simulation"}</span>
       </div>
       <div className="web-flow-actors" aria-label="Participants">
@@ -69,37 +85,54 @@ function MessageFlow({
           </div>
         ))}
       </div>
-      <div className="web-flow-stage" data-error={Boolean(step.error)}>
-        <div className="web-flow-endpoint">
-          <SourceIcon size={24} aria-hidden="true" />
-          <span>
-            <small>Sender</small>
-            <strong>{source.name}</strong>
-          </span>
-        </div>
-        <div className="web-flow-channel" aria-hidden="true">
-          <span className="web-flow-line" />
-          <div key={index + "-" + replay} className="web-flow-message">
-            <Direction size={18} />
-            <span>{step.payload}</span>
+      {local ? (
+        <div className="web-flow-stage" data-direction="local">
+          <FlowEndpoint actor={source} label="Local processing" />
+          <div className="web-render-preview">
+            <small>Document markup</small>
+            <code>{step.payload}</code>
+            <ArrowDown size={20} aria-hidden="true" />
+            <small>Rendered page</small>
+            <div className="web-render-result">Products</div>
           </div>
         </div>
-        <div className="web-flow-endpoint">
-          <DestinationIcon size={24} aria-hidden="true" />
-          <span>
-            <small>{step.error ? "Interrupted delivery" : "Receiver"}</small>
-            <strong>{destination.name}</strong>
-          </span>
+      ) : (
+        <div className="web-flow-stage" data-direction={direction} data-error={Boolean(step.error)}>
+          <FlowEndpoint
+            actor={reverse ? destination : source}
+            label={reverse ? receiverLabel : "Sender"}
+          />
+          <div className="web-flow-channel" aria-hidden="true">
+            <span className="web-flow-line" />
+            <div key={index + "-" + replay} className="web-flow-message">
+              <Direction size={18} />
+              <span>{step.payload}</span>
+            </div>
+          </div>
+          <FlowEndpoint
+            actor={reverse ? source : destination}
+            label={reverse ? "Sender" : receiverLabel}
+          />
         </div>
-      </div>
+      )}
       <div className="web-flow-detail" role="status">
         <strong>{step.title}</strong>
-        <p>
-          {source.name} sends <code>{step.payload}</code> to {destination.name}.
-        </p>
+        {local ? (
+          <p>
+            {source.name} processes <code>{step.payload}</code> locally. No message is sent.
+          </p>
+        ) : step.error ? (
+          <p>
+            The packet from {source.name} does not reach {destination.name}.
+          </p>
+        ) : (
+          <p>
+            {source.name} sends <code>{step.payload}</code> to {destination.name}.
+          </p>
+        )}
         <p>{step.explanation}</p>
       </div>
-      <div className="web-flow-timeline" role="group" aria-label="Jump to message">
+      <div className="web-flow-timeline" role="group" aria-label="Jump to step">
         {messages.map((message, position) => (
           <button
             key={position}
@@ -168,21 +201,24 @@ const packetMessages: Message[] = [
     to: 1,
     title: "Your browser sends data",
     payload: "Data: GET /products",
-    explanation: "The device sends data toward the network. The home router forwards packets, not web pages.",
+    explanation:
+      "The device sends data toward the network. The home router forwards packets, not web pages.",
   },
   {
     from: 1,
     to: 2,
     title: "The router forwards the packet",
     payload: "Destination: 192.0.2.10",
-    explanation: "Routers use destination addresses and routing information to select the next hop.",
+    explanation:
+      "Routers use destination addresses and routing information to select the next hop.",
   },
   {
     from: 2,
     to: 3,
     title: "Server receives data",
     payload: "Request data arrives",
-    explanation: "The receiving endpoint reconstructs the byte stream and the application can process the request.",
+    explanation:
+      "The receiving endpoint reconstructs the byte stream and the application can process the request.",
   },
 ];
 
@@ -193,7 +229,8 @@ const lossMessages: Message[] = [
     to: 3,
     title: "Packet lost",
     payload: "Delivery interrupted",
-    explanation: "The network may drop a packet. The sender does not receive the expected acknowledgment of the data.",
+    explanation:
+      "The network may drop a packet. The sender does not receive the expected acknowledgment of the data.",
     error: true,
   },
   {
@@ -201,14 +238,16 @@ const lossMessages: Message[] = [
     to: 3,
     title: "Retransmitted data",
     payload: "Missing bytes sent again",
-    explanation: "Transmission Control Protocol (TCP) can retransmit missing bytes after detecting loss. The route may differ.",
+    explanation:
+      "Transmission Control Protocol (TCP) can retransmit missing bytes after detecting loss. The route may differ.",
   },
   {
     from: 3,
     to: 0,
     title: "Server acknowledges receipt",
     payload: "Acknowledgment",
-    explanation: "The receiving transport confirms received bytes. This does not mean the web application succeeded.",
+    explanation:
+      "The receiving transport confirms received bytes. This does not mean the web application succeeded.",
   },
 ];
 
@@ -251,7 +290,8 @@ const dnsStart: Message = {
   to: 1,
   title: "Browser asks resolver",
   payload: "Address for shop.example.com?",
-  explanation: "The browser needs an address for the hostname, not the entire web address or its path.",
+  explanation:
+    "The browser needs an address for the hostname, not the entire web address or its path.",
 };
 
 const dnsAnswer: Message = {
@@ -259,7 +299,8 @@ const dnsAnswer: Message = {
   to: 0,
   title: "Browser receives the address",
   payload: "192.0.2.10",
-  explanation: "The browser can now attempt a connection. This fictional A record has a Time To Live of 300 seconds.",
+  explanation:
+    "The browser can now attempt a connection. This fictional A record has a Time To Live of 300 seconds.",
 };
 
 const dnsCold: Message[] = [
@@ -283,7 +324,8 @@ const dnsCold: Message[] = [
     to: 3,
     title: "Ask the .com name server",
     payload: "Who manages example.com?",
-    explanation: "The top-level domain name server can direct the resolver to the domain's authoritative servers.",
+    explanation:
+      "The top-level domain name server can direct the resolver to the domain's authoritative servers.",
   },
   {
     from: 3,
@@ -304,7 +346,8 @@ const dnsCold: Message[] = [
     to: 1,
     title: "Receive the DNS record",
     payload: "192.0.2.10; TTL 300",
-    explanation: "The resolver receives the address record and can cache it for its allowed lifetime.",
+    explanation:
+      "The resolver receives the address record and can cache it for its allowed lifetime.",
   },
   dnsAnswer,
 ];
@@ -335,7 +378,7 @@ export function DnsResolutionLab() {
         {cached
           ? "Cached path: two messages. The resolver already knows the answer."
           : "Cold path: eight messages. The resolver follows referrals to find the answer."}
-        {" "}Real lookups may reuse cached referrals or involve additional records.
+        {" Real lookups may reuse cached referrals or involve additional records."}
       </p>
     </section>
   );
@@ -457,28 +500,32 @@ const requestMessages: Message[] = [
     to: 2,
     title: "Establish a secure connection",
     payload: "Connection and TLS setup",
-    explanation: "The browser and server establish a suitable transport and verify the server identity for HTTPS.",
+    explanation:
+      "The browser and server establish a suitable transport and verify the server identity for HTTPS.",
   },
   {
     from: 0,
     to: 2,
     title: "Request the product page",
     payload: "GET /products",
-    explanation: "Hypertext Transfer Protocol (HTTP) describes the requested resource and request semantics.",
+    explanation:
+      "Hypertext Transfer Protocol (HTTP) describes the requested resource and request semantics.",
   },
   {
     from: 2,
     to: 0,
     title: "Receive the response",
     payload: "200 OK; Content-Type: text/html",
-    explanation: "The server returns response metadata and document bytes. A successful status is not proof of correct content.",
+    explanation:
+      "The server returns response metadata and document bytes. A successful status is not proof of correct content.",
   },
   {
     from: 0,
     to: 0,
     title: "Render the document",
     payload: "<h1>Products</h1>",
-    explanation: "The browser parses the document, discovers more resources, calculates layout and paints the page.",
+    explanation:
+      "The browser parses the document, discovers more resources, calculates layout and paints the page.",
   },
 ];
 
