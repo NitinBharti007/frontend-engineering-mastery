@@ -40,7 +40,14 @@ try {
   }
   assert.ok(ready, "Deployment fixture did not start.");
 
-  const routes = ["/", "/learn", "/roadmap", "/playground", "/interviews", ...chapters.map(chapterHref)];
+  const routes = [
+    "/",
+    "/learn",
+    "/roadmap",
+    "/playground",
+    "/interviews",
+    ...chapters.map(chapterHref),
+  ];
   for (const path of routes) {
     const response = await get(path);
     const html = await response.text();
