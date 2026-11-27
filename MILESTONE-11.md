@@ -31,6 +31,10 @@ Enable Vercel Observability and inspect build/runtime logs, error rates and func
 
 The public smoke script checks guest routes, headers, health, sitemap/robots, auth configuration and social image. Set DEPLOYMENT_URL to the verified origin, EXPECT_INDEXABLE=1 and EXPECT_ACCOUNTS=1 only when the corresponding features are enabled. Run node scripts/deployment-smoke.mjs. It is not a live account test. Do not follow redirects to unverified hosts.
 
+## Automated deployment fixtures
+
+The application CI builds and starts two loopback configurations to verify preview noindex and account isolation even with opt-in flags present, and production canonical URLs, sitemap and social metadata with accounts disabled. Both use fixture configuration only. Health is request-time liveness with no-store, not a database availability probe. Vercel system environment exposure must remain enabled for environment isolation; production secrets must be scoped only to Production.
+
 ## Outstanding limits
 
 Partial CSP, distributed rate limiting, field monitoring, custom SMTP, production migration, account settings, actual deployment and domain configuration require verified live setup. Only two published chapters exist; platform deployment does not complete the curriculum. No CodeRabbit.

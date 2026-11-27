@@ -55,6 +55,32 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:3918
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_fixture
           AUTH_SITE_URL: http://127.0.0.1:3917
+      - name: Verify preview metadata and account isolation
+        run: |
+          pnpm build
+          node tests/deployment-runtime.mjs
+        env:
+          VERCEL: "1"
+          VERCEL_ENV: preview
+          SITE_URL: https://example.test
+          AUTH_SITE_URL: https://example.test
+          SITE_INDEXABLE: "1"
+          PRODUCTION_ACCOUNTS_ENABLED: "1"
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:3918
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_fixture
+      - name: Verify production SEO and liveness
+        run: |
+          pnpm build
+          node tests/deployment-runtime.mjs
+        env:
+          VERCEL: "1"
+          VERCEL_ENV: production
+          SITE_URL: https://example.test
+          AUTH_SITE_URL: https://example.test
+          SITE_INDEXABLE: "1"
+          PRODUCTION_ACCOUNTS_ENABLED: "0"
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:3918
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_fixture
   browser:
     name: Browser and accessibility
     runs-on: ubuntu-latest

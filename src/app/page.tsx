@@ -6,7 +6,11 @@ import { HomeStats } from "@/components/layout/home-stats";
 import { HomeLearning } from "@/components/learning/home-learning";
 import { CoreFooter } from "@/components/learning/core-ui";
 
-export const metadata = publicMetadata("/", "Frontend Engineering Mastery", "Learn frontend engineering from web fundamentals to practical JavaScript, React and architecture. Explore the published handbook and practice tools.");
+export const metadata = publicMetadata(
+  "/",
+  "Frontend Engineering Mastery",
+  "Learn frontend engineering from web fundamentals to practical JavaScript, React and architecture. Explore the published handbook and practice tools.",
+);
 
 export default function Home() {
   return (

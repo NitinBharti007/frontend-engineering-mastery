@@ -5,7 +5,11 @@ import { CodePlayground } from "@/components/learning/code-playground";
 import { PredictOutput, StepVisualizer } from "@/components/learning/mdx-interactions";
 import { lessonCode } from "@/lib/preview-runner";
 
-export const metadata = publicMetadata("/playground", "Coding lab", "Practice JavaScript with browser-based coding challenges and interactive execution traces.");
+export const metadata = publicMetadata(
+  "/playground",
+  "Coding lab",
+  "Practice JavaScript with browser-based coding challenges and interactive execution traces.",
+);
 
 export default function PlaygroundPage() {
   return (

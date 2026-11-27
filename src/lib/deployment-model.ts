@@ -24,7 +24,11 @@ export function deploymentPolicy(env: Record<string, string | undefined>) {
   return {
     origin,
     index: production && Boolean(origin) && env.SITE_INDEXABLE === "1",
-    accounts: !hosted || (production && env.PRODUCTION_ACCOUNTS_ENABLED === "1" && Boolean(origin) &&
-      origin === publicOrigin(env.AUTH_SITE_URL)),
+    accounts:
+      !hosted ||
+      (production &&
+        env.PRODUCTION_ACCOUNTS_ENABLED === "1" &&
+        Boolean(origin) &&
+        origin === publicOrigin(env.AUTH_SITE_URL)),
   };
 }

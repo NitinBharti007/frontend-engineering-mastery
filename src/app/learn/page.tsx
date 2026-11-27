@@ -4,7 +4,11 @@ import { CoreFooter, CoreHeading } from "@/components/learning/core-ui";
 import { ChapterIndex } from "@/components/learning/chapter-index";
 import { ClosureLesson } from "@/components/learning/closure-lesson";
 
-export const metadata = publicMetadata("/learn", "Lesson reader", "Read published frontend engineering chapters, follow the curriculum and try interactive examples.");
+export const metadata = publicMetadata(
+  "/learn",
+  "Lesson reader",
+  "Read published frontend engineering chapters, follow the curriculum and try interactive examples.",
+);
 
 export default function LearnPage() {
   return (

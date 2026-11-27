@@ -28,7 +28,11 @@ function findChapter(slug: string[]) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { page } = findChapter((await params).slug);
-  return publicMetadata(page.url, page.data.title, page.data.description ?? "Frontend engineering handbook chapter.");
+  return publicMetadata(
+    page.url,
+    page.data.title,
+    page.data.description ?? "Frontend engineering handbook chapter.",
+  );
 }
 
 export default function ChapterPage({ params }: Props) {
