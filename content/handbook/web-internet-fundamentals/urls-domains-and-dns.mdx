@@ -1,20 +1,20 @@
 ---
 title: URLs, Domains and DNS
-description: Understand URL components, origin boundaries, domain names and DNS resolution with practical browser exercises.
+description: Understand web addresses, origin boundaries, domain names and name resolution with practical browser exercises.
 ---
 
 ## 01. Learning objectives
 
-Learn to parse URLs accurately, distinguish domains from origins, explain DNS resolution and diagnose a name-resolution problem using observable evidence.
+Learn to parse Uniform Resource Locators (URLs) accurately, distinguish domains from origins, explain Domain Name System (DNS) resolution and diagnose a name-resolution problem using observable evidence. A URL identifies a resource and how to access it. DNS is a distributed naming system that helps software look up records associated with a domain name.
 
 Prerequisite: [Understanding the Internet and the Web](/learn/web-internet-fundamentals/understanding-the-internet-and-the-web).
 Imagine sending a friend a product link. The link tells the browser where the shop is and which
-product or view to open. DNS helps find an address for the hostname; it does not interpret the
+product or view to open. DNS helps find an Internet Protocol (IP) address for the hostname; it does not interpret the
 product path or query.
 
 ## 02. Anatomy of a URL
 
-Consider the following example:
+A browser commonly uses Hypertext Transfer Protocol (HTTP) or its secure form, HTTPS (Hypertext Transfer Protocol Secure), to retrieve web resources. A URL can identify the protocol, destination and resource. Consider the following example:
 
 ```text
 https://shop.example.com:443/products?sort=price#reviews
@@ -34,9 +34,9 @@ The fragment is not sent as part of a normal HTTP request target. Query paramete
 <UrlExplorer />
 
 Try changing the hostname, adding a nondefault port such as 8443, and selecting a relative
-reference. The explorer uses the real browser URL API but never sends a request.
+reference. The explorer uses the real browser URL Application Programming Interface (API) but never sends a request. An API provides defined operations that software can use; here, JavaScript code calls browser-provided operations to parse a URL.
 
-A query parameter can contain spaces and reserved characters. Use the standard API to encode
+A query parameter can contain spaces and reserved characters. For example, a search for HyperText Markup Language (HTML) and Cascading Style Sheets (CSS) may contain an ampersand in its query value. Use the standard API to encode
 values rather than concatenating untrusted strings:
 
 ```js
@@ -46,7 +46,7 @@ console.log(url.search);
 // "?q=HTML+%26+CSS"
 ```
 
-The plus sign represents a space in this URLSearchParams serialization. Other URL encoding
+Here, new URL constructs a URL object. The searchParams.set operation creates or replaces the parameter named q. The search property contains the serialized query, and console.log displays it. The plus sign represents a space in this URLSearchParams serialization. The %26 sequence encodes an ampersand, so the ampersand is interpreted as part of the value rather than a parameter separator. Other URL encoding
 contexts may use percent-encoded spaces instead.
 
 ## 03. Parse URLs using the browser API
@@ -64,7 +64,7 @@ console.log(url.hash); // "#reviews"
 console.log(url.origin); // "https://shop.example.com"
 ```
 
-The default HTTPS port is normalized away in this example. Relative URLs can be resolved against a base URL:
+The first line creates a URL object from a string. The new keyword invokes the constructor. Each console.log call prints a property or a method result to the browser console. The protocol property includes a colon, hostname excludes the port, pathname excludes the query and fragment, searchParams.get reads a query value, hash includes the leading number sign, and origin combines the scheme, host and effective port. The default HTTPS port is normalized away in this example. Relative URLs can be resolved against a base URL:
 
 ```js
 const base = "https://example.com/store/catalog/";
@@ -74,7 +74,7 @@ console.log(product.href);
 // "https://example.com/store/products/42"
 ```
 
-Try these examples in your browser console on a public test page. Change the base path and observe the result. The URL constructor validates syntax but does not prove that a resource exists or that a destination is trustworthy.
+The base is an absolute URL ending with a directory separator. The two dots in ../products/42 move up one directory, from catalog to store; products/42 is appended to the resulting path. The href property returns the complete resolved address. Try these examples in your browser console on a public test page. Change the base path and observe the result. The URL constructor validates syntax but does not prove that a resource exists or that a destination is trustworthy.
 
 <CodePlayground
   title="Experiment with URL parsing"
@@ -99,18 +99,18 @@ Try these examples in your browser console on a public test page. Change the bas
 
 Domain names are human-readable names in a hierarchical naming system. DNS maps names to records, which may identify addresses, aliases or other information. A domain can exist without hosting a website, and one address may serve many domain names.
 
-Common DNS record types include:
+Common DNS record types include the following. An Internet Protocol version 4 (IPv4) address is commonly displayed in dotted decimal notation, such as 192.0.2.10. An Internet Protocol version 6 (IPv6) address is commonly displayed in hexadecimal notation, such as 2001:db8::10. These example addresses are reserved for documentation.
 
-| Record | Role                                                        |
-| ------ | ----------------------------------------------------------- |
-| A      | IPv4 address                                                |
-| AAAA   | IPv6 address                                                |
-| CNAME  | Alias to another DNS name                                   |
-| NS     | Authoritative name server                                   |
-| MX     | Mail exchanger                                              |
-| TXT    | Text-based records used for verification and other purposes |
+| Record | Full form or meaning | Example and purpose |
+| --- | --- | --- |
+| A | Address record | 192.0.2.10; maps a name to an IPv4 address. |
+| AAAA | IPv6 address record (quad-A) | 2001:db8::10; maps a name to an IPv6 address. |
+| CNAME | Canonical Name | shop.example.com aliases another hostname. |
+| NS | Name Server | Identifies an authoritative name server for a zone. |
+| MX | Mail Exchange | Identifies servers that receive email for a domain. |
+| TXT | Text | Stores text, such as a domain verification value. |
 
-A DNS resolver can answer from its cache or obtain an answer through recursive resolution. Conceptually, a recursive resolver can consult root, top-level-domain and authoritative servers to locate the answer. Implementations and cached information change the exact sequence.
+A DNS resolver is software that looks up DNS records. A cache is previously stored information that can be reused. A recursive resolver can answer from its cache or obtain an answer by querying other servers on behalf of the client. Conceptually, a recursive resolver can consult root, Top-Level Domain (TLD) and authoritative servers to locate the answer. Implementations and cached information change the exact sequence.
 
 The time-to-live (TTL) of a DNS record influences how long cached data can be reused. DNS changes are not guaranteed to become visible everywhere immediately.
 
@@ -145,7 +145,7 @@ https://example.com:8443
 
 These are four distinct origins. Sharing a parent domain does not make two origins equal.
 
-The same-origin policy limits certain cross-origin interactions in browsers. CORS is a mechanism by which servers can grant browsers permission to expose certain cross-origin responses to scripts. CORS is not a substitute for authenticating users and authorizing requests on the server.
+The same-origin policy limits certain cross-origin interactions in browsers. Cross-Origin Resource Sharing (CORS) is a mechanism by which servers can grant browsers permission to expose certain cross-origin responses to scripts. CORS is not a substitute for authenticating users and authorizing requests on the server.
 
 <Note title="Production thinking">
   A DNS record, HTTPS certificate, application deployment and access-control policy solve different
@@ -154,7 +154,7 @@ The same-origin policy limits certain cross-origin interactions in browsers. COR
 
 ## 06. Practical investigation
 
-Run these read-only lookups in PowerShell or a terminal with the appropriate command available:
+Run these read-only lookups in PowerShell or a terminal with the appropriate command available. Open PowerShell from the Start menu on Windows, type each command and press Enter. The nslookup command asks a DNS server for records; the -type=AAAA option requests IPv6 address records specifically:
 
 ```powershell
 nslookup example.com
@@ -167,9 +167,9 @@ In PowerShell on Windows you can also use:
 Resolve-DnsName example.com
 ```
 
-Look for returned addresses, aliases, resolver information and errors. Results can differ between resolvers and over time. An absent AAAA record does not by itself prove that a domain has no website.
+Resolve-DnsName is a Windows PowerShell command that queries DNS records. Look for returned addresses, aliases, resolver information and errors. Results can differ between resolvers and over time. An absent AAAA record does not by itself prove that a domain has no website.
 
-If a custom domain fails, first distinguish DNS lookup failure, connection failure, certificate validation failure and an HTTP error. Inspect the exact browser error and verify DNS configuration with the hosting provider before changing records.
+If a custom domain fails, first distinguish DNS lookup failure, connection failure, Transport Layer Security (TLS) certificate validation failure and an HTTP error. Inspect the exact browser error and verify DNS configuration with the hosting provider before changing records.
 
 ## 07. Knowledge check
 
@@ -216,6 +216,26 @@ why DNS resolution does not guarantee HTTPS or application success.
 - Explain relative resolution and safe query construction.
 - Distinguish registrar, authoritative DNS, recursive resolver and hosting provider.
 - Compare origins and explain record TTL without promising instant propagation.
+
+## Key terms and full forms
+
+| Term | Full form or meaning |
+| --- | --- |
+| URL | Uniform Resource Locator; identifies a resource and how to access it. |
+| DNS | Domain Name System; distributed domain name records. |
+| IP | Internet Protocol; addresses and forwards data across networks. |
+| IPv4 / IPv6 | Internet Protocol version 4 / version 6. |
+| HTTP | Hypertext Transfer Protocol; web request and response semantics. |
+| HTTPS | Hypertext Transfer Protocol Secure; HTTP over secure transport. |
+| TLS | Transport Layer Security; protects communication in transit. |
+| API | Application Programming Interface; defined software operations. |
+| TLD | Top-Level Domain; the rightmost domain label, such as com. |
+| TTL | Time To Live; the lifetime of a cached DNS record. |
+| CORS | Cross-Origin Resource Sharing; browser cross-origin response permissions. |
+| HTML | HyperText Markup Language; describes web document structure. |
+| CSS | Cascading Style Sheets; describes web presentation. |
+| RFC | Request for Comments; a numbered technical publication series. |
+| MDN | MDN Web Docs; the documentation site's name, historically Mozilla Developer Network. |
 
 ## Further reading
 
