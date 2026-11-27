@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, Search, X } from "lucide-react";
+import { Menu, Search } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -154,17 +154,7 @@ export function AppShell({
         }}
       >
         <div className="fem-drawer-inner">
-          <div className="fem-drawer-heading">
-            <button
-              type="button"
-              className="fem-icon-button"
-              aria-label="Close navigation"
-              onClick={closeDrawer}
-            >
-              <X aria-hidden="true" />
-            </button>
-          </div>
-          <Sidebar onNavigate={closeDrawer} />
+          <Sidebar onNavigate={closeDrawer} onClose={closeDrawer} />
         </div>
       </dialog>
       {searchMounted && (

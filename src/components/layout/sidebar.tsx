@@ -11,6 +11,7 @@ import {
   MessageSquareText,
   Palette,
   SquareTerminal,
+  X,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { Progress } from "@/components/ui/progress";
@@ -37,15 +38,31 @@ function NavGroup({
   items,
   pathname,
   onNavigate,
+  onClose,
 }: {
   title: string;
   items: readonly Item[];
   pathname: string;
   onNavigate?: () => void;
+  onClose?: () => void;
 }) {
   return (
     <nav className="fem-side-group" aria-label={title}>
-      <p className="eyebrow">{title}</p>
+      {onClose ? (
+        <div className="fem-side-group-heading">
+          <p className="eyebrow">{title}</p>
+          <button
+            type="button"
+            className="fem-icon-button"
+            aria-label="Close navigation"
+            onClick={onClose}
+          >
+            <X aria-hidden="true" />
+          </button>
+        </div>
+      ) : (
+        <p className="eyebrow">{title}</p>
+      )}
       {items.map(({ href, label, icon, badge }) => {
         const Icon = icons[icon];
         const active = isRouteActive(pathname, href);
@@ -67,7 +84,13 @@ function NavGroup({
   );
 }
 
-export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
+export function Sidebar({
+  onNavigate,
+  onClose,
+}: {
+  onNavigate?: () => void;
+  onClose?: () => void;
+}) {
   const pathname = usePathname() ?? "/";
   const track = useLearningTrack();
   const progress = useLearningProgress();
@@ -78,6 +101,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         items={workspaceLinks}
         pathname={pathname}
         onNavigate={onNavigate}
+        onClose={onClose}
       />
       <section className="fem-side-track" aria-label="Your learning track">
         <div className="flex items-center justify-between gap-2">
