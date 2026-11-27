@@ -313,12 +313,34 @@ body:has(.fem-mobile-drawer[open], .fem-search-dialog[open]) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 17px 0;
+  gap: 12px;
+  padding: 6px 12px 6px 17px;
+  border-bottom: 1px solid var(--sidebar-border);
+}
+.fem-drawer-heading h2 {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+}
+.fem-drawer-heading .fem-icon-button {
+  width: 36px;
+  height: 36px;
+  border-color: transparent;
+  color: var(--muted-foreground);
+}
+.fem-drawer-heading .fem-icon-button svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.8;
+}
+.fem-drawer-heading .fem-icon-button:hover {
+  color: var(--foreground);
 }
 .fem-drawer-inner .fem-sidebar-content {
   flex: 1;
   min-height: auto;
-  padding-top: 14px;
+  padding-top: 12px;
 }
 @keyframes fem-drawer-in {
   from {
