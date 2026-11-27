@@ -33,8 +33,7 @@ The fragment is not sent as part of a normal HTTP request target. Query paramete
 
 <UrlExplorer />
 
-Try changing the hostname, adding a nondefault port such as 8443, and selecting a relative
-reference. The explorer uses the real browser URL Application Programming Interface (API) but never sends a request. An API provides defined operations that software can use; here, JavaScript code calls browser-provided operations to parse a URL.
+Select any highlighted component to see its purpose. Try changing the hostname, adding a nondefault port such as 8443, and selecting a relative reference. The explorer uses the real browser URL Application Programming Interface (API) but never sends a request. An API provides defined operations that software can use; here, JavaScript code calls browser-provided operations to parse a URL.
 
 A query parameter can contain spaces and reserved characters. For example, a search for HyperText Markup Language (HTML) and Cascading Style Sheets (CSS) may contain an ampersand in its query value. Use the standard API to encode
 values rather than concatenating untrusted strings:
@@ -116,7 +115,7 @@ The time-to-live (TTL) of a DNS record influences how long cached data can be re
 
 <DnsResolutionLab />
 
-Follow a cold lookup, then enable the cached-answer option. A recursive resolver can perform
+Follow a cold lookup, watching each question and reply travel between the browser, recursive resolver and name servers. Then enable the cached-answer option and compare which messages are skipped. A recursive resolver can perform
 iterative queries for the client. In the cold example, root and top-level-domain servers return
 referrals rather than the final website content. The authoritative server supplies the record.
 
@@ -216,26 +215,6 @@ why DNS resolution does not guarantee HTTPS or application success.
 - Explain relative resolution and safe query construction.
 - Distinguish registrar, authoritative DNS, recursive resolver and hosting provider.
 - Compare origins and explain record TTL without promising instant propagation.
-
-## Key terms and full forms
-
-| Term        | Full form or meaning                                                                 |
-| ----------- | ------------------------------------------------------------------------------------ |
-| URL         | Uniform Resource Locator; identifies a resource and how to access it.                |
-| DNS         | Domain Name System; distributed domain name records.                                 |
-| IP          | Internet Protocol; addresses and forwards data across networks.                      |
-| IPv4 / IPv6 | Internet Protocol version 4 / version 6.                                             |
-| HTTP        | Hypertext Transfer Protocol; web request and response semantics.                     |
-| HTTPS       | Hypertext Transfer Protocol Secure; HTTP over secure transport.                      |
-| TLS         | Transport Layer Security; protects communication in transit.                         |
-| API         | Application Programming Interface; defined software operations.                      |
-| TLD         | Top-Level Domain; the rightmost domain label, such as com.                           |
-| TTL         | Time To Live; the lifetime of a cached DNS record.                                   |
-| CORS        | Cross-Origin Resource Sharing; browser cross-origin response permissions.            |
-| HTML        | HyperText Markup Language; describes web document structure.                         |
-| CSS         | Cascading Style Sheets; describes web presentation.                                  |
-| RFC         | Request for Comments; a numbered technical publication series.                       |
-| MDN         | MDN Web Docs; the documentation site's name, historically Mozilla Developer Network. |
 
 ## Further reading
 
