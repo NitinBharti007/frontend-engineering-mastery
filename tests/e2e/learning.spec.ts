@@ -37,7 +37,7 @@ test("keyboard search, mobile navigation and theme switch", async ({ page }) => 
   await menu.click();
   const drawer = page.getByRole("dialog", { name: "Navigation" });
   await expect(drawer).toBeVisible();
-  await expect(drawer.getByRole("heading", { name: "Navigation" })).toHaveCSS("font-size", "12px");
+  await expect(drawer.getByRole("heading", { name: "Navigation", exact: true })).toHaveCount(0);
   const close = drawer.getByRole("button", { name: "Close navigation" });
   await expect(close).toHaveCSS("width", "36px");
   await expect(close.locator("svg")).toHaveCSS("width", "15px");
