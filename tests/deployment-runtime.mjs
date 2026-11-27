@@ -83,7 +83,7 @@ try {
   const learning = await get("/api/learning");
   assert.deepEqual(await learning.json(), { kind: "guest" });
   assert.match(learning.headers.get("cache-control") ?? "", /no-store/);
-  console.log("PASS robots, sitemap, image, liveness and disabled accounts", process.env.VERCEL_ENV);
+  console.log("PASS deployment runtime", process.env.VERCEL_ENV);
 } finally {
   server.kill();
 }
