@@ -11,13 +11,13 @@ test("packet simulation exposes loss and recovery without motion", async ({ page
   await next.click();
   await next.click();
   await expect(lab.getByRole("status")).toContainText("Packet lost");
-  await lab.getByRole("button", { name: "Retransmit" }).click();
+  await next.click();
   await expect(lab.getByRole("status")).toContainText("Retransmitted");
   await next.click();
-  await expect(lab.getByRole("status")).toContainText("Server");
+  await expect(lab.getByRole("status")).toContainText("Server acknowledges receipt");
   await expect(next).toBeDisabled();
   await lab.getByRole("button", { name: "Reset" }).click();
-  await expect(lab.getByRole("status")).toContainText("Browser");
+  await expect(lab.getByRole("status")).toContainText("browser sends data");
 });
 
 test("URL explorer and DNS cache work on mobile", async ({ page }) => {
@@ -26,6 +26,8 @@ test("URL explorer and DNS cache work on mobile", async ({ page }) => {
   const explorer = page.getByRole("region", { name: "Interactive URL explorer" });
   await explorer.getByRole("button", { name: "Try relative URL" }).click();
   await expect(explorer.getByText("/orders", { exact: true })).toBeVisible();
+  await explorer.getByRole("button", { name: /Fragment/ }).click();
+  await expect(explorer.getByText(/not sent in the HTTP request target/)).toBeVisible();
   await explorer.getByRole("textbox").fill("https://[");
   await expect(explorer.getByRole("status")).toContainText("Enter a valid");
   await explorer.getByRole("button", { name: "Reset" }).click();
