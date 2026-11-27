@@ -41,3 +41,38 @@ test("URL explorer and DNS cache work on mobile", async ({ page }) => {
     true,
   );
 });
+
+test("request and reply animations follow the visible sender and receiver", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(base + "urls-domains-and-dns");
+  const dns = page.getByRole("region", { name: "DNS resolution simulation" });
+  await dns.getByRole("checkbox").check();
+  const stage = dns.locator(".web-flow-stage");
+  const message = stage.locator(".web-flow-message");
+  const endpoints = stage.locator(".web-flow-endpoint");
+  await expect(stage).toHaveAttribute("data-direction", "down");
+  await expect(endpoints.first()).toContainText("Sender");
+  await expect(endpoints.first()).toContainText("Browser");
+  await expect(message).toHaveCSS("--web-message-start", "-30px");
+  await dns.getByRole("button", { name: "Next lookup step" }).click();
+  await expect(stage).toHaveAttribute("data-direction", "up");
+  await expect(endpoints.first()).toContainText("Receiver");
+  await expect(endpoints.first()).toContainText("Browser");
+  await expect(endpoints.last()).toContainText("Sender");
+  await expect(endpoints.last()).toContainText("DNS resolver");
+  await expect(message).toHaveCSS("--web-message-start", "30px");
+  await expect(message).toHaveCSS("--web-message-end", "-30px");
+  await expect(message).toHaveCSS("opacity", "1");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(message).toHaveCSS("animation-name", "none");
+});
+
+test("browser rendering is local rather than a network message", async ({ page }) => {
+  await page.goto(base + "understanding-the-internet-and-the-web");
+  const lab = page.getByRole("region", { name: "Browser request journey" });
+  await lab.getByRole("button", { name: /Render the document/ }).click();
+  await expect(lab.locator(".web-flow-stage")).toHaveAttribute("data-direction", "local");
+  await expect(lab.locator(".web-flow-message")).toHaveCount(0);
+  await expect(lab.locator(".web-render-result")).toHaveText("Products");
+  await expect(lab.getByRole("status")).toContainText("No message is sent");
+});
