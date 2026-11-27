@@ -1,8 +1,12 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/site-metadata";
 import { Breadcrumb, CoreFooter, CoreHeading } from "@/components/learning/core-ui";
 import { InterviewQuestions } from "@/components/learning/interview-questions";
 
-export const metadata: Metadata = { title: "Interview prep" };
+export const metadata = publicMetadata(
+  "/interviews",
+  "Interview prep",
+  "Practice explaining frontend fundamentals and engineering decisions with sample interview questions.",
+);
 
 export default function InterviewsPage() {
   return (

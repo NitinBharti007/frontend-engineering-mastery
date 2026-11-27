@@ -1,0 +1,97 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { setTimeout as delay } from "node:timers/promises";
+import { JSDOM } from "jsdom";
+import { chapters, chapterHref } from "../src/lib/curriculum.ts";
+
+const port = 3919;
+const origin = "http://127.0.0.1:" + port;
+const canonical = "https://example.test";
+const production = process.env.VERCEL_ENV === "production";
+assert.ok(production || process.env.VERCEL_ENV === "preview");
+assert.equal(process.env.SITE_URL, canonical);
+const server = spawn(
+  process.execPath,
+  ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", String(port)],
+  { stdio: "inherit" },
+);
+
+async function get(path) {
+  const response = await fetch(origin + path, {
+    redirect: "manual",
+    signal: AbortSignal.timeout(15000),
+  });
+  assert.equal(response.status, 200, path);
+  return response;
+}
+
+try {
+  let ready = false;
+  for (let attempt = 0; attempt < 60; attempt++) {
+    if (server.exitCode !== null) throw new Error("Deployment fixture exited early.");
+    try {
+      const response = await fetch(origin + "/api/health", { signal: AbortSignal.timeout(1000) });
+      ready = response.ok;
+      await response.body?.cancel();
+      if (ready) break;
+    } catch {
+      // Wait for the loopback fixture to start.
+    }
+    await delay(500);
+  }
+  assert.ok(ready, "Deployment fixture did not start.");
+
+  const routes = [
+    "/",
+    "/learn",
+    "/roadmap",
+    "/playground",
+    "/interviews",
+    ...chapters.map(chapterHref),
+  ];
+  for (const path of routes) {
+    const response = await get(path);
+    const html = await response.text();
+    // Compare canonical URL semantics, not serializer-specific HTML or the root slash.
+    const dom = new JSDOM(html);
+    const links = dom.window.document.querySelectorAll('link[rel="canonical"]');
+    assert.equal(links.length, 1, "Expected exactly one canonical link: " + path);
+    const href = links[0].getAttribute("href");
+    assert.ok(href, "Missing canonical href: " + path);
+    assert.equal(new URL(href).href, new URL(path, canonical).href, "Canonical: " + path);
+    dom.window.close();
+    assert.equal(/name="robots" content="[^"]*noindex/.test(html), !production, path);
+    if (!production) assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/);
+    assert.equal(response.headers.get("x-frame-options"), "DENY");
+    console.log("PASS metadata", path);
+  }
+
+  for (const path of ["/auth", "/dashboard", "/design-system"]) {
+    const response = await get(path);
+    assert.match(await response.text(), /name="robots" content="[^"]*noindex/, path);
+    assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/, path);
+  }
+
+  const robots = await (await get("/robots.txt")).text();
+  assert.equal(robots.includes("Disallow: /\n"), !production);
+  assert.equal(robots.includes("Sitemap: " + canonical + "/sitemap.xml"), production);
+  const sitemap = await (await get("/sitemap.xml")).text();
+  assert.equal((sitemap.match(/<loc>/g) ?? []).length, production ? routes.length : 0);
+  if (production) {
+    for (const path of routes) assert.ok(sitemap.includes("<loc>" + canonical + path + "</loc>"));
+  }
+  const health = await get("/api/health");
+  assert.deepEqual(await health.json(), { status: "ok" });
+  assert.match(health.headers.get("cache-control") ?? "", /no-store/);
+  const image = await get("/opengraph-image");
+  assert.match(image.headers.get("content-type") ?? "", /image\/png/);
+  assert.ok((await image.arrayBuffer()).byteLength > 0);
+  const auth = await get("/auth");
+  assert.match(await auth.text(), /Accounts not configured/);
+  const learning = await get("/api/learning");
+  assert.deepEqual(await learning.json(), { kind: "guest" });
+  assert.match(learning.headers.get("cache-control") ?? "", /no-store/);
+  console.log("PASS deployment runtime", process.env.VERCEL_ENV);
+} finally {
+  server.kill();
+}

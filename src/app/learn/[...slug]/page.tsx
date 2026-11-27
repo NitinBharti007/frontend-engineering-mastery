@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/site-metadata";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -27,7 +28,11 @@ function findChapter(slug: string[]) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { page } = findChapter((await params).slug);
-  return { title: page.data.title, description: page.data.description };
+  return publicMetadata(
+    page.url,
+    page.data.title,
+    page.data.description ?? "Frontend engineering handbook chapter.",
+  );
 }
 
 export default function ChapterPage({ params }: Props) {

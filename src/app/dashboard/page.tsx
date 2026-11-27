@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Breadcrumb, CoreFooter, CoreHeading } from "@/components/learning/core-ui";
 import { ProgressDashboard } from "@/components/learning/progress-dashboard";
 
-export const metadata: Metadata = { title: "My progress" };
+export const metadata: Metadata = { title: "My progress", robots: { index: false, follow: false } };
 
 export default function DashboardPage() {
   return (
