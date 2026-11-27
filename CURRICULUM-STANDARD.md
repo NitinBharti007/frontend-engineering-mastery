@@ -28,6 +28,27 @@ and respect reduced-motion settings. Every interactive example needs keyboard ac
 focus indicator, understandable labels, a textual explanation and mobile/dark theme support.
 No learner code executes on the application server. Never require real credentials or personal data.
 
+## No unexplained shorthand or skipped steps
+
+- On first use in every chapter, write the accepted full form followed by the abbreviation in
+  parentheses. Define the term in plain English, explain why it exists, and give a concrete
+  example. Reintroduce important terms even if they appeared in a previous chapter.
+- Prefer clear, complete sentences to shorthand in explanations, diagrams, lab instructions and
+  assessments. After defining a term, use its standard abbreviation when appropriate for real
+  engineering practice. Include a searchable key-terms section for revision. Do not invent full
+  forms for names, symbols, protocol identifiers or product names that are not acronyms.
+- Explain unfamiliar words such as protocol, endpoint, cache, resolver and rendering before
+  expecting learners to understand them. Do not replace one unfamiliar term with another.
+- Explain code line by line when introducing a new syntax or behavior. State the language,
+  environment, input, execution steps, expected output, and why it occurs. Explain units,
+  symbols, command options, errors, assumptions and the limits of an analogy or simulation.
+- Start with a small working example, change one variable, predict the result, observe it,
+  explain it, and then connect it to a realistic production use case. Add a failure example and
+  diagnosis where relevant. Never skip a prerequisite or a necessary intermediate step just
+  to make a lesson shorter.
+- Detailed does not mean unnecessarily complicated: organize advanced material into clearly
+  labeled sections, provide prerequisite links, and keep each explanation approachable.
+
 ## Publication and reference rules
 
 - Store lessons as MDX in content/handbook/<module-slug>/<chapter-slug>.mdx.
@@ -46,7 +67,7 @@ No learner code executes on the application server. Never require real credentia
 ## Acceptance checklist
 
 A reviewer should be able to trace each planned topic to a published chapter or an explicit backlog
-item. Check every example, exercise answer, code output, link and diagram. Verify actual browser
+item. Check every abbreviation, prerequisite, example, exercise answer, code output, link and diagram. Verify actual browser
 behavior rather than guessing. Run existing CI, add regression coverage for new interactions, inspect
 mobile, dark mode, keyboard, and reduced-motion states, and confirm existing learning progress.
 Do not claim mastery, exhaustive coverage or completion solely because a chapter exists.
