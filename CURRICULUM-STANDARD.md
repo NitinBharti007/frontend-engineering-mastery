@@ -24,7 +24,10 @@ in the chapter. A chapter includes:
 Prefer small examples that grow into realistic features. Do not hide essential behavior behind
 framework magic. Avoid external runtime dependencies in teaching demos unless necessary.
 Animations should communicate changes in state or sequence, be user controlled, work without motion,
-and respect reduced-motion settings. Every interactive example needs keyboard access, a visible
+and respect reduced-motion settings. For process demonstrations, show the actors, direction of
+communication, actual example values and what changes at each step. Provide clear explanations,
+manual stepping and reset; add play/pause when an automatic sequence helps understanding. A changing
+highlight or progress bar alone is not a substitute for a meaningful visual model. Every interactive example needs keyboard access, a visible
 focus indicator, understandable labels, a textual explanation and mobile/dark theme support.
 No learner code executes on the application server. Never require real credentials or personal data.
 
@@ -35,8 +38,9 @@ No learner code executes on the application server. Never require real credentia
   example. Reintroduce important terms even if they appeared in a previous chapter.
 - Prefer clear, complete sentences to shorthand in explanations, diagrams, lab instructions and
   assessments. After defining a term, use its standard abbreviation when appropriate for real
-  engineering practice. Include a searchable key-terms section for revision. Do not invent full
-  forms for names, symbols, protocol identifiers or product names that are not acronyms.
+  engineering practice. Integrate definitions and full forms into the relevant explanation; do not
+  append a duplicate abbreviation glossary or full-form table. Do not invent full forms for names,
+  symbols, protocol identifiers or product names that are not acronyms.
 - Explain unfamiliar words such as protocol, endpoint, cache, resolver and rendering before
   expecting learners to understand them. Do not replace one unfamiliar term with another.
 - Explain code line by line when introducing a new syntax or behavior. State the language,
