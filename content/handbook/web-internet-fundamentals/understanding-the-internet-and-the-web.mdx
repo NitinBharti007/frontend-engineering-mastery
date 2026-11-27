@@ -7,6 +7,13 @@ description: Build a mental model of networks, protocols, clients, servers and t
 
 By the end of this chapter, you should be able to distinguish the Internet from the Web, explain the roles of clients and servers, trace a browser request, and investigate a basic connectivity problem without guessing.
 
+No programming experience is required. All examples use fictional services or public documentation
+domains. You will need only a browser and its Developer Tools for the practical exercise.
+
+Imagine opening an online shop, adding a product to your cart and checking out. The page on your
+screen is only one part of the system. Data must travel between your device and other computers,
+and each layer has a different responsibility.
+
 ## 02. Internet versus Web
 
 The Internet is a global network of interconnected networks. Devices exchange data using agreed protocols. The Web is one service built on top of that infrastructure: browsers retrieve and interact with resources identified by URLs, typically using HTTP or HTTPS.
@@ -35,6 +42,36 @@ IP offers best-effort delivery. Packets can be delayed, lost, duplicated or reor
 - QUIC builds secure streams over UDP and is used by HTTP/3.
 
 A single web page may involve multiple requests, multiple connections and different destinations. Modern browsers often reuse connections.
+
+### A worked example: sending a request across networks
+
+Imagine your laptop is connected to home Wi-Fi. Its local IPv4 address might be 192.168.1.20.
+The Wi-Fi router forwards traffic towards the Internet service provider (ISP). Other routers
+forward traffic toward the destination. A home router often uses network address translation
+(NAT) for IPv4; it maps local connections to a public-facing address. This is not required for
+all networks, especially IPv6 networks.
+
+IPv4 addresses contain 32 bits; IPv6 addresses contain 128 bits. An IP address identifies a
+network-layer endpoint, whereas a transport port helps identify a service or connection on
+that endpoint. For example, HTTPS commonly uses port 443. The port is not a physical socket.
+
+<PacketJourneyLab />
+
+Turn on packet loss and step through the simulation. Notice that the routing layer does not
+repair the lost packet. In a TCP connection, the transport layer detects missing data and can
+retransmit it. Actual TCP sends a byte stream using segments; retransmitted data need not use
+identical packet boundaries or the same route.
+
+### Speed is not just bandwidth
+
+Bandwidth is the capacity of a connection, throughput is the actual delivery rate, and latency
+is the time needed for data to travel or for an exchange to complete. A 1 MB response on a
+10 Mbit/s connection takes about 0.8 seconds to transfer at that ideal rate, ignoring overhead
+and setup delays. A fast connection can still have high latency. A slow server can also delay
+a response even when the network is fast.
+
+For a small API request, connection setup and server processing may dominate. For a large
+image, transfer rate may dominate. Measure the actual bottleneck before choosing a fix.
 
 ## 04. Clients, servers and protocols
 
@@ -83,6 +120,12 @@ Use a public test site such as [example.com](https://example.com/) for this exer
 6. Restore the original setting when you finish.
 
 Do not expect identical timings on every run. DNS caches, reused connections, intermediaries and network conditions affect measurements.
+
+### Try a second experiment
+
+Open the Network panel, select a slow network profile if your browser offers one, and reload.
+Compare the document and image download timings with the normal profile. Restore the original
+profile afterwards. Network throttling is a simulation, not a measurement of a particular ISP.
 
 ## 07. Real-world engineering scenario
 
@@ -143,7 +186,15 @@ Explain the major layers in order: URL parsing, possible cache and DNS resolutio
 
 TCP provides a reliable ordered byte stream; HTTP describes application-level requests and responses. HTTP can use different transports, including QUIC for HTTP/3.
 
-## 10. Revision checklist
+## 10. Hands-on assignment
+
+Draw a browser-to-server flow on paper. Mark the URL, DNS lookup, transport connection, TLS,
+HTTP request and HTML response. Then inspect a real document request using DevTools.
+
+Expected result: explain which stages can be skipped or reused, distinguish a DNS failure from
+an HTTP error, and name at least two measurements you would collect before optimizing.
+
+## 11. Revision checklist
 
 - Internet infrastructure and Web resources are different concepts.
 - IP forwarding and application protocols solve different problems.
@@ -152,6 +203,8 @@ TCP provides a reliable ordered byte stream; HTTP describes application-level re
 - Use evidence from Network and Performance tools before optimizing.
 
 ## Further reading
+
+- Next handbook chapter: [URLs, Domains and DNS](/learn/web-internet-fundamentals/urls-domains-and-dns).
 
 - [MDN: How the web works](https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Web_standards/How_the_web_works)
 - [MDN: Overview of HTTP](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview)
