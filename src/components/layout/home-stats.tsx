@@ -8,7 +8,7 @@ export function HomeStats() {
     ["20", "Curriculum modules"],
     ["8", "Handbook volumes"],
     [
-      track === "intensive" ? "35 days" : "28 weeks",
+      track === "intensive" ? "30 days" : "28 weeks",
       track === "intensive" ? "Intensive study plan" : "Standard study plan",
     ],
     ["01–20", "Foundations to architecture"],
