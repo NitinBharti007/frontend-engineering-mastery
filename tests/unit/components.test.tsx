@@ -1,0 +1,86 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it } from "vitest";
+import { Progress } from "@/components/ui/progress";
+import { ChapterCompletion } from "@/components/learning/chapter-completion";
+import { TrackSelector } from "@/components/layout/track-selector";
+import { KnowledgeCheck, StepVisualizer } from "@/components/learning/mdx-interactions";
+import { learningSync } from "@/lib/learning-sync";
+
+beforeEach(() => learningSync.guest());
+describe("learning components", () => {
+  it("clamps progress to an accessible percentage", () => {
+    const { rerender } = render(<Progress label="Completion" value={140} />);
+    expect(screen.getByRole("progressbar", { name: "Completion" })).toHaveAttribute(
+      "aria-valuenow",
+      "100",
+    );
+    rerender(<Progress label="Completion" value={NaN} />);
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
+  });
+  it("toggles chapter completion and persists locally", async () => {
+    const user = userEvent.setup();
+    render(<ChapterCompletion id="01.01" />);
+    await user.click(screen.getByRole("button", { name: "Mark chapter complete" }));
+    expect(screen.getByRole("button", { name: "Chapter completed" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(localStorage.getItem("fem-learning-progress-v1")).toContain("01.01");
+    await user.click(screen.getByRole("button", { name: "Chapter completed" }));
+    expect(screen.getByRole("button", { name: "Mark chapter complete" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  });
+  it("persists study track selection", async () => {
+    const user = userEvent.setup();
+    render(<TrackSelector />);
+    const standard = screen.getByRole("radio", { name: /Standard/ });
+    await user.click(standard);
+    expect(standard).toBeChecked();
+    expect(localStorage.getItem("fem-learning-track")).toBe("standard");
+  });
+  it("records only correct quiz completion and resets selection", async () => {
+    const user = userEvent.setup();
+    render(
+      <KnowledgeCheck
+        activityId="quiz.example"
+        question="Pick B"
+        options={["A", "B"]}
+        correct={1}
+        explanation="B is right."
+      />,
+    );
+    const submit = screen.getByRole("button", { name: "Check answer" });
+    expect(submit).toBeDisabled();
+    await user.click(screen.getByRole("radio", { name: "A" }));
+    await user.click(submit);
+    expect(screen.getByRole("status")).toHaveTextContent("Not quite");
+    expect(screen.queryByText("Previously correct")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "B" }));
+    await user.click(submit);
+    expect(screen.getByText("Previously correct")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Reset" }));
+    expect(submit).toBeDisabled();
+  });
+  it("navigates a step trace and respects bounds", async () => {
+    const user = userEvent.setup();
+    render(
+      <StepVisualizer
+        title="Trace"
+        steps={[
+          { title: "Start", description: "First state" },
+          { title: "Finish", description: "Last state" },
+        ]}
+      />,
+    );
+    const panel = within(screen.getByRole("region", { name: "Trace" }));
+    expect(panel.getByRole("button", { name: "Previous" })).toBeDisabled();
+    await user.click(panel.getByRole("button", { name: /^Next step/ }));
+    expect(panel.getByText("Last state")).toBeInTheDocument();
+    expect(panel.getByRole("button", { name: /^Next step/ })).toBeDisabled();
+    await user.click(panel.getByRole("button", { name: "Reset" }));
+    expect(panel.getByText("First state")).toBeInTheDocument();
+  });
+});

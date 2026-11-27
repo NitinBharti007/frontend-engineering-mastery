@@ -105,13 +105,9 @@
   letter-spacing: -0.8px;
 }
 .core-number {
-  font: 38px var(--font-code);
-  color: var(--border);
-  position: absolute;
-  right: 18px;
-  top: 16px;
-  pointer-events: none;
-  z-index: -1;
+  font: 12px var(--font-code);
+  color: var(--muted-foreground);
+  flex-shrink: 0;
 }
 .core-today {
   padding: 20px;

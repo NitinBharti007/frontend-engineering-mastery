@@ -43,3 +43,6 @@ next-env.d.ts
 
 # Fumadocs generated source
 /.source/
+
+/playwright-report/
+/test-results/

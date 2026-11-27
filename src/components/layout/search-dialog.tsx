@@ -78,7 +78,7 @@ export function SearchDialog({
             type="button"
             className="fem-search-close"
             onClick={close}
-            aria-label="Close search"
+            aria-label="Esc — Close search"
           >
             <span>Esc</span>
             <X size={16} aria-hidden="true" />

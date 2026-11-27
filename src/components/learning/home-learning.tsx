@@ -23,10 +23,10 @@ export function HomeLearning() {
       </div>
       <div className="core-home-grid">
         <article className="core-panel core-continue">
-          <span className="core-number" aria-hidden="true">
-            {nextChapter.id}
-          </span>
-          <p className="eyebrow !text-primary">Published chapter / Web foundations</p>
+          <div className="core-row core-between core-wrap">
+            <p className="eyebrow !text-primary">Published chapter / Web foundations</p>
+            <span className="core-number">{nextChapter.id}</span>
+          </div>
           <h3>{nextChapter.title}</h3>
           <p className="core-small core-muted">
             Build your mental model of the web, then practice the underlying engineering concepts.
