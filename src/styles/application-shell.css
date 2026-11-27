@@ -363,7 +363,16 @@ body:has(.fem-mobile-drawer[open], .fem-search-dialog[open]) {
   color: var(--foreground);
   font-size: 15px;
   padding: 8px 0;
-  outline-offset: 2px;
+  outline: none;
+}
+.fem-search-head:has(input:focus-visible) > svg {
+  color: var(--primary);
+}
+@media (forced-colors: active) {
+  .fem-search-head input:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 .fem-search-close {
   display: inline-flex;

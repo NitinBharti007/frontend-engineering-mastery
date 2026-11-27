@@ -86,6 +86,14 @@ test("search dialog keyboard focus and accessibility after lazy loading", async 
   await expect(dialog).toBeVisible();
   const input = dialog.getByRole("textbox");
   await expect(input).toBeFocused();
+  await expect(input).toHaveCSS("outline-style", "none");
+  await input.fill("roadmap");
+  await input.press("ArrowDown");
+  await expect(dialog.getByRole("link").first()).toBeFocused();
+  await expect(dialog.getByRole("link").first()).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("ArrowUp");
+  await expect(input).toBeFocused();
+  await input.fill("");
   const result = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
