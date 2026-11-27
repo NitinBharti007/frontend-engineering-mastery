@@ -1,6 +1,345 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
+import { ArrowDown, ArrowUp, Globe, Monitor, Router, Server, Database } from "lucide-react";
+
+type Actor = { name: string; icon: typeof Monitor };
+type Message = {
+  from: number;
+  to: number;
+  title: string;
+  payload: string;
+  explanation: string;
+  error?: boolean;
+};
+
+const browser = { name: "Browser", icon: Monitor };
+const server = { name: "Web server", icon: Server };
+const resolver = { name: "DNS resolver", icon: Database };
+
+function MessageFlow({
+  actors,
+  messages,
+  nextLabel = "Next message",
+}: {
+  actors: Actor[];
+  messages: Message[];
+  nextLabel?: string;
+}) {
+  const [index, setIndex] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [replay, setReplay] = useState(0);
+  const step = messages[index];
+  const last = index === messages.length - 1;
+
+  useEffect(() => {
+    if (!playing || last) return;
+    const timer = window.setTimeout(() => setIndex((value) => value + 1), 3200);
+    return () => window.clearTimeout(timer);
+  }, [playing, last, index]);
+
+  function select(value: number) {
+    setPlaying(false);
+    setIndex(value);
+    setReplay((count) => count + 1);
+  }
+
+  const reverse = step.from > step.to;
+  const Direction = reverse ? ArrowUp : ArrowDown;
+  const source = actors[step.from];
+  const destination = actors[step.to];
+  const SourceIcon = source.icon;
+  const DestinationIcon = destination.icon;
+
+  return (
+    <div className="web-flow">
+      <div className="core-row core-between core-wrap">
+        <span className="eyebrow">Message {index + 1} of {messages.length}</span>
+        <span className="core-tag">{step.error ? "Delivery failed" : "Teaching simulation"}</span>
+      </div>
+      <div className="web-flow-actors" aria-label="Participants">
+        {actors.map(({ name, icon: Icon }, position) => (
+          <div
+            key={name}
+            data-active={position === step.from || position === step.to}
+            className="web-flow-actor"
+          >
+            <Icon size={19} aria-hidden="true" />
+            <span>{name}</span>
+          </div>
+        ))}
+      </div>
+      <div className="web-flow-stage" data-error={Boolean(step.error)}>
+        <div className="web-flow-endpoint">
+          <SourceIcon size={24} aria-hidden="true" />
+          <span>
+            <small>Sender</small>
+            <strong>{source.name}</strong>
+          </span>
+        </div>
+        <div className="web-flow-channel" aria-hidden="true">
+          <span className="web-flow-line" />
+          <div key={index + "-" + replay} className="web-flow-message">
+            <Direction size={18} />
+            <span>{step.payload}</span>
+          </div>
+        </div>
+        <div className="web-flow-endpoint">
+          <DestinationIcon size={24} aria-hidden="true" />
+          <span>
+            <small>{step.error ? "Interrupted delivery" : "Receiver"}</small>
+            <strong>{destination.name}</strong>
+          </span>
+        </div>
+      </div>
+      <div className="web-flow-detail" role="status">
+        <strong>{step.title}</strong>
+        <p>
+          {source.name} sends <code>{step.payload}</code> to {destination.name}.
+        </p>
+        <p>{step.explanation}</p>
+      </div>
+      <div className="web-flow-timeline" role="group" aria-label="Jump to message">
+        {messages.map((message, position) => (
+          <button
+            key={position}
+            type="button"
+            aria-label={String(position + 1) + ". " + message.title}
+            aria-pressed={position === index}
+            data-past={position < index}
+            onClick={() => select(position)}
+          >
+            {position + 1}
+          </button>
+        ))}
+      </div>
+      <div className="core-row core-wrap">
+        <button
+          type="button"
+          className="fem-action core-smallbtn"
+          disabled={index === 0}
+          onClick={() => select(index - 1)}
+        >
+          Previous
+        </button>
+        <button
+          type="button"
+          className="fem-action core-smallbtn"
+          onClick={() => {
+            if (playing && !last) {
+              setPlaying(false);
+              return;
+            }
+            if (last) {
+              setIndex(0);
+              setReplay((count) => count + 1);
+            }
+            setPlaying(true);
+          }}
+        >
+          {playing && !last ? "Pause" : last ? "Play again" : "Play"}
+        </button>
+        <button
+          type="button"
+          className="fem-action fem-action-primary core-smallbtn"
+          disabled={last}
+          onClick={() => select(index + 1)}
+        >
+          {nextLabel}
+        </button>
+        <button type="button" className="fem-action core-smallbtn" onClick={() => select(0)}>
+          Reset
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const packetActors = [
+  browser,
+  { name: "Home router", icon: Router },
+  { name: "Network router", icon: Globe },
+  server,
+];
+
+const packetMessages: Message[] = [
+  {
+    from: 0,
+    to: 1,
+    title: "Your browser sends data",
+    payload: "Data: GET /products",
+    explanation: "The device sends data toward the network. The home router forwards packets, not web pages.",
+  },
+  {
+    from: 1,
+    to: 2,
+    title: "The router forwards the packet",
+    payload: "Destination: 192.0.2.10",
+    explanation: "Routers use destination addresses and routing information to select the next hop.",
+  },
+  {
+    from: 2,
+    to: 3,
+    title: "Server receives data",
+    payload: "Request data arrives",
+    explanation: "The receiving endpoint reconstructs the byte stream and the application can process the request.",
+  },
+];
+
+const lossMessages: Message[] = [
+  ...packetMessages.slice(0, 2),
+  {
+    from: 2,
+    to: 3,
+    title: "Packet lost",
+    payload: "Delivery interrupted",
+    explanation: "The network may drop a packet. The sender does not receive the expected acknowledgment of the data.",
+    error: true,
+  },
+  {
+    from: 0,
+    to: 3,
+    title: "Retransmitted data",
+    payload: "Missing bytes sent again",
+    explanation: "Transmission Control Protocol (TCP) can retransmit missing bytes after detecting loss. The route may differ.",
+  },
+  {
+    from: 3,
+    to: 0,
+    title: "Server acknowledges receipt",
+    payload: "Acknowledgment",
+    explanation: "The receiving transport confirms received bytes. This does not mean the web application succeeded.",
+  },
+];
+
+export function PacketJourneyLab() {
+  const [loss, setLoss] = useState(false);
+  return (
+    <section className="core-panel mdx-interaction web-lab" aria-label="Packet journey simulation">
+      <strong>Follow a packet through the Internet</strong>
+      <p className="core-small core-muted">
+        See how request data moves between devices. This is a simplified model, not a live trace.
+      </p>
+      <label className="core-row">
+        <input
+          type="checkbox"
+          checked={loss}
+          onChange={(event) => setLoss(event.target.checked)}
+        />
+        Simulate packet loss
+      </label>
+      <MessageFlow
+        key={String(loss)}
+        actors={packetActors}
+        messages={loss ? lossMessages : packetMessages}
+        nextLabel="Next hop"
+      />
+    </section>
+  );
+}
+
+const dnsActors = [
+  browser,
+  resolver,
+  { name: "Root server", icon: Server },
+  { name: ".com name server", icon: Server },
+  { name: "Authoritative server", icon: Server },
+];
+
+const dnsStart: Message = {
+  from: 0,
+  to: 1,
+  title: "Browser asks resolver",
+  payload: "Address for shop.example.com?",
+  explanation: "The browser needs an address for the hostname, not the entire web address or its path.",
+};
+
+const dnsAnswer: Message = {
+  from: 1,
+  to: 0,
+  title: "Browser receives the address",
+  payload: "192.0.2.10",
+  explanation: "The browser can now attempt a connection. This fictional A record has a Time To Live of 300 seconds.",
+};
+
+const dnsCold: Message[] = [
+  dnsStart,
+  {
+    from: 1,
+    to: 2,
+    title: "Ask the root server",
+    payload: "Where can I find .com?",
+    explanation: "The root server identifies name servers responsible for the top-level domain.",
+  },
+  {
+    from: 2,
+    to: 1,
+    title: "Root server returns a referral",
+    payload: "Ask the .com name servers",
+    explanation: "A referral tells the resolver where to ask next, not the website's address.",
+  },
+  {
+    from: 1,
+    to: 3,
+    title: "Ask the .com name server",
+    payload: "Who manages example.com?",
+    explanation: "The top-level domain name server can direct the resolver to the domain's authoritative servers.",
+  },
+  {
+    from: 3,
+    to: 1,
+    title: "Receive the authoritative referral",
+    payload: "Ask example.com's name server",
+    explanation: "The resolver now knows which name server is responsible for the domain.",
+  },
+  {
+    from: 1,
+    to: 4,
+    title: "Request the address record",
+    payload: "A shop.example.com?",
+    explanation: "The resolver asks the authoritative name server for the IPv4 address record.",
+  },
+  {
+    from: 4,
+    to: 1,
+    title: "Receive the DNS record",
+    payload: "192.0.2.10; TTL 300",
+    explanation: "The resolver receives the address record and can cache it for its allowed lifetime.",
+  },
+  dnsAnswer,
+];
+
+export function DnsResolutionLab() {
+  const [cached, setCached] = useState(false);
+  return (
+    <section className="core-panel mdx-interaction web-lab" aria-label="DNS resolution simulation">
+      <strong>Find the address of a website</strong>
+      <p className="core-small core-muted">
+        Compare a first lookup with a cached answer. All records and addresses are fictional.
+      </p>
+      <label className="core-row">
+        <input
+          type="checkbox"
+          checked={cached}
+          onChange={(event) => setCached(event.target.checked)}
+        />
+        Resolver has a valid cached answer
+      </label>
+      <MessageFlow
+        key={String(cached)}
+        actors={dnsActors}
+        messages={cached ? [dnsStart, dnsAnswer] : dnsCold}
+        nextLabel="Next lookup step"
+      />
+      <p className="core-small core-muted">
+        {cached
+          ? "Cached path: two messages. The resolver already knows the answer."
+          : "Cold path: eight messages. The resolver follows referrals to find the answer."}
+        {" "}Real lookups may reuse cached referrals or involve additional records.
+      </p>
+    </section>
+  );
+}
 
 const sampleUrl = "https://shop.example.com:443/products?sort=price#reviews";
 const baseUrl = "https://shop.example.com/catalog/";
@@ -8,6 +347,7 @@ const baseUrl = "https://shop.example.com/catalog/";
 export function UrlExplorer() {
   const id = useId();
   const [input, setInput] = useState(sampleUrl);
+  const [active, setActive] = useState(0);
   let url: URL | undefined;
   try {
     if (input.trim()) {
@@ -19,20 +359,26 @@ export function UrlExplorer() {
   }
   const parts = url
     ? [
-        ["Scheme", url.protocol],
-        ["Hostname", url.hostname],
-        ["Port", url.port || (url.protocol === "https:" ? "443 (default)" : "80 (default)")],
-        ["Path", url.pathname],
-        ["Query", url.search || "(none)"],
-        ["Fragment", url.hash || "(none)"],
-        ["Origin", url.origin],
-        ["Resolved URL", url.href],
+        { name: "Scheme", value: url.protocol, detail: "Chooses the communication protocol." },
+        { name: "Hostname", value: url.hostname, detail: "Names the destination host." },
+        {
+          name: "Port",
+          value: url.port || (url.protocol === "https:" ? "443 (default)" : "80 (default)"),
+          detail: "Identifies the transport endpoint. Default ports are omitted in normalized URLs.",
+        },
+        { name: "Path", value: url.pathname, detail: "Identifies the requested resource." },
+        { name: "Query", value: url.search || "(none)", detail: "Passes parameters to the resource." },
+        {
+          name: "Fragment",
+          value: url.hash || "(none)",
+          detail: "Identifies a client-side location. It is not sent in the HTTP request target.",
+        },
       ]
     : [];
   return (
     <section className="core-panel mdx-interaction web-lab" aria-label="Interactive URL explorer">
-      <strong>Interactive URL explorer</strong>
-      <label htmlFor={id}>Enter an HTTP(S) URL or relative reference</label>
+      <strong>Take a web address apart</strong>
+      <label htmlFor={id}>Enter an HTTP or HTTPS URL or relative reference</label>
       <input id={id} value={input} onChange={(event) => setInput(event.target.value)} />
       <p className="core-small core-muted">Relative base: {baseUrl}. No request is sent.</p>
       <div className="core-row core-wrap">
@@ -46,20 +392,55 @@ export function UrlExplorer() {
         <button
           type="button"
           className="fem-action core-smallbtn"
-          onClick={() => setInput(sampleUrl)}
+          onClick={() => setInput("https://api.example.com:8443/users?page=2")}
+        >
+          Try API address
+        </button>
+        <button
+          type="button"
+          className="fem-action core-smallbtn"
+          onClick={() => {
+            setInput(sampleUrl);
+            setActive(0);
+          }}
         >
           Reset
         </button>
       </div>
       {url ? (
-        <dl className="learning-state-grid" aria-live="polite">
-          {parts.map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
+        <>
+          <div className="web-url-parts" role="group" aria-label="URL components">
+            {parts.map((part, index) => (
+              <button
+                key={part.name}
+                type="button"
+                aria-pressed={active === index}
+                onClick={() => setActive(index)}
+              >
+                <small>{part.name}</small>
+                <code>{part.value}</code>
+              </button>
+            ))}
+          </div>
+          <div className="web-flow-detail" aria-live="polite">
+            <strong>{parts[active].name}</strong>
+            <p>{parts[active].detail}</p>
+          </div>
+          <dl className="learning-state-grid">
+            <div>
+              <dt>Origin</dt>
+              <dd>{url.origin}</dd>
             </div>
-          ))}
-        </dl>
+            <div>
+              <dt>Resolved URL</dt>
+              <dd>{url.href}</dd>
+            </div>
+            <div>
+              <dt>Request target</dt>
+              <dd>{url.pathname + url.search}</dd>
+            </div>
+          </dl>
+        </>
       ) : (
         <p role="status">Enter a valid HTTP or HTTPS URL or relative reference.</p>
       )}
@@ -67,130 +448,48 @@ export function UrlExplorer() {
   );
 }
 
-const hops = ["Browser", "Wi-Fi router", "ISP / network", "Server"];
-const messages = ["Prepare request", "Forward packet", "Route packet", "Receive data"];
+const requestActors = [browser, resolver, server];
+const requestMessages: Message[] = [
+  dnsStart,
+  dnsAnswer,
+  {
+    from: 0,
+    to: 2,
+    title: "Establish a secure connection",
+    payload: "Connection and TLS setup",
+    explanation: "The browser and server establish a suitable transport and verify the server identity for HTTPS.",
+  },
+  {
+    from: 0,
+    to: 2,
+    title: "Request the product page",
+    payload: "GET /products",
+    explanation: "Hypertext Transfer Protocol (HTTP) describes the requested resource and request semantics.",
+  },
+  {
+    from: 2,
+    to: 0,
+    title: "Receive the response",
+    payload: "200 OK; Content-Type: text/html",
+    explanation: "The server returns response metadata and document bytes. A successful status is not proof of correct content.",
+  },
+  {
+    from: 0,
+    to: 0,
+    title: "Render the document",
+    payload: "<h1>Products</h1>",
+    explanation: "The browser parses the document, discovers more resources, calculates layout and paints the page.",
+  },
+];
 
-export function PacketJourneyLab() {
-  const [step, setStep] = useState(0);
-  const [loss, setLoss] = useState(false);
-  const [recovered, setRecovered] = useState(false);
-  const dropped = loss && step === 2 && !recovered;
-  const finished = step === hops.length - 1;
-  function reset() {
-    setStep(0);
-    setRecovered(false);
-  }
-  function advance() {
-    if (dropped) {
-      setRecovered(true);
-      return;
-    }
-    if (!finished) setStep(step + 1);
-  }
+export function BrowserRequestLab() {
   return (
-    <section className="core-panel mdx-interaction web-lab" aria-label="Packet journey simulation">
-      <strong>Packet journey simulation</strong>
+    <section className="core-panel mdx-interaction web-lab" aria-label="Browser request journey">
+      <strong>From a web address to a visible page</strong>
       <p className="core-small core-muted">
-        A simplified teaching model of one packet and TCP recovery, not a real network trace.
+        Follow a simplified first visit to https://shop.example.com/products without cached data.
       </p>
-      <label className="core-row">
-        <input
-          type="checkbox"
-          checked={loss}
-          onChange={(event) => {
-            setLoss(event.target.checked);
-            reset();
-          }}
-        />
-        Simulate packet loss
-      </label>
-      <div className="web-packet-track" aria-hidden="true">
-        <div style={{ width: (step / (hops.length - 1)) * 100 + "%" }} />
-      </div>
-      <ol className="web-packet-hops">
-        {hops.map((hop, index) => (
-          <li key={hop} data-current={step === index} data-passed={step > index}>
-            {hop}
-          </li>
-        ))}
-      </ol>
-      <p role="status">
-        {dropped
-          ? "Packet lost. In this model, TCP detects missing data and retransmits."
-          : recovered && step === 2
-            ? "Retransmitted data arrives; ordered delivery can continue."
-            : messages[step] + ": " + hops[step]}
-      </p>
-      <div className="core-row core-wrap">
-        <button
-          type="button"
-          className="fem-action fem-action-primary core-smallbtn"
-          disabled={finished}
-          onClick={advance}
-        >
-          {dropped ? "Retransmit" : "Next hop"}
-        </button>
-        <button type="button" className="fem-action core-smallbtn" onClick={reset}>
-          Reset
-        </button>
-      </div>
-    </section>
-  );
-}
-
-export function DnsResolutionLab() {
-  const [cached, setCached] = useState(false);
-  const [step, setStep] = useState(0);
-  const stages = cached
-    ? ["Browser asks resolver", "Cached answer returned"]
-    : [
-        "Browser asks resolver",
-        "Root referral",
-        "Top-level domain referral",
-        "Authoritative answer",
-        "Resolver returns address",
-      ];
-  const done = step === stages.length - 1;
-  return (
-    <section className="core-panel mdx-interaction web-lab" aria-label="DNS resolution simulation">
-      <strong>DNS resolution simulation</strong>
-      <p className="core-small core-muted">
-        Resolve shop.example.com using fictional records and documentation-only IP addresses.
-      </p>
-      <label className="core-row">
-        <input
-          type="checkbox"
-          checked={cached}
-          onChange={(event) => {
-            setCached(event.target.checked);
-            setStep(0);
-          }}
-        />
-        Resolver has a valid cached answer
-      </label>
-      <ol className="web-dns-stages">
-        {stages.map((stage, index) => (
-          <li key={stage} aria-current={step === index ? "step" : undefined}>
-            {stage}
-          </li>
-        ))}
-      </ol>
-      <p role="status">
-        {done ? "A record: 192.0.2.10 (illustrative), TTL 300 seconds." : stages[step]}
-      </p>
-      <div className="core-row core-wrap">
-        <button
-          type="button"
-          className="fem-action fem-action-primary core-smallbtn"
-          disabled={done}
-          onClick={() => setStep(step + 1)}
-        >
-          Next lookup step
-        </button>
-        <button type="button" className="fem-action core-smallbtn" onClick={() => setStep(0)}>
-          Reset
-        </button>
-      </div>
+      <MessageFlow actors={requestActors} messages={requestMessages} />
     </section>
   );
 }
