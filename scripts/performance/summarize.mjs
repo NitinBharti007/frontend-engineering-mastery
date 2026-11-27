@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.argv[2] || "performance-reports";
@@ -12,8 +12,11 @@ for (const build of ["baseline", "current"]) {
     const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
     const groups = new Map();
     for (const entry of manifest) {
-      const report = JSON.parse(readFileSync(join(directory, entry.jsonPath.split(/[\\/]/).pop()), "utf8"));
-      const route = new URL(report.finalDisplayedUrl || report.finalUrl || report.requestedUrl).pathname;
+      const report = JSON.parse(
+        readFileSync(join(directory, entry.jsonPath.split(/[\\/]/).pop()), "utf8"),
+      );
+      const route = new URL(report.finalDisplayedUrl || report.finalUrl || report.requestedUrl)
+        .pathname;
       const resources = report.audits["resource-summary"].details.items;
       const metrics = {
         performance: report.categories.performance.score * 100,
@@ -31,12 +34,38 @@ for (const build of ["baseline", "current"]) {
         const values = runs.map((r) => r[key]).sort((a, b) => a - b);
         return Math.round(values[Math.floor(values.length / 2)] * 1000) / 1000;
       };
-      records.push({ build, profile, route, runs: runs.length, ...Object.fromEntries(Object.keys(runs[0]).map((key) => [key, median(key)])) });
+      records.push({
+        build,
+        profile,
+        route,
+        runs: runs.length,
+        ...Object.fromEntries(Object.keys(runs[0]).map((key) => [key, median(key)])),
+      });
     }
   }
 }
-const keys = ["build", "profile", "route", "runs", "performance", "accessibility", "lcpMs", "tbtMs", "cls", "scriptBytes", "cssBytes"];
-const report = ["# Lighthouse lab results (median)", "", "| " + keys.join(" | ") + " |", "| " + keys.map(() => "---").join(" | ") + " |", ...records.map((r) => "| " + keys.map((k) => r[k]).join(" | ") + " |"), "", "Lab TBT is not field INP. Transfer sizes are per navigation, not total build size."].join("\n");
+const keys = [
+  "build",
+  "profile",
+  "route",
+  "runs",
+  "performance",
+  "accessibility",
+  "lcpMs",
+  "tbtMs",
+  "cls",
+  "scriptBytes",
+  "cssBytes",
+];
+const report = [
+  "# Lighthouse lab results (median)",
+  "",
+  "| " + keys.join(" | ") + " |",
+  "| " + keys.map(() => "---").join(" | ") + " |",
+  ...records.map((r) => "| " + keys.map((k) => r[k]).join(" | ") + " |"),
+  "",
+  "Lab TBT is not field INP. Transfer sizes are per navigation, not total build size.",
+].join("\n");
 console.log(report);
 writeFileSync(join(root, "summary.md"), report + "\n");
 writeFileSync(join(root, "summary.json"), JSON.stringify(records, null, 2) + "\n");
@@ -45,4 +74,8 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, report + "\n");
 }
 if (records.filter((r) => r.build === "current" && r.runs === 3).length !== 8) process.exitCode = 1;
-if (process.env.FEM_REQUIRE_BASELINE === "1" && records.filter((r) => r.build === "baseline" && r.runs === 3).length !== 8) process.exitCode = 1;
+if (
+  process.env.FEM_REQUIRE_BASELINE === "1" &&
+  records.filter((r) => r.build === "baseline" && r.runs === 3).length !== 8
+)
+  process.exitCode = 1;

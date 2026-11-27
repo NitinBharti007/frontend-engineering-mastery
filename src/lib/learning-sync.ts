@@ -28,6 +28,7 @@ let state = initial;
 let confirmed: SyncSnapshot | null = null;
 let queue: SyncPatch[] = [];
 let running = false;
+let runningEpoch = 0;
 let epoch = 0;
 let conflict = false;
 let rerun = false;
@@ -106,10 +107,14 @@ function verifiedIdentity(userId: string | null) {
   }
 }
 
-export async function syncLearning() {
-  if (running) return;
+export async function syncLearning(revalidateAfterFlight = false) {
+  if (running) {
+    if (revalidateAfterFlight || runningEpoch !== epoch) rerun = true;
+    return;
+  }
   running = true;
   const currentEpoch = epoch;
+  runningEpoch = currentEpoch;
   try {
     const result = await request();
     if (currentEpoch !== epoch) return;
@@ -186,10 +191,11 @@ export const learningSync = {
   subscribe,
   retry: syncLearning,
   forget() {
-    if (running) rerun = true;
+    rerun = false;
     clear("checking", "checking");
   },
   guest() {
+    rerun = false;
     clear("guest", "local");
   },
   busy() {

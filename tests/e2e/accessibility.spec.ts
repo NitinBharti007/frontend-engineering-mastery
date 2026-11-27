@@ -63,12 +63,21 @@ for (const route of [
       body: JSON.stringify(result, null, 2),
       contentType: "application/json",
     });
-    expect(result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((n) => ({ target: n.target, summary: n.failureSummary })) }))).toEqual([]);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    expect(
+      result.violations.map(({ id, nodes }) => ({
+        id,
+        targets: nodes.map((n) => ({ target: n.target, summary: n.failureSummary })),
+      })),
+    ).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+      true,
+    );
   });
 }
 
-test("search dialog keyboard focus and accessibility after lazy loading", async ({ page }, info) => {
+test("search dialog keyboard focus and accessibility after lazy loading", async ({
+  page,
+}, info) => {
   await page.goto("/");
   const trigger = page.getByRole("button", { name: /^Search handbook/ });
   await trigger.focus();
@@ -80,8 +89,16 @@ test("search dialog keyboard focus and accessibility after lazy loading", async 
   const result = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
-  await info.attach("axe-search", { body: JSON.stringify(result, null, 2), contentType: "application/json" });
-  expect(result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((n) => ({ target: n.target, summary: n.failureSummary })) }))).toEqual([]);
+  await info.attach("axe-search", {
+    body: JSON.stringify(result, null, 2),
+    contentType: "application/json",
+  });
+  expect(
+    result.violations.map(({ id, nodes }) => ({
+      id,
+      targets: nodes.map((n) => ({ target: n.target, summary: n.failureSummary })),
+    })),
+  ).toEqual([]);
   await page.keyboard.press("Escape");
   await expect(dialog).not.toBeVisible();
   await expect(trigger).toBeFocused();
@@ -92,6 +109,10 @@ test("reduced motion disables continuous hero animation", async ({ page }) => {
   await page.goto("/");
   const orbit = page.locator(".fem-hero-art .orbit").first();
   await expect(orbit).toBeAttached();
-  expect(await orbit.evaluate((element) => getComputedStyle(element).animationIterationCount)).toBe("1");
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe("auto");
+  expect(await orbit.evaluate((element) => getComputedStyle(element).animationIterationCount)).toBe(
+    "1",
+  );
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe(
+    "auto",
+  );
 });

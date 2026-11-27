@@ -15,3 +15,30 @@ Application routes disallow framing, object embeds and foreign form actions. The
 ## Acceptance
 
 All existing CI plus Lighthouse and dependency audit must pass. Compare actual baseline and candidate reports, verify no accessibility rules were disabled, and review headers with the real application. Manual tests: search first-open and Escape, both themes, mobile drawer, keyboard and reduced motion, code execution, two-tab account sign-out/invalidation, guest/offline behavior, real Supabase login and progress, and no blocking runtime warnings. Review lab reports and document remaining field-data limitations before squash merge.
+
+## Initial measured baseline and candidate (2026-11-27)
+
+Source: [bootstrap run 45945504558](https://github.com/NitinBharti007/frontend-engineering-mastery/actions/runs/45945504558) and [report artifact](https://github.com/NitinBharti007/frontend-engineering-mastery/actions/runs/45945504558/artifacts/15175116737). Baseline commit 36f820e; candidate commit 8725ae5 with CI-generated formatting and resolved dependencies. Each row contains the median of three lab runs. Both collections and candidate assertions passed; production high/critical dependency audit exited successfully. Lint failed before the expanded browser tests; final candidate requires another CI run.
+
+| Build | Profile | Route | Runs | Performance | Accessibility | LCP (ms) | TBT (ms) | CLS | Script (bytes) | CSS (bytes) |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| baseline | mobile | / | 3 | 98 | 100 | 2371.704 | 34.5 | 0 | 182990 | 11576 |
+| baseline | mobile | /roadmap | 3 | 100 | 100 | 1670.613 | 41 | 0 | 180124 | 11576 |
+| baseline | mobile | /learn/web-internet-fundamentals/understanding-the-internet-and-the-web | 3 | 96 | 100 | 2773.907 | 81.692 | 0 | 189594 | 11576 |
+| baseline | mobile | /playground | 3 | 99 | 100 | 2250.718 | 45.5 | 0 | 175666 | 11576 |
+| baseline | desktop | / | 3 | 100 | 100 | 521.481 | 0 | 0 | 205780 | 11576 |
+| baseline | desktop | /roadmap | 3 | 100 | 96 | 500.607 | 0 | 0 | 205780 | 11576 |
+| baseline | desktop | /learn/web-internet-fundamentals/understanding-the-internet-and-the-web | 3 | 100 | 100 | 558.526 | 0 | 0 | 205780 | 11576 |
+| baseline | desktop | /playground | 3 | 100 | 100 | 503.013 | 0 | 0 | 199176 | 11576 |
+| current | mobile | / | 3 | 98 | 100 | 2293.085 | 32 | 0 | 187118 | 11864 |
+| current | mobile | /roadmap | 3 | 99 | 100 | 2264.167 | 33.5 | 0 | 183711 | 11864 |
+| current | mobile | /learn/web-internet-fundamentals/understanding-the-internet-and-the-web | 3 | 97 | 100 | 2424.168 | 64.5 | 0 | 193488 | 11864 |
+| current | mobile | /playground | 3 | 98 | 100 | 2348.446 | 30 | 0 | 178978 | 11864 |
+| current | desktop | / | 3 | 100 | 100 | 511.723 | 0 | 0 | 210257 | 11864 |
+| current | desktop | /roadmap | 3 | 100 | 96 | 503.973 | 0 | 0 | 210257 | 11864 |
+| current | desktop | /learn/web-internet-fundamentals/understanding-the-internet-and-the-web | 3 | 100 | 100 | 707.9 | 0 | 0 | 210257 | 11864 |
+| current | desktop | /playground | 3 | 100 | 100 | 502.057 | 0 | 0 | 203887 | 11864 |
+
+Interpretation: desktop performance remained 100, mobile performance stayed 97–99, and all measured CLS values were zero. Mobile TBT improved on all routes; mobile LCP improved on home and reader but regressed on roadmap and playground. Initial script transfer grew about 2% on all measured routes, and CSS grew 288 bytes. Lazy loading therefore has not demonstrated initial transfer savings. The budgets are unchanged; absolute lab gates passed, but these data do not establish a universal speedup or field performance. Re-measure after corrections and investigate the roadmap variation.
+
+Cross-tab correction: forgetting identity invalidates an in-flight response without starting a replacement request during sign-out. Explicit navigation/revalidation can request a follow-up after the active request. Storage events request a server recheck rather than unconditionally discarding same-account queued writes; a confirmed different identity still clears old progress. Cross-tab revalidation is eventual and depends on storage/focus/navigation, not a guarantee of immediate global logout.

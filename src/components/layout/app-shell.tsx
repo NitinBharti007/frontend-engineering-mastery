@@ -1,17 +1,17 @@
 "use client";
 
 import { Menu, Search, X } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { headerLinks, isRouteActive, type SearchEntry } from "@/lib/navigation";
 import { Brand } from "./brand";
 import { HeaderThemeToggle } from "./header-theme-toggle";
-import dynamic from "next/dynamic";
-
-const SearchDialog = dynamic(() => import("./search-dialog").then((module) => module.SearchDialog));
 import { Sidebar } from "./sidebar";
 import { LearningSyncController } from "@/components/learning/learning-sync-status";
+
+const SearchDialog = dynamic(() => import("./search-dialog").then((module) => module.SearchDialog));
 
 export function AppShell({
   children,
@@ -170,7 +170,9 @@ export function AppShell({
           <Sidebar onNavigate={closeDrawer} />
         </div>
       </dialog>
-      {searchMounted && <SearchDialog dialogRef={searchRef} chapterSearch={chapterSearch} onReady={onSearchReady} />}
+      {searchMounted && (
+        <SearchDialog dialogRef={searchRef} chapterSearch={chapterSearch} onReady={onSearchReady} />
+      )}
     </>
   );
 }

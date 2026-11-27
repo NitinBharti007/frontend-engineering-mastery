@@ -20,8 +20,9 @@ export function LearningSyncController() {
     };
     const identityChange = (event: StorageEvent) => {
       if (event.key !== "fem-auth-change") return;
-      learningSync.forget();
-      void learningSync.retry();
+      // A cross-tab signal is not proof of an identity change. Preserve queued writes
+      // until the server verifies the current account; recheck after any active request.
+      void learningSync.retry(true);
     };
     const visibility = () => {
       if (document.visibilityState === "visible") refresh();
