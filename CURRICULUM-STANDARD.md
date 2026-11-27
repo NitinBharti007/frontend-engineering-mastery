@@ -1,0 +1,52 @@
+# Curriculum authoring standard
+
+The goal is frontend engineering mastery, not memorizing framework APIs. Teach the web platform
+before abstractions, then revisit earlier concepts at increasing depth. Keep the existing eight
+learning volumes and 20 stable module IDs. The platform milestones are a separate history.
+
+## Lesson contract
+
+Every published chapter must be self-contained and use simple English without sacrificing technical
+accuracy. Introduce unfamiliar terms before relying on them. Assume only the prerequisites listed
+in the chapter. A chapter includes:
+
+1. Objectives and prerequisites, with a concrete problem that motivates the topic.
+2. A mental model, a real-life analogy with its limitations, and an accurate technical explanation.
+3. A worked example for every substantial concept: inputs, steps, observable output and why.
+4. At least one meaningful interactive lab, runnable example or guided browser investigation.
+   Use a visual flow for processes, a real browser API for observable behavior, and the isolated
+   playground for executable learner code. Label simulations clearly; do not imply real timings.
+5. Predict-before-reveal exercises, common mistakes, failure cases and debugging steps.
+6. Production implications, trade-offs, accessibility, security and performance where relevant.
+7. Knowledge checks with explanations and stable activity IDs; interview questions with reasoning.
+8. A hands-on assignment, expected results, completion checklist and further reading.
+
+Prefer small examples that grow into realistic features. Do not hide essential behavior behind
+framework magic. Avoid external runtime dependencies in teaching demos unless necessary.
+Animations should communicate changes in state or sequence, be user controlled, work without motion,
+and respect reduced-motion settings. Every interactive example needs keyboard access, a visible
+focus indicator, understandable labels, a textual explanation and mobile/dark theme support.
+No learner code executes on the application server. Never require real credentials or personal data.
+
+## Publication and reference rules
+
+- Store lessons as MDX in content/handbook/<module-slug>/<chapter-slug>.mdx.
+- Keep frontmatter title and description, module meta.json order, curriculum registry IDs, search,
+  chapter navigation and sitemap consistent. Do not renumber or delete existing progress IDs.
+- Use official standards, MDN, browser vendor documentation and official framework docs for further
+  reading. Link related published MDX chapters using their canonical /learn/... URLs; mark planned
+  lessons as planned rather than creating dead links. Distinguish normative rules from implementation
+  details and simulated results. Review external links before release.
+- Cover basics, intermediate application and advanced engineering; include depth appropriate to the
+  prerequisite chain rather than cramming the entire subject into one page.
+- Mark optional specializations separately from the core path. Teach modern practice and enough
+  legacy behavior to debug existing applications. Version-sensitive material must identify its
+  version and be reviewed before release.
+
+## Acceptance checklist
+
+A reviewer should be able to trace each planned topic to a published chapter or an explicit backlog
+item. Check every example, exercise answer, code output, link and diagram. Verify actual browser
+behavior rather than guessing. Run existing CI, add regression coverage for new interactions, inspect
+mobile, dark mode, keyboard, and reduced-motion states, and confirm existing learning progress.
+Do not claim mastery, exhaustive coverage or completion solely because a chapter exists.
