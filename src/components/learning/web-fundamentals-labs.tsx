@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { ArrowDown, ArrowUp, Globe, Monitor, Router, Server, Database } from "lucide-react";
+import { ArrowDown, ArrowUp, Database, Globe, Monitor, Router, Server } from "lucide-react";
 
 type Actor = { name: string; icon: typeof Monitor };
 type Message = {
@@ -208,7 +208,7 @@ const packetMessages: Message[] = [
     from: 1,
     to: 2,
     title: "The router forwards the packet",
-    payload: "Destination: 192.0.2.10",
+    payload: "To 192.0.2.10: GET /products",
     explanation:
       "Routers use destination addresses and routing information to select the next hop.",
   },
@@ -216,7 +216,7 @@ const packetMessages: Message[] = [
     from: 2,
     to: 3,
     title: "Server receives data",
-    payload: "Request data arrives",
+    payload: "Data: GET /products",
     explanation:
       "The receiving endpoint reconstructs the byte stream and the application can process the request.",
   },
@@ -228,7 +228,7 @@ const lossMessages: Message[] = [
     from: 2,
     to: 3,
     title: "Packet lost",
-    payload: "Delivery interrupted",
+    payload: "GET /products (lost)",
     explanation:
       "The network may drop a packet. The sender does not receive the expected acknowledgment of the data.",
     error: true,
@@ -237,7 +237,7 @@ const lossMessages: Message[] = [
     from: 0,
     to: 3,
     title: "Retransmitted data",
-    payload: "Missing bytes sent again",
+    payload: "GET /products (retry)",
     explanation:
       "Transmission Control Protocol (TCP) can retransmit missing bytes after detecting loss. The route may differ.",
   },
@@ -245,7 +245,7 @@ const lossMessages: Message[] = [
     from: 3,
     to: 0,
     title: "Server acknowledges receipt",
-    payload: "Acknowledgment",
+    payload: "Received request bytes",
     explanation:
       "The receiving transport confirms received bytes. This does not mean the web application succeeded.",
   },
@@ -260,11 +260,7 @@ export function PacketJourneyLab() {
         See how request data moves between devices. This is a simplified model, not a live trace.
       </p>
       <label className="core-row">
-        <input
-          type="checkbox"
-          checked={loss}
-          onChange={(event) => setLoss(event.target.checked)}
-        />
+        <input type="checkbox" checked={loss} onChange={(event) => setLoss(event.target.checked)} />
         Simulate packet loss
       </label>
       <MessageFlow
@@ -309,7 +305,7 @@ const dnsCold: Message[] = [
     from: 1,
     to: 2,
     title: "Ask the root server",
-    payload: "Where can I find .com?",
+    payload: "A shop.example.com?",
     explanation: "The root server identifies name servers responsible for the top-level domain.",
   },
   {
@@ -323,7 +319,7 @@ const dnsCold: Message[] = [
     from: 1,
     to: 3,
     title: "Ask the .com name server",
-    payload: "Who manages example.com?",
+    payload: "A shop.example.com?",
     explanation:
       "The top-level domain name server can direct the resolver to the domain's authoritative servers.",
   },
@@ -345,7 +341,7 @@ const dnsCold: Message[] = [
     from: 4,
     to: 1,
     title: "Receive the DNS record",
-    payload: "192.0.2.10; TTL 300",
+    payload: "192.0.2.10; cache for 300 seconds",
     explanation:
       "The resolver receives the address record and can cache it for its allowed lifetime.",
   },
@@ -378,7 +374,8 @@ export function DnsResolutionLab() {
         {cached
           ? "Cached path: two messages. The resolver already knows the answer."
           : "Cold path: eight messages. The resolver follows referrals to find the answer."}
-        {" Real lookups may reuse cached referrals or involve additional records."}
+        {" "}
+        Real lookups may reuse cached referrals or involve additional records.
       </p>
     </section>
   );
@@ -407,10 +404,15 @@ export function UrlExplorer() {
         {
           name: "Port",
           value: url.port || (url.protocol === "https:" ? "443 (default)" : "80 (default)"),
-          detail: "Identifies the transport endpoint. Default ports are omitted in normalized URLs.",
+          detail:
+            "Identifies the transport endpoint. Default ports are omitted in normalized URLs.",
         },
         { name: "Path", value: url.pathname, detail: "Identifies the requested resource." },
-        { name: "Query", value: url.search || "(none)", detail: "Passes parameters to the resource." },
+        {
+          name: "Query",
+          value: url.search || "(none)",
+          detail: "Passes parameters to the resource.",
+        },
         {
           name: "Fragment",
           value: url.hash || "(none)",
@@ -499,9 +501,9 @@ const requestMessages: Message[] = [
     from: 0,
     to: 2,
     title: "Establish a secure connection",
-    payload: "Connection and TLS setup",
+    payload: "Secure connection setup",
     explanation:
-      "The browser and server establish a suitable transport and verify the server identity for HTTPS.",
+      "The browser and server exchange several messages to set up a secure connection. This step summarizes that exchange.",
   },
   {
     from: 0,
@@ -534,7 +536,7 @@ export function BrowserRequestLab() {
     <section className="core-panel mdx-interaction web-lab" aria-label="Browser request journey">
       <strong>From a web address to a visible page</strong>
       <p className="core-small core-muted">
-        Follow a simplified first visit to https://shop.example.com/products without cached data.
+        Follow a first visit to https://shop.example.com/products. Connection setup is simplified.
       </p>
       <MessageFlow actors={requestActors} messages={requestMessages} />
     </section>
