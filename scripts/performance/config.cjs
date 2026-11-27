@@ -1,6 +1,8 @@
 const profile = process.env.FEM_PERF_PROFILE || "mobile";
 if (!["mobile", "desktop"].includes(profile)) throw new Error("Invalid performance profile");
 const desktop = profile === "desktop";
+const mode = process.env.FEM_PERF_MODE || "full";
+if (!["quick", "full"].includes(mode)) throw new Error("Invalid performance mode");
 const outputDir = process.env.FEM_PERF_OUTPUT;
 if (!outputDir) throw new Error("Set FEM_PERF_OUTPUT to a local report directory");
 
@@ -11,13 +13,16 @@ module.exports = {
         "node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3931",
       startServerReadyPattern: "Ready",
       startServerReadyTimeout: 60000,
-      url: [
-        "http://127.0.0.1:3931/",
-        "http://127.0.0.1:3931/roadmap",
-        "http://127.0.0.1:3931/learn/web-internet-fundamentals/understanding-the-internet-and-the-web",
-        "http://127.0.0.1:3931/playground",
-      ],
-      numberOfRuns: 3,
+      url: (mode === "quick"
+        ? JSON.parse(process.env.FEM_PERF_ROUTES || "[]")
+        : [
+            "/",
+            "/roadmap",
+            "/learn/web-internet-fundamentals/understanding-the-internet-and-the-web",
+            "/playground",
+          ]
+      ).map((route) => "http://127.0.0.1:3931" + route),
+      numberOfRuns: mode === "quick" ? 1 : 3,
       settings: {
         ...(desktop ? { preset: "desktop" } : { formFactor: "mobile" }),
         chromeFlags: "--headless --no-sandbox --disable-dev-shm-usage",

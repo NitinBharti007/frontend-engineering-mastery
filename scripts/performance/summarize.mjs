@@ -73,7 +73,35 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   const { appendFileSync } = await import("node:fs");
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, report + "\n");
 }
-if (records.filter((r) => r.build === "current" && r.runs === 3).length !== 8) process.exitCode = 1;
+const mode = process.env.FEM_PERF_MODE || "full";
+const expectedRoutes =
+  mode === "quick"
+    ? JSON.parse(process.env.FEM_PERF_ROUTES || "[]")
+    : [
+        "/",
+        "/roadmap",
+        "/learn/web-internet-fundamentals/understanding-the-internet-and-the-web",
+        "/playground",
+      ];
+const profiles = mode === "quick" ? ["mobile"] : ["mobile", "desktop"];
+const expectedRuns = mode === "quick" ? 1 : 3;
+const current = records.filter((record) => record.build === "current");
+if (
+  !["quick", "full"].includes(mode) ||
+  expectedRoutes.length === 0 ||
+  current.length !== expectedRoutes.length * profiles.length ||
+  profiles.some((profile) =>
+    expectedRoutes.some(
+      (route) =>
+        !current.some(
+          (record) =>
+            record.profile === profile && record.route === route && record.runs === expectedRuns,
+        ),
+    ),
+  )
+) {
+  process.exitCode = 1;
+}
 if (
   process.env.FEM_REQUIRE_BASELINE === "1" &&
   records.filter((r) => r.build === "baseline" && r.runs === 3).length !== 8

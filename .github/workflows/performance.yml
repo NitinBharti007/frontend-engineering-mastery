@@ -2,9 +2,12 @@ name: Performance and security
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: "30 2 * * 1"
 permissions:
   contents: read
 jobs:
@@ -21,22 +24,45 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Select performance scope
+        id: scope
+        shell: bash
+        run: |
+          policy="$(node scripts/performance/policy.mjs)"
+          mode="$(jq -er '.mode | select(. == "skip" or . == "quick" or . == "full")' <<< "$policy")"
+          routes="$(jq -ec '.routes' <<< "$policy")"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "routes=$routes" >> "$GITHUB_OUTPUT"
+          echo "Lighthouse policy: $mode" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Routes: %s\n' "$routes" >> "$GITHUB_STEP_SUMMARY"
       - uses: pnpm/action-setup@v4
+        if: steps.scope.outputs.mode != 'skip'
       - uses: actions/setup-node@v5
+        if: steps.scope.outputs.mode != 'skip'
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+        if: steps.scope.outputs.mode != 'skip'
       - run: pnpm build
+        if: steps.scope.outputs.mode != 'skip'
       - name: Lighthouse candidate
+        if: steps.scope.outputs.mode != 'skip'
+        env:
+          FEM_PERF_MODE: ${{ steps.scope.outputs.mode }}
+          FEM_PERF_ROUTES: ${{ steps.scope.outputs.routes }}
         run: |
           export FEM_LHCI_BIN="$PWD/node_modules/@lhci/cli/src/cli.js"
           node scripts/performance/run.mjs
       - name: Summarize candidate
-        if: always()
+        if: always() && (steps.scope.outputs.mode == 'quick' || steps.scope.outputs.mode == 'full')
+        env:
+          FEM_PERF_MODE: ${{ steps.scope.outputs.mode }}
+          FEM_PERF_ROUTES: ${{ steps.scope.outputs.routes }}
         run: node scripts/performance/summarize.mjs
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && (steps.scope.outputs.mode == 'quick' || steps.scope.outputs.mode == 'full')
         with:
           name: lighthouse-current
           path: performance-reports/
