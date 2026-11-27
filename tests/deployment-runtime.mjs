@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
+import { JSDOM } from "jsdom";
 import { chapters, chapterHref } from "../src/lib/curriculum.ts";
 
 const port = 3919;
@@ -51,7 +52,14 @@ try {
   for (const path of routes) {
     const response = await get(path);
     const html = await response.text();
-    assert.ok(html.includes('rel="canonical" href="' + canonical + path + '"'), path);
+    // Compare canonical URL semantics, not serializer-specific HTML or the root slash.
+    const dom = new JSDOM(html);
+    const links = dom.window.document.querySelectorAll('link[rel="canonical"]');
+    assert.equal(links.length, 1, "Expected exactly one canonical link: " + path);
+    const href = links[0].getAttribute("href");
+    assert.ok(href, "Missing canonical href: " + path);
+    assert.equal(new URL(href).href, new URL(path, canonical).href, "Canonical: " + path);
+    dom.window.close();
     assert.equal(/name="robots" content="[^"]*noindex/.test(html), !production, path);
     if (!production) assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/);
     assert.equal(response.headers.get("x-frame-options"), "DENY");
