@@ -101,14 +101,14 @@ Domain names are human-readable names in a hierarchical naming system. DNS maps 
 
 Common DNS record types include the following. An Internet Protocol version 4 (IPv4) address is commonly displayed in dotted decimal notation, such as 192.0.2.10. An Internet Protocol version 6 (IPv6) address is commonly displayed in hexadecimal notation, such as 2001:db8::10. These example addresses are reserved for documentation.
 
-| Record | Full form or meaning | Example and purpose |
-| --- | --- | --- |
-| A | Address record | 192.0.2.10; maps a name to an IPv4 address. |
-| AAAA | IPv6 address record (quad-A) | 2001:db8::10; maps a name to an IPv6 address. |
-| CNAME | Canonical Name | shop.example.com aliases another hostname. |
-| NS | Name Server | Identifies an authoritative name server for a zone. |
-| MX | Mail Exchange | Identifies servers that receive email for a domain. |
-| TXT | Text | Stores text, such as a domain verification value. |
+| Record | Full form or meaning         | Example and purpose                                 |
+| ------ | ---------------------------- | --------------------------------------------------- |
+| A      | Address record               | 192.0.2.10; maps a name to an IPv4 address.         |
+| AAAA   | IPv6 address record (quad-A) | 2001:db8::10; maps a name to an IPv6 address.       |
+| CNAME  | Canonical Name               | shop.example.com aliases another hostname.          |
+| NS     | Name Server                  | Identifies an authoritative name server for a zone. |
+| MX     | Mail Exchange                | Identifies servers that receive email for a domain. |
+| TXT    | Text                         | Stores text, such as a domain verification value.   |
 
 A DNS resolver is software that looks up DNS records. A cache is previously stored information that can be reused. A recursive resolver can answer from its cache or obtain an answer by querying other servers on behalf of the client. Conceptually, a recursive resolver can consult root, Top-Level Domain (TLD) and authoritative servers to locate the answer. Implementations and cached information change the exact sequence.
 
@@ -219,23 +219,23 @@ why DNS resolution does not guarantee HTTPS or application success.
 
 ## Key terms and full forms
 
-| Term | Full form or meaning |
-| --- | --- |
-| URL | Uniform Resource Locator; identifies a resource and how to access it. |
-| DNS | Domain Name System; distributed domain name records. |
-| IP | Internet Protocol; addresses and forwards data across networks. |
-| IPv4 / IPv6 | Internet Protocol version 4 / version 6. |
-| HTTP | Hypertext Transfer Protocol; web request and response semantics. |
-| HTTPS | Hypertext Transfer Protocol Secure; HTTP over secure transport. |
-| TLS | Transport Layer Security; protects communication in transit. |
-| API | Application Programming Interface; defined software operations. |
-| TLD | Top-Level Domain; the rightmost domain label, such as com. |
-| TTL | Time To Live; the lifetime of a cached DNS record. |
-| CORS | Cross-Origin Resource Sharing; browser cross-origin response permissions. |
-| HTML | HyperText Markup Language; describes web document structure. |
-| CSS | Cascading Style Sheets; describes web presentation. |
-| RFC | Request for Comments; a numbered technical publication series. |
-| MDN | MDN Web Docs; the documentation site's name, historically Mozilla Developer Network. |
+| Term        | Full form or meaning                                                                 |
+| ----------- | ------------------------------------------------------------------------------------ |
+| URL         | Uniform Resource Locator; identifies a resource and how to access it.                |
+| DNS         | Domain Name System; distributed domain name records.                                 |
+| IP          | Internet Protocol; addresses and forwards data across networks.                      |
+| IPv4 / IPv6 | Internet Protocol version 4 / version 6.                                             |
+| HTTP        | Hypertext Transfer Protocol; web request and response semantics.                     |
+| HTTPS       | Hypertext Transfer Protocol Secure; HTTP over secure transport.                      |
+| TLS         | Transport Layer Security; protects communication in transit.                         |
+| API         | Application Programming Interface; defined software operations.                      |
+| TLD         | Top-Level Domain; the rightmost domain label, such as com.                           |
+| TTL         | Time To Live; the lifetime of a cached DNS record.                                   |
+| CORS        | Cross-Origin Resource Sharing; browser cross-origin response permissions.            |
+| HTML        | HyperText Markup Language; describes web document structure.                         |
+| CSS         | Cascading Style Sheets; describes web presentation.                                  |
+| RFC         | Request for Comments; a numbered technical publication series.                       |
+| MDN         | MDN Web Docs; the documentation site's name, historically Mozilla Developer Network. |
 
 ## Further reading
 
