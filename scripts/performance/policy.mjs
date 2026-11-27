@@ -10,7 +10,7 @@ export const routes = {
 };
 
 const allRoutes = Object.values(routes);
-const docs = /^(?:README|CONTRIBUTING|DESIGN-SYSTEM|MILESTONES|MILESTONE-\d{2}|AGENTS)\.md$/;
+const docs = /^(README|CONTRIBUTING|DESIGN-SYSTEM|MILESTONES|MILESTONE-\d{2}|AGENTS)\.md$/;
 
 export function classify(paths, forceFull = false) {
   const full = { mode: "full", routes: allRoutes };
@@ -66,20 +66,21 @@ function changedPaths(event, name) {
     name === "pull_request"
       ? execFileSync("git", ["merge-base", base, head], { encoding: "utf8" }).trim()
       : base;
-  return execFileSync("git", ["diff", "--name-only", "--no-renames", "-z", comparisonBase, head], {
+  const args = ["diff", "--name-only", "--no-renames", "-z", comparisonBase, head];
+  const output = execFileSync("git", args, {
     encoding: "utf8",
     maxBuffer: 8 * 1024 * 1024,
-  })
-    .split("\0")
-    .filter(Boolean);
+  });
+  return output.split("\0").filter(Boolean);
 }
 
 export function resolvePolicy(event, name, getPaths = changedPaths) {
+  const release = (commit) => /^release(?:\(|:|!)/i.test(commit.message || "");
+  const isRelease = name === "push" && event.commits?.some(release);
   const forceFull =
     !["pull_request", "push"].includes(name) ||
     event.pull_request?.labels?.some((label) => label.name === "performance:full") ||
-    (name === "push" &&
-      event.commits?.some((commit) => /^release(?:\(|:|!)/i.test(commit.message || "")));
+    isRelease;
   if (forceFull) return classify(null, true);
   try {
     return classify(getPaths(event, name));
