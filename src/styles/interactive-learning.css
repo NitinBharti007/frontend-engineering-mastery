@@ -147,3 +147,68 @@
     transition: none;
   }
 }
+
+/* Web fundamentals labs: state changes are visible even without animation. */
+.web-lab input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--foreground);
+  padding: 10px;
+  font-family: var(--font-code);
+}
+.web-lab input[type="checkbox"] {
+  accent-color: var(--primary);
+  flex-shrink: 0;
+}
+.fem-mdx .web-lab p {
+  margin: 0;
+}
+.web-packet-track {
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--border);
+}
+.web-packet-track > div {
+  height: 100%;
+  background: var(--primary);
+  transition: width 240ms ease;
+}
+.fem-mdx .web-packet-hops,
+.fem-mdx .web-dns-stages {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.fem-mdx .web-packet-hops {
+  grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
+}
+.fem-mdx .web-packet-hops li,
+.fem-mdx .web-dns-stages li {
+  margin: 0;
+  padding: 8px;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12px;
+}
+.web-packet-hops li[data-current="true"],
+.web-dns-stages li[aria-current="step"] {
+  border-color: var(--primary);
+  background: var(--accent);
+  color: var(--primary);
+  font-weight: 650;
+}
+.web-packet-hops li[data-passed="true"] {
+  border-color: var(--primary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .web-packet-track > div {
+    transition: none;
+  }
+}
