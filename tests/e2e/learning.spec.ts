@@ -95,7 +95,7 @@ test("overview hero and study checklist", async ({ page }) => {
   await expect(session.getByRole("status")).toHaveText("0 of 6 tasks complete");
 });
 
-test("roadmap intensive plan starts anytime and standard duration is unchanged", async ({ page }) => {
+test("roadmap uses relative days and preserves the standard track", async ({ page }) => {
   await page.goto("/roadmap");
   const tracks = page.getByRole("group", { name: "Study track" });
   await tracks.getByRole("button", { name: /Intensive/ }).click();
