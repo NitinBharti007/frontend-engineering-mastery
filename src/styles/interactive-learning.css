@@ -253,7 +253,13 @@
   color: var(--accent-foreground);
   border: 1px solid var(--primary);
   font: 12px/1.5 var(--font-code);
-  animation: web-message-arrive 900ms ease-out both;
+  --web-message-start: -30px;
+  --web-message-end: 30px;
+  animation: web-message-travel 1100ms ease-in-out both;
+}
+.web-flow-stage[data-direction="up"] .web-flow-message {
+  --web-message-start: 30px;
+  --web-message-end: -30px;
 }
 .web-flow-message svg {
   flex-shrink: 0;
@@ -264,24 +270,20 @@
   border-color: var(--destructive);
   animation: web-message-interrupt 900ms ease-out both;
 }
-@keyframes web-message-arrive {
+@keyframes web-message-travel {
   from {
-    transform: translateY(-35px);
-    opacity: 0;
+    transform: translateY(var(--web-message-start));
   }
   to {
-    transform: translateY(0);
-    opacity: 1;
+    transform: translateY(var(--web-message-end));
   }
 }
 @keyframes web-message-interrupt {
   0% {
-    transform: translateY(-35px);
-    opacity: 0;
+    transform: translateY(var(--web-message-start));
   }
   65% {
-    transform: translateY(5px);
-    opacity: 1;
+    transform: translateY(0);
   }
   80% {
     transform: translateX(-5px);
@@ -289,6 +291,24 @@
   100% {
     transform: translateX(0);
   }
+}
+.web-render-preview {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: min(100%, 260px);
+  padding-top: 14px;
+}
+.web-render-preview small {
+  color: var(--muted-foreground);
+}
+.web-render-result {
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card);
+  font: 600 24px var(--font-editorial);
 }
 .web-flow-detail {
   display: grid;
