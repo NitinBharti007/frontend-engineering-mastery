@@ -53,15 +53,10 @@ test("manual, schedule, release, label and detection failure require full audits
   const docs = () => ["README.md"];
   assert.equal(resolvePolicy({}, "schedule", docs).mode, "full");
   assert.equal(resolvePolicy({}, "workflow_dispatch", docs).mode, "full");
-  assert.equal(
-    resolvePolicy({ pull_request: { labels: [{ name: "performance:full" }] } }, "pull_request", docs)
-      .mode,
-    "full",
-  );
-  assert.equal(
-    resolvePolicy({ commits: [{ message: "release: v1" }] }, "push", docs).mode,
-    "full",
-  );
+  const labeled = { pull_request: { labels: [{ name: "performance:full" }] } };
+  assert.equal(resolvePolicy(labeled, "pull_request", docs).mode, "full");
+  const release = { commits: [{ message: "release: v1" }] };
+  assert.equal(resolvePolicy(release, "push", docs).mode, "full");
   assert.equal(resolvePolicy({}, "push", docs).mode, "skip");
   assert.equal(
     resolvePolicy({}, "push", () => {
