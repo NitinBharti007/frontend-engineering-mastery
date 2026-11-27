@@ -24,17 +24,16 @@ export function classify(paths, forceFull = false) {
       path === "src/components/learning/home-learning.tsx"
     ) {
       selected.add(routes.home);
-    } else if (path === "src/app/roadmap/page.tsx" || path === "src/components/learning/curriculum-roadmap.tsx") {
+    } else if (
+      path === "src/app/roadmap/page.tsx" ||
+      path === "src/components/learning/curriculum-roadmap.tsx"
+    ) {
       selected.add(routes.roadmap);
     } else if (path === "src/styles/application-shell.css" || path === "src/styles/core-pages.css") {
       allRoutes.forEach((route) => selected.add(route));
     } else if (/^content\/handbook\/[a-z0-9-]+\/(?:[a-z0-9-]+\.mdx|meta\.json)$/.test(path)) {
       selected.add(routes.chapter);
       selected.add(routes.roadmap);
-      if (path.endsWith(".mdx")) {
-        const chapterPath = path.replace("content/handbook/", "/learn/").replace(/\.mdx$/, "");
-        selected.add(chapterPath);
-      }
     } else {
       return full;
     }
@@ -55,21 +54,32 @@ function changedPaths(event, name) {
   } else {
     return null;
   }
-  if (![base, head].every((sha) => typeof sha === "string" && /^[0-9a-f]{40}$/.test(sha) && !/^0+$/.test(sha))) {
+  if (
+    ![base, head].every(
+      (sha) => typeof sha === "string" && /^[0-9a-f]{40}$/.test(sha) && !/^0+$/.test(sha),
+    )
+  ) {
     return null;
   }
   // --no-renames ensures moves out of runtime paths cannot be classified as docs-only.
-  return execFileSync("git", ["diff", "--name-only", "--no-renames", "-z", base, head], {
+  const comparisonBase =
+    name === "pull_request"
+      ? execFileSync("git", ["merge-base", base, head], { encoding: "utf8" }).trim()
+      : base;
+  return execFileSync("git", ["diff", "--name-only", "--no-renames", "-z", comparisonBase, head], {
     encoding: "utf8",
     maxBuffer: 8 * 1024 * 1024,
-  }).split("\0").filter(Boolean);
+  })
+    .split("\0")
+    .filter(Boolean);
 }
 
 export function resolvePolicy(event, name, getPaths = changedPaths) {
   const forceFull =
     !["pull_request", "push"].includes(name) ||
     event.pull_request?.labels?.some((label) => label.name === "performance:full") ||
-    (name === "push" && event.commits?.some((commit) => /^release(?:\(|:|!)/i.test(commit.message || "")));
+    (name === "push" &&
+      event.commits?.some((commit) => /^release(?:\(|:|!)/i.test(commit.message || "")));
   if (forceFull) return classify(null, true);
   try {
     return classify(getPaths(event, name));
