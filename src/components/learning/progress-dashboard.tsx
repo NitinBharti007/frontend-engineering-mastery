@@ -84,7 +84,7 @@ export function ProgressDashboard() {
           <p>
             {track === "standard"
               ? "Standard study plan · 28 weeks"
-              : "Intensive study plan · 35 days"}
+              : "Intensive study plan · 30 days"}
           </p>
           <Link href="/roadmap" className="fem-action core-smallbtn mt-3">
             Open roadmap
