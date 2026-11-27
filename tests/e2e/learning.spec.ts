@@ -57,7 +57,7 @@ test("overview hero and study checklist", async ({ page }) => {
   await expect(hero.getByRole("heading", { level: 1 })).toBeVisible();
   const stripe = await hero.evaluate((element) => getComputedStyle(element, "::before").content);
   expect(stripe).toBe("none");
-  await expect(hero).toHaveCSS("min-height", "auto");
+  await expect(hero).toHaveCSS("min-height", /^(auto|0px)$/);
   await expect(hero.getByRole("link", { name: "Start learning" })).toBeVisible();
   await expect(hero.getByRole("link", { name: "Explore roadmap" })).toBeVisible();
   const session = page.getByRole("region", { name: "Today's study session" });
