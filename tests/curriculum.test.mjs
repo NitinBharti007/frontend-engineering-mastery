@@ -10,6 +10,7 @@ import {
   volumes,
 } from "../src/lib/curriculum.ts";
 import { searchHandbook } from "../src/lib/navigation.ts";
+import { phases } from "../src/lib/core-data.ts";
 
 test("eight volumes cover twenty unique module IDs and slugs", () => {
   assert.equal(volumes.length, 8);
@@ -52,4 +53,26 @@ test("compiled chapter search entries participate in the existing keyboard searc
   };
   assert.equal(searchHandbook("packet switching", [entry])[0]?.href, entry.href);
   assert.equal(searchHandbook("", [entry]).length, 30);
+});
+
+test("intensive plan covers thirty consecutive study days and all twenty modules", () => {
+  let nextDay = 1;
+  for (const phase of phases) {
+    const match = /^Days (\d+)–(\d+)$/.exec(phase.days);
+    assert.ok(match, phase.days);
+    const start = Number(match[1]);
+    const end = Number(match[2]);
+    assert.equal(start, nextDay);
+    assert.ok(end >= start);
+    nextDay = end + 1;
+  }
+  assert.equal(nextDay, 31);
+  assert.deepEqual(
+    phases.flatMap((phase) => [...phase.ids]),
+    Array.from({ length: 20 }, (_, i) => i + 1),
+  );
+  assert.equal(
+    phases.reduce((total, phase) => total + Number.parseInt(phase.weeks, 10), 0),
+    28,
+  );
 });
