@@ -350,6 +350,9 @@ const dnsCold: Message[] = [
 
 export function DnsResolutionLab() {
   const [cached, setCached] = useState(false);
+  const summary = cached
+    ? "Cached path: two messages. The resolver already knows the answer."
+    : "Cold path: eight messages. The resolver follows referrals to find the answer.";
   return (
     <section className="core-panel mdx-interaction web-lab" aria-label="DNS resolution simulation">
       <strong>Find the address of a website</strong>
@@ -370,11 +373,8 @@ export function DnsResolutionLab() {
         messages={cached ? [dnsStart, dnsAnswer] : dnsCold}
         nextLabel="Next lookup step"
       />
+      <p className="core-small core-muted">{summary}</p>
       <p className="core-small core-muted">
-        {cached
-          ? "Cached path: two messages. The resolver already knows the answer."
-          : "Cold path: eight messages. The resolver follows referrals to find the answer."}
-        {" "}
         Real lookups may reuse cached referrals or involve additional records.
       </p>
     </section>
