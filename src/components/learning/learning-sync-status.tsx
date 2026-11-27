@@ -15,6 +15,14 @@ export function LearningSyncController() {
   }, [pathname]);
   useEffect(() => {
     const refresh = () => void learningSync.retry();
+    const poll = () => {
+      if (document.visibilityState === "visible" && learningSync.get().mode !== "guest") refresh();
+    };
+    const identityChange = (event: StorageEvent) => {
+      if (event.key !== "fem-auth-change") return;
+      learningSync.forget();
+      void learningSync.retry();
+    };
     const visibility = () => {
       if (document.visibilityState === "visible") refresh();
       else if (!learningSync.get().pending) learningSync.forget();
@@ -25,14 +33,14 @@ export function LearningSyncController() {
         event.returnValue = "";
       }
     };
+    window.addEventListener("storage", identityChange);
     window.addEventListener("focus", refresh);
     window.addEventListener("online", refresh);
     window.addEventListener("beforeunload", beforeUnload);
     document.addEventListener("visibilitychange", visibility);
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") refresh();
-    }, 30000);
+    const timer = window.setInterval(poll, 30000);
     return () => {
+      window.removeEventListener("storage", identityChange);
       window.removeEventListener("focus", refresh);
       window.removeEventListener("online", refresh);
       window.removeEventListener("beforeunload", beforeUnload);

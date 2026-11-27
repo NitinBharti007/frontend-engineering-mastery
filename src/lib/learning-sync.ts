@@ -30,6 +30,8 @@ let queue: SyncPatch[] = [];
 let running = false;
 let epoch = 0;
 let conflict = false;
+let rerun = false;
+let lastVerifiedIdentity: string | null | undefined;
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
@@ -93,6 +95,17 @@ async function request(userId?: string, patch?: SyncPatch): Promise<SyncReply> {
   return { kind: "unavailable" };
 }
 
+function verifiedIdentity(userId: string | null) {
+  const previous = lastVerifiedIdentity;
+  lastVerifiedIdentity = userId;
+  if (previous === undefined || previous === userId) return;
+  try {
+    localStorage.setItem("fem-auth-change", crypto.randomUUID());
+  } catch {
+    // Storage may be unavailable. Focus and navigation still revalidate identity.
+  }
+}
+
 export async function syncLearning() {
   if (running) return;
   running = true;
@@ -106,6 +119,7 @@ export async function syncLearning() {
       return;
     }
     if (result.kind === "guest" || result.kind === "identity-changed") {
+      verifiedIdentity(null);
       clear("guest", "local");
       return;
     }
@@ -113,6 +127,7 @@ export async function syncLearning() {
       queue = [];
       conflict = false;
     }
+    verifiedIdentity(result.userId);
     confirmed = result.snapshot;
     publish({
       mode: "account",
@@ -146,6 +161,10 @@ export async function syncLearning() {
     show(conflict ? "conflict" : "synced");
   } finally {
     running = false;
+    if (rerun) {
+      rerun = false;
+      void syncLearning();
+    }
   }
 }
 
@@ -167,6 +186,7 @@ export const learningSync = {
   subscribe,
   retry: syncLearning,
   forget() {
+    if (running) rerun = true;
     clear("checking", "checking");
   },
   guest() {

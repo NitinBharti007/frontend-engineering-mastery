@@ -3,15 +3,17 @@
 import { BookOpen, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { searchHandbook, type SearchEntry } from "@/lib/navigation";
 
 export function SearchDialog({
   dialogRef,
   chapterSearch,
+  onReady,
 }: {
   dialogRef: RefObject<HTMLDialogElement | null>;
   chapterSearch: SearchEntry[];
+  onReady: () => void;
 }) {
   const [query, setQuery] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
@@ -19,6 +21,7 @@ export function SearchDialog({
   const router = useRouter();
   const results = searchHandbook(query, chapterSearch);
   const close = () => dialogRef.current?.close();
+  useEffect(() => onReady(), [onReady]);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === "Enter" && event.target === inputRef.current && results[0]) {

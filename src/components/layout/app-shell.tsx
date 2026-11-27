@@ -7,7 +7,9 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { headerLinks, isRouteActive, type SearchEntry } from "@/lib/navigation";
 import { Brand } from "./brand";
 import { HeaderThemeToggle } from "./header-theme-toggle";
-import { SearchDialog } from "./search-dialog";
+import dynamic from "next/dynamic";
+
+const SearchDialog = dynamic(() => import("./search-dialog").then((module) => module.SearchDialog));
 import { Sidebar } from "./sidebar";
 import { LearningSyncController } from "@/components/learning/learning-sync-status";
 
@@ -22,6 +24,8 @@ export function AppShell({
   const drawerRef = useRef<HTMLDialogElement>(null);
   const searchRef = useRef<HTMLDialogElement>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [searchMounted, setSearchMounted] = useState(false);
+  const pendingSearch = useRef(false);
   const closeDrawer = useCallback(() => drawerRef.current?.close(), []);
   const openDrawer = () => {
     if (!drawerRef.current?.open) {
@@ -32,7 +36,12 @@ export function AppShell({
   const openSearch = useCallback(() => {
     closeDrawer();
     const dialog = searchRef.current;
-    if (dialog && !dialog.open) {
+    if (!dialog) {
+      pendingSearch.current = true;
+      setSearchMounted(true);
+      return;
+    }
+    if (!dialog.open) {
       dialog.showModal();
       dialog.querySelector<HTMLInputElement>("[data-search-input]")?.focus();
     }
@@ -57,8 +66,16 @@ export function AppShell({
     };
   }, [closeDrawer, openSearch]);
 
+  const onSearchReady = useCallback(() => {
+    if (pendingSearch.current) {
+      pendingSearch.current = false;
+      openSearch();
+    }
+  }, [openSearch]);
+
   // Close overlays on browser back/forward or programmatic route changes.
   useEffect(() => {
+    pendingSearch.current = false;
     drawerRef.current?.close();
     searchRef.current?.close();
   }, [pathname]);
@@ -153,7 +170,7 @@ export function AppShell({
           <Sidebar onNavigate={closeDrawer} />
         </div>
       </dialog>
-      <SearchDialog dialogRef={searchRef} chapterSearch={chapterSearch} />
+      {searchMounted && <SearchDialog dialogRef={searchRef} chapterSearch={chapterSearch} onReady={onSearchReady} />}
     </>
   );
 }

@@ -1,0 +1,98 @@
+name: Temporary performance bootstrap
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  bootstrap:
+    if: github.head_ref == 'perf/22-production-hardening'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HUSKY: 0
+      NEXT_TELEMETRY_DISABLED: 1
+      NEXT_PUBLIC_SUPABASE_URL: ""
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ""
+      AUTH_SITE_URL: ""
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm format
+      - name: Emit exact generated lockfile and formatting
+        run: |
+          node --input-type=module <<'NODE'
+          import { execFileSync } from "node:child_process";
+          import { readFileSync } from "node:fs";
+          import { createHash } from "node:crypto";
+          const paths = execFileSync("git", ["diff", "--name-only", "-z"], {encoding:"utf8"}).split("\0").filter(Boolean);
+          if (!paths.includes("pnpm-lock.yaml")) throw Error("Missing lockfile");
+          for (const path of paths) {
+            if (!(path === "pnpm-lock.yaml" || path === "package.json" || path === "next.config.mjs" || path === "MILESTONE-10.md" || path.startsWith("src/") || path.startsWith("tests/") || path.startsWith("scripts/performance/") || path.startsWith(".github/workflows/"))) throw Error("Unexpected path");
+            const bytes = readFileSync(path);
+            const chunks = bytes.toString("base64").match(/.{1,6000}/g) ?? [];
+            console.log("FEM_FILE " + JSON.stringify({path,bytes:bytes.length,chunks:chunks.length,sha256:createHash("sha256").update(bytes).digest("hex")}));
+            chunks.forEach((data,index) => console.log("FEM_CHUNK " + JSON.stringify({path,index,data})));
+          }
+          console.log("FEM_DONE " + paths.length);
+          NODE
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm test:coverage
+      - run: pnpm typecheck
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - name: Build public candidate
+        if: always()
+        run: pnpm build
+      - name: Measure candidate
+        if: always()
+        run: |
+          export FEM_LHCI_BIN="$PWD/node_modules/@lhci/cli/src/cli.js"
+          node scripts/performance/run.mjs
+      - name: Checkout baseline
+        if: always()
+        uses: actions/checkout@v5
+        with:
+          ref: 36f820ed5cbf0cb4a85a4e6c2f79a8d901529d71
+          path: baseline-checkout
+          persist-credentials: false
+      - name: Measure baseline
+        if: always()
+        run: |
+          export FEM_LHCI_BIN="$PWD/node_modules/@lhci/cli/src/cli.js"
+          export FEM_PERF_ROOT="$PWD/performance-reports/baseline"
+          export FEM_PERF_SCRIPT="$PWD/scripts/performance/run.mjs"
+          cd baseline-checkout
+          pnpm install --frozen-lockfile
+          pnpm build
+          node "$FEM_PERF_SCRIPT" --baseline
+      - name: Compare measurements
+        if: always()
+        env:
+          FEM_REQUIRE_BASELINE: "1"
+        run: node scripts/performance/summarize.mjs
+      - name: Audit production dependencies
+        if: always()
+        run: |
+          mkdir -p performance-reports
+          pnpm audit --prod --audit-level high --json > performance-reports/production-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: performance-bootstrap-reports
+          path: |
+            performance-reports/
+            coverage/
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 14
