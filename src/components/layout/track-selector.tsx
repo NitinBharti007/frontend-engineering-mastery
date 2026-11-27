@@ -5,8 +5,8 @@ import { useLearningTrack, setLearningTrack } from "@/lib/learning-track";
 const tracks = [
   {
     id: "intensive",
-    title: "Intensive · 35 days",
-    description: "5–6 hours per day · November 27–December 31, 2026",
+    title: "Intensive · 30 days",
+    description: "5–6 hours per day · Start anytime",
   },
   {
     id: "standard",

@@ -108,7 +108,7 @@ export function Sidebar({
           <span className="eyebrow">Your learning track</span>
           <span className="fem-status-dot" aria-hidden="true" />
         </div>
-        <strong>{track === "intensive" ? "Intensive · 35 days" : "Standard · 28 weeks"}</strong>
+        <strong>{track === "intensive" ? "Intensive · 30 days" : "Standard · 28 weeks"}</strong>
         <Progress value={progress.modules.length * 5} label="Module completion" />
         <span className="text-xs text-muted-foreground">
           {progress.modules.length} of 20 modules

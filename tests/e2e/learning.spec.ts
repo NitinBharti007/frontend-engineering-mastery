@@ -94,3 +94,15 @@ test("overview hero and study checklist", async ({ page }) => {
   await task.uncheck();
   await expect(session.getByRole("status")).toHaveText("0 of 6 tasks complete");
 });
+
+test("roadmap uses relative days and preserves the standard track", async ({ page }) => {
+  await page.goto("/roadmap");
+  const tracks = page.getByRole("group", { name: "Study track" });
+  await tracks.getByRole("button", { name: /Intensive/ }).click();
+  await expect(tracks.getByText("30 days · Start anytime")).toBeVisible();
+  await expect(page.locator("#phase-1 .core-date")).toHaveText("Days 1–4");
+  await expect(page.locator("#phase-7 .core-date")).toHaveText("Days 28–30");
+  await tracks.getByRole("button", { name: /Standard/ }).click();
+  await expect(page.locator("#phase-1 .core-date")).toHaveText("3 weeks");
+  await expect(page.locator("#phase-7 .core-date")).toHaveText("4 weeks");
+});
