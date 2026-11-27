@@ -13,8 +13,8 @@ const tracks = [
   {
     id: "intensive",
     label: "01 / Intensive",
-    title: "35 days · Nov 27 – Dec 31, 2026",
-    detail: "5–6 hours/day · 175–210 study hours",
+    title: "30 days · Start anytime",
+    detail: "5–6 hours/day · 150–180 study hours",
   },
   {
     id: "standard",
@@ -60,7 +60,7 @@ export function CurriculumRoadmap() {
               <p className="eyebrow">Phase {formatNumber(i + 1)}</p>
               <h2>{phase.name}</h2>
             </div>
-            <span className="core-date">{track === "standard" ? phase.weeks : phase.dates}</span>
+            <span className="core-date">{track === "standard" ? phase.weeks : phase.days}</span>
           </div>
           {phase.ids.map((id) => {
             const item = modules[id - 1];
