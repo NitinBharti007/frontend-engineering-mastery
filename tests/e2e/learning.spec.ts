@@ -38,7 +38,10 @@ test("keyboard search, mobile navigation and theme switch", async ({ page }) => 
   const drawer = page.getByRole("dialog", { name: "Navigation" });
   await expect(drawer).toBeVisible();
   await expect(drawer.getByRole("heading", { name: "Navigation", exact: true })).toHaveCount(0);
-  const close = drawer.getByRole("button", { name: "Close navigation" });
+  const workspace = drawer.getByRole("navigation", { name: "Workspace" });
+  const close = workspace.getByRole("button", { name: "Close navigation" });
+  await expect(workspace.locator(".fem-side-group-heading")).toContainText("Workspace");
+  await expect(drawer.locator(".fem-drawer-heading")).toHaveCount(0);
   await expect(close).toHaveCSS("width", "36px");
   await expect(close.locator("svg")).toHaveCSS("width", "15px");
   await close.click();
