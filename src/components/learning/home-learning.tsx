@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { PhaseIcon } from "./core-ui";
 import { Progress } from "@/components/ui/progress";
 import { formatNumber, phases, studyTasks } from "@/lib/core-data";
@@ -57,12 +57,17 @@ export function HomeLearning() {
           <div>
             {studyTasks.map(([label, intensive, standard], id) => (
               <label key={label} className="core-checkrow">
-                <input
-                  type="checkbox"
-                  checked={progress.tasks.includes(id)}
-                  onChange={() => learningProgress.toggleTask(id)}
-                />
-                <span>{label}</span>
+                <span className="core-task-control">
+                  <input
+                    type="checkbox"
+                    checked={progress.tasks.includes(id)}
+                    onChange={() => learningProgress.toggleTask(id)}
+                  />
+                  <span className="core-task-check" aria-hidden="true">
+                    <Check size={13} strokeWidth={2.8} />
+                  </span>
+                </span>
+                <span className="core-task-label">{label}</span>
                 <span>{track === "standard" ? standard : intensive}</span>
               </label>
             ))}
