@@ -312,16 +312,8 @@ body:has(.fem-mobile-drawer[open], .fem-search-dialog[open]) {
 .fem-drawer-heading {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 6px 12px 6px 17px;
-  border-bottom: 1px solid var(--sidebar-border);
-}
-.fem-drawer-heading h2 {
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.4;
-  color: var(--muted-foreground);
+  justify-content: flex-end;
+  padding: 4px 12px;
 }
 .fem-drawer-heading .fem-icon-button {
   width: 36px;
