@@ -26,7 +26,9 @@ framework magic. Avoid external runtime dependencies in teaching demos unless ne
 Animations should communicate changes in state or sequence, be user controlled, work without motion,
 and respect reduced-motion settings. For process demonstrations, show the actors, direction of
 communication, actual example values and what changes at each step. Provide clear explanations,
-manual stepping and reset; add play/pause when an automatic sequence helps understanding. A changing
+manual stepping and reset; add play/pause when an automatic sequence helps understanding. Motion
+must start at the visible sender and travel toward the visible receiver in the indicated direction.
+Keep text readable throughout the animation; distinguish local processing from network messages. A changing
 highlight or progress bar alone is not a substitute for a meaningful visual model. Every interactive example needs keyboard access, a visible
 focus indicator, understandable labels, a textual explanation and mobile/dark theme support.
 No learner code executes on the application server. Never require real credentials or personal data.
@@ -59,8 +61,9 @@ No learner code executes on the application server. Never require real credentia
 - Keep frontmatter title and description, module meta.json order, curriculum registry IDs, search,
   chapter navigation and sitemap consistent. Do not renumber or delete existing progress IDs.
 - Use official standards, MDN, browser vendor documentation and official framework docs for further
-  reading. Link related published MDX chapters using their canonical /learn/... URLs; mark planned
-  lessons as planned rather than creating dead links. Distinguish normative rules from implementation
+  reading. Link related published MDX chapters in the relevant explanation using canonical
+  /learn/... URLs. Do not duplicate the reader's previous and next chapter navigation in Further
+  Reading. Mark planned lessons as planned rather than creating dead links. Distinguish normative rules from implementation
   details and simulated results. Review external links before release.
 - Cover basics, intermediate application and advanced engineering; include depth appropriate to the
   prerequisite chain rather than cramming the entire subject into one page.
