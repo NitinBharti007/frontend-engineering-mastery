@@ -4,7 +4,10 @@ import { createMDX } from "fumadocs-mdx/next";
 const nextConfig = {
   poweredByHeader: false,
   async headers() {
+    const indexingEnabled = process.env.VERCEL_ENV === "production" && process.env.SITE_INDEXABLE === "1";
     return [
+      ...(!indexingEnabled ? [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }] : []),
+      { source: "/:path(auth|account|dashboard|design-system|api|learning-preview)/:rest*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       {
         source: "/:path*",
         headers: [

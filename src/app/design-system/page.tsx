@@ -5,7 +5,7 @@ import { Panel } from "@/components/ui/panel";
 import { CodeBlock } from "@/components/ui/code-block";
 import { DesignSystemDemo } from "./design-system-demo";
 
-export const metadata: Metadata = { title: "Design system" };
+export const metadata: Metadata = { title: "Design system", robots: { index: false, follow: false } };
 
 const palettes = [
   {

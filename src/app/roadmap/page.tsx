@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/site-metadata";
 import { Breadcrumb, CoreFooter, CoreHeading } from "@/components/learning/core-ui";
 import { CurriculumRoadmap } from "@/components/learning/curriculum-roadmap";
 
-export const metadata: Metadata = { title: "Learning roadmap" };
+export const metadata = publicMetadata("/roadmap", "Learning roadmap", "Explore the 20-module frontend curriculum and choose an intensive or standard study track.");
 
 export default function RoadmapPage() {
   return (

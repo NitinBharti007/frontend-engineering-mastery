@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/site-metadata";
 import Link from "next/link";
 import { CoreFooter, CoreHeading } from "@/components/learning/core-ui";
 import { ChapterIndex } from "@/components/learning/chapter-index";
 import { ClosureLesson } from "@/components/learning/closure-lesson";
 
-export const metadata: Metadata = { title: "Lesson reader" };
+export const metadata = publicMetadata("/learn", "Lesson reader", "Read published frontend engineering chapters, follow the curriculum and try interactive examples.");
 
 export default function LearnPage() {
   return (

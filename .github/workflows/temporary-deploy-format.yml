@@ -1,0 +1,57 @@
+name: Temporary deployment validation
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.head_ref == 'chore/9-production-deployment'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HUSKY: 0
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format
+      - name: Emit exact formatted files
+        run: |
+          node --input-type=module <<'NODE'
+          import { execFileSync } from "node:child_process";
+          import { readFileSync } from "node:fs";
+          import { createHash } from "node:crypto";
+          const paths = execFileSync("git", ["diff", "--name-only", "-z"], { encoding: "utf8" }).split("\0").filter(Boolean);
+          for (const path of paths) {
+            if (!(path.startsWith("src/") || path.startsWith("tests/") || path.startsWith("scripts/") || path === "next.config.mjs" || path === "vercel.json" || path === "MILESTONE-11.md")) throw Error("Unexpected file");
+            const bytes = readFileSync(path);
+            const chunks = bytes.toString("base64").match(/.{1,6000}/g) ?? [];
+            console.log("FEM_FILE " + JSON.stringify({path,bytes:bytes.length,chunks:chunks.length,sha256:createHash("sha256").update(bytes).digest("hex")}));
+            chunks.forEach((data,index) => console.log("FEM_CHUNK " + JSON.stringify({path,index,data})));
+          }
+          console.log("FEM_DONE " + paths.length);
+          NODE
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm test:coverage
+      - run: pnpm typecheck
+      - run: pnpm build
+      - run: node tests/production-smoke.mjs
+      - name: Production SEO build
+        run: pnpm build
+        env:
+          VERCEL: "1"
+          VERCEL_ENV: production
+          SITE_URL: https://example.test
+          AUTH_SITE_URL: https://example.test
+          SITE_INDEXABLE: "1"
+          PRODUCTION_ACCOUNTS_ENABLED: "0"

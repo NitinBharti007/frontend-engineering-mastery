@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/site-metadata";
 import { Breadcrumb, CoreFooter, CoreHeading } from "@/components/learning/core-ui";
 import { CodingChallenge } from "@/components/learning/coding-challenge";
 import { CodePlayground } from "@/components/learning/code-playground";
 import { PredictOutput, StepVisualizer } from "@/components/learning/mdx-interactions";
 import { lessonCode } from "@/lib/preview-runner";
 
-export const metadata: Metadata = { title: "Coding lab" };
+export const metadata = publicMetadata("/playground", "Coding lab", "Practice JavaScript with browser-based coding challenges and interactive execution traces.");
 
 export default function PlaygroundPage() {
   return (
