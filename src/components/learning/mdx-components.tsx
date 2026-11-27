@@ -4,6 +4,7 @@ import { KnowledgeCheck, PredictOutput, RequestJourney, StepVisualizer } from ".
 import { CodePlayground } from "./code-playground";
 import { CopyablePre } from "./copyable-pre";
 import { PracticeChallenge } from "./coding-challenge";
+import { DnsResolutionLab, PacketJourneyLab, UrlExplorer } from "./web-fundamentals-labs";
 
 function Note({ children, title = "Engineering note" }: { children: ReactNode; title?: string }) {
   return (
@@ -17,6 +18,9 @@ function Note({ children, title = "Engineering note" }: { children: ReactNode; t
 export const handbookComponents: MDXComponents = {
   Note,
   RequestJourney,
+  PacketJourneyLab,
+  UrlExplorer,
+  DnsResolutionLab,
   StepVisualizer,
   PredictOutput,
   CodePlayground,
