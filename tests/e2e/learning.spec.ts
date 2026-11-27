@@ -50,3 +50,33 @@ test("coding challenge executes in the browser sandbox", async ({ page }) => {
   await expect(editor.getByText("PASS", { exact: true })).toHaveCount(5);
   await expect(page.getByText("Previously passed")).toBeVisible();
 });
+
+test("overview hero and study checklist retain responsive and keyboard behavior", async ({ page }) => {
+  await page.goto("/");
+  const hero = page.locator(".fem-hero");
+  await expect(hero.getByRole("heading", { level: 1 })).toBeVisible();
+  expect(await hero.evaluate((element) => getComputedStyle(element, "::before").content)).toBe(
+    "none",
+  );
+  const session = page.getByRole("region", { name: "Today's study session" });
+  const task = session.getByRole("checkbox").first();
+  const mark = session.locator(".core-task-check").first();
+  await expect(task).not.toBeChecked();
+  await task.focus();
+  await page.keyboard.press("Space");
+  await expect(task).toBeChecked();
+  await expect(mark.locator("svg")).toBeVisible();
+  await expect(session.getByRole("status")).toHaveText("1 of 6 tasks complete");
+  await page.reload();
+  await expect(task).toBeChecked();
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await expect(mark.locator("svg")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(hero).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+    true,
+  );
+  await task.uncheck();
+  await expect(session.getByRole("status")).toHaveText("0 of 6 tasks complete");
+});
