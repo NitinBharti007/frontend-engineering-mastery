@@ -43,3 +43,76 @@ test("dark mode accessibility", async ({ page }, info) => {
     })),
   ).toEqual([]);
 });
+
+for (const route of [
+  "/",
+  "/roadmap",
+  "/auth",
+  "/dashboard",
+  "/playground",
+  "/learn/web-internet-fundamentals/understanding-the-internet-and-the-web",
+]) {
+  test("mobile WCAG scan: " + route, async ({ page }, info) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(route);
+    await expect(page.getByRole("main")).toBeVisible();
+    const result = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    await info.attach("axe-mobile", {
+      body: JSON.stringify(result, null, 2),
+      contentType: "application/json",
+    });
+    expect(
+      result.violations.map(({ id, nodes }) => ({
+        id,
+        targets: nodes.map((n) => ({ target: n.target, summary: n.failureSummary })),
+      })),
+    ).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+      true,
+    );
+  });
+}
+
+test("search dialog keyboard focus and accessibility after lazy loading", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  const trigger = page.getByRole("button", { name: /^Search handbook/ });
+  await trigger.focus();
+  await trigger.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Search handbook" });
+  await expect(dialog).toBeVisible();
+  const input = dialog.getByRole("textbox");
+  await expect(input).toBeFocused();
+  const result = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  await info.attach("axe-search", {
+    body: JSON.stringify(result, null, 2),
+    contentType: "application/json",
+  });
+  expect(
+    result.violations.map(({ id, nodes }) => ({
+      id,
+      targets: nodes.map((n) => ({ target: n.target, summary: n.failureSummary })),
+    })),
+  ).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(dialog).not.toBeVisible();
+  await expect(trigger).toBeFocused();
+});
+
+test("reduced motion disables continuous hero animation", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const orbit = page.locator(".fem-hero-art .orbit").first();
+  await expect(orbit).toBeAttached();
+  expect(await orbit.evaluate((element) => getComputedStyle(element).animationIterationCount)).toBe(
+    "1",
+  );
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe(
+    "auto",
+  );
+});

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { runPreview, type PreviewMode, type PreviewResult } from "@/lib/preview-runner";
+import type { PreviewMode, PreviewResult } from "@/lib/preview-runner";
 import { allTestsPassed, previewFailure } from "@/lib/practice-model";
 
 export function usePreview(mode: PreviewMode, onPass?: () => void) {
@@ -19,6 +19,7 @@ export function usePreview(mode: PreviewMode, onPass?: () => void) {
     setRunning(true);
     let next: PreviewResult;
     try {
+      const { runPreview } = await import("@/lib/preview-runner");
       next = await runPreview(code, mode, controller.signal);
     } catch {
       next = { logs: [], tests: [], error: "Preview unavailable in this browser." };

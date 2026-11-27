@@ -12,3 +12,5 @@ AGENTS.md
 .source/
 playwright-report/
 test-results/
+.lighthouseci/
+performance-reports/

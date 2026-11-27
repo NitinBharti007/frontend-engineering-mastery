@@ -1,0 +1,70 @@
+name: Performance and security
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      HUSKY: 0
+      NEXT_TELEMETRY_DISABLED: 1
+      NEXT_PUBLIC_SUPABASE_URL: ""
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ""
+      AUTH_SITE_URL: ""
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Lighthouse candidate
+        run: |
+          export FEM_LHCI_BIN="$PWD/node_modules/@lhci/cli/src/cli.js"
+          node scripts/performance/run.mjs
+      - name: Summarize candidate
+        if: always()
+        run: node scripts/performance/summarize.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-current
+          path: performance-reports/
+          if-no-files-found: error
+          retention-days: 14
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HUSKY: 0
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Production dependency audit (high and critical)
+        shell: bash
+        run: |
+          mkdir -p performance-reports
+          pnpm audit --prod --audit-level high --json > performance-reports/production-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-audit
+          path: performance-reports/production-audit.json
+          retention-days: 14

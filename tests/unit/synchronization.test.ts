@@ -74,4 +74,28 @@ it("ignores a stale response after forgetting identity", async () => {
   await pending;
   expect(learningSync.get().userId).toBeNull();
   expect(learningSync.get().snapshot).toBeNull();
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+it("revalidates after an invalidated in-flight request only when explicitly requested", async () => {
+  let finish!: (value: Response) => void;
+  const fetcher = vi
+    .fn()
+    .mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          finish = resolve;
+        }),
+    )
+    .mockResolvedValueOnce(response({ kind: "guest" }));
+  vi.stubGlobal("fetch", fetcher);
+  const pending = learningSync.retry();
+  learningSync.forget();
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  await learningSync.retry();
+  finish(response(account(a, ["m:1"])));
+  await pending;
+  await vi.waitFor(() => expect(learningSync.get().mode).toBe("guest"));
+  expect(learningSync.get().snapshot).toBeNull();
+  expect(fetcher).toHaveBeenCalledTimes(2);
 });
