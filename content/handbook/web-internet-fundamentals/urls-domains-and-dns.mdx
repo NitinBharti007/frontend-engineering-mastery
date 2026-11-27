@@ -7,6 +7,11 @@ description: Understand URL components, origin boundaries, domain names and DNS 
 
 Learn to parse URLs accurately, distinguish domains from origins, explain DNS resolution and diagnose a name-resolution problem using observable evidence.
 
+Prerequisite: [Understanding the Internet and the Web](/learn/web-internet-fundamentals/understanding-the-internet-and-the-web).
+Imagine sending a friend a product link. The link tells the browser where the shop is and which
+product or view to open. DNS helps find an address for the hostname; it does not interpret the
+product path or query.
+
 ## 02. Anatomy of a URL
 
 Consider the following example:
@@ -25,6 +30,24 @@ https://shop.example.com:443/products?sort=price#reviews
 | Fragment  | reviews          | Identifies a location or application state on the client |
 
 The fragment is not sent as part of a normal HTTP request target. Query parameters can reach servers and logs, so avoid placing secrets in them.
+
+<UrlExplorer />
+
+Try changing the hostname, adding a nondefault port such as 8443, and selecting a relative
+reference. The explorer uses the real browser URL API but never sends a request.
+
+A query parameter can contain spaces and reserved characters. Use the standard API to encode
+values rather than concatenating untrusted strings:
+
+```js
+const url = new URL("https://example.com/search");
+url.searchParams.set("q", "HTML & CSS");
+console.log(url.search);
+// "?q=HTML+%26+CSS"
+```
+
+The plus sign represents a space in this URLSearchParams serialization. Other URL encoding
+contexts may use percent-encoded spaces instead.
 
 ## 03. Parse URLs using the browser API
 
@@ -91,6 +114,24 @@ A DNS resolver can answer from its cache or obtain an answer through recursive r
 
 The time-to-live (TTL) of a DNS record influences how long cached data can be reused. DNS changes are not guaranteed to become visible everywhere immediately.
 
+<DnsResolutionLab />
+
+Follow a cold lookup, then enable the cached-answer option. A recursive resolver can perform
+iterative queries for the client. In the cold example, root and top-level-domain servers return
+referrals rather than the final website content. The authoritative server supplies the record.
+
+A registrar manages domain registration; authoritative DNS hosting publishes records. A web
+host serves the application. These can be different companies. For example, a hosting provider
+may ask you to add a CNAME for a subdomain and a TXT record to verify ownership.
+
+### Troubleshooting a changed domain
+
+Suppose an old fictional A record points at 192.0.2.10 and a new record points at 192.0.2.20.
+If a resolver cached the old answer with a TTL of 300 seconds, it may continue using that
+answer until its cached lifetime expires. Lowering the TTL afterwards does not retroactively
+change every cached answer. Compare resolver output with authoritative records before making
+additional changes.
+
 ## 05. Domains, origins and security
 
 For ordinary HTTP and HTTPS URLs, an origin is the tuple of scheme, host and port. Compare:
@@ -156,15 +197,30 @@ If a custom domain fails, first distinguish DNS lookup failure, connection failu
   explanation="Resolvers can cache records for their TTL; inspect the relevant records and resolver instead of assuming immediate propagation."
 />
 
-## 08. Interview preparation and revision
+## 08. Interview preparation
 
 **Is a domain name the same as a URL?** No. A domain name may appear in the hostname part of a URL; the complete URL can also contain a scheme, port, path, query and fragment.
 
 **Why might a working DNS lookup still lead to a broken website?** A resolved address does not guarantee network reachability, TLS success, correct hosting configuration, a successful HTTP response or a working application.
 
-Before moving forward, practice identifying all URL components, comparing origins and inspecting DNS records.
+## 09. Hands-on assignment and revision
+
+Use the explorer to compare /products, ../orders and an absolute URL. Write down each resolved
+path and origin. Then use the DNS lab to explain the difference between a cached answer and a
+cold lookup. Check a real public domain with nslookup or Resolve-DnsName.
+
+Expected result: explain why default ports are normalized, why a fragment is client-side, and
+why DNS resolution does not guarantee HTTPS or application success.
+
+- Parse scheme, hostname, port, path, query and fragment.
+- Explain relative resolution and safe query construction.
+- Distinguish registrar, authoritative DNS, recursive resolver and hosting provider.
+- Compare origins and explain record TTL without promising instant propagation.
 
 ## Further reading
+
+- Previous handbook chapter: [Understanding the Internet and the Web](/learn/web-internet-fundamentals/understanding-the-internet-and-the-web).
+- [MDN: URLSearchParams](https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams)
 
 - [MDN: URL](https://developer.mozilla.org/en-US/docs/Web/API/URL)
 - [MDN: Same-origin policy](https://developer.mozilla.org/en-US/docs/Web/Security/Same-origin_policy)
