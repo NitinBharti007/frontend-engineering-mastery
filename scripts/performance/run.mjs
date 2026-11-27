@@ -8,8 +8,11 @@ const cli = process.env.FEM_LHCI_BIN;
 if (!cli) throw Error("Set FEM_LHCI_BIN to the installed Lighthouse CI CLI entrypoint.");
 const destination = resolve(process.env.FEM_PERF_ROOT || "performance-reports/current");
 const baseline = process.argv.includes("--baseline");
+const mode = process.env.FEM_PERF_MODE || "full";
+if (!["quick", "full"].includes(mode)) throw Error("Invalid performance mode");
+if (baseline && mode !== "full") throw Error("Baseline requires full mode");
 let failed = false;
-for (const profile of ["mobile", "desktop"]) {
+for (const profile of mode === "quick" ? ["mobile"] : ["mobile", "desktop"]) {
   const output = resolve(destination, profile);
   mkdirSync(output, { recursive: true });
   rmSync(".lighthouseci", { recursive: true, force: true });
