@@ -85,7 +85,7 @@ Platform milestones and learning phases are distinct.
 | ------- | ------------------------------------------ | --------- |
 | 01.01   | Understanding the Internet and the Web     | Published |
 | 01.02   | URLs, Domains and DNS                      | Published |
-| 01.03   | HTTP, HTTPS and the Connection Lifecycle   | In review |
+| 01.03   | HTTP, HTTPS and the Connection Lifecycle    | In review |
 | 01.04   | HTTP methods, headers and status codes     | Proposed  |
 | 01.05   | How browsers render websites               | Proposed  |
 | 01.06   | Cookies, sessions and browser storage      | Proposed  |
@@ -100,8 +100,8 @@ interactive exercises, misconceptions, assessment and interview practice. Preser
 IDs, accessible UI, guest learning and account-scoped progress.
 
 The first review batch expands the two existing chapters without changing their stable IDs or URLs.
-Chapter 01.03 is registered for review; the remaining seven chapters and module acceptance are pending. Subsequent volumes follow the
-coverage map; planned topics are not published lessons.
+Chapter 01.03 is registered for review; the remaining seven chapters and module acceptance are
+pending. Subsequent volumes follow the coverage map; planned topics are not published lessons.
 
 ## Maintaining this file
 

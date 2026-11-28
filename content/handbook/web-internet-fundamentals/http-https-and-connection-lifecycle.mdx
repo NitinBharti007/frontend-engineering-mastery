@@ -83,7 +83,7 @@ correct or that the interface works.
 
 <HttpExchangeLab />
 
-Select the existing product, advance to the response, and inspect both messages. Then try
+Send the request for the existing product and inspect both messages. Then try
 the missing product. Notice that the request target changes, while the server can still
 respond successfully at the network level. The detailed meaning of methods, headers and
 status codes is the subject of Chapter 01.04.
@@ -202,7 +202,8 @@ The following is a conceptual grouping of messages, not a packet capture:
 
 EncryptedExtensions also carries selected application-layer settings. Application-Layer
 Protocol Negotiation (ALPN) lets endpoints negotiate protocols such as HTTP/2 or HTTP/1.1
-as part of TLS. HTTP/3 uses the integrated TLS handshake of QUIC instead.
+as part of TLS. HTTP/3 uses the integrated TLS handshake of QUIC, the secure transport protocol
+introduced in the next section.
 
 <TlsHandshakeLab />
 
@@ -277,7 +278,9 @@ connection when a device's network address changes, where the connection and net
 
 The lab compares two resources under controlled conditions: a large product image (A)
 and a small stylesheet (B). Change the protocol and turn on packet loss. Advance the
-logical timeline to see which resource can complete.
+logical timeline to see which resource can complete. Each numbered piece represents a portion
+of the resource delivered to the application. During loss recovery, the affected resource stops
+receiving new pieces. Compare whether the stylesheet can still finish.
 
 The ticks are illustrative steps, not milliseconds or performance benchmarks. The HTTP/1.x
 model deliberately uses sequential requests, HTTP/2 and HTTP/3 use one connection, and the

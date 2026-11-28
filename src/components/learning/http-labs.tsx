@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Monitor, Server } from "lucide-react";
+import { httpVersions, transferTimeline, type HttpVersion } from "@/lib/http-transfer-model";
 import { MessageFlow, type Message } from "./web-fundamentals-labs";
 
 const actors = [
@@ -31,13 +32,15 @@ export function HttpExchangeLab() {
       </label>
       <div className="web-flow-detail">
         <strong>Browser request</strong>
-        <pre className="learning-trace-code">{[
-          "GET " + target + " HTTP/1.1",
-          "Host: shop.example.com",
-          "Accept: application/json",
-          "",
-          "",
-        ].join("\n")}</pre>
+        <pre className="learning-trace-code">
+          {[
+            "GET " + target + " HTTP/1.1",
+            "Host: shop.example.com",
+            "Accept: application/json",
+            "",
+            "",
+          ].join("\n")}
+        </pre>
         <p>GET retrieves a representation. The target identifies the product.</p>
       </div>
       <button
@@ -51,13 +54,15 @@ export function HttpExchangeLab() {
       {sent && (
         <div className="web-flow-detail" role="status">
           <strong>Server response</strong>
-          <pre className="learning-trace-code">{[
-            missing ? "HTTP/1.1 404 Not Found" : "HTTP/1.1 200 OK",
-            "Content-Type: application/json",
-            "Content-Length: " + body.length,
-            "",
-            body,
-          ].join("\n")}</pre>
+          <pre className="learning-trace-code">
+            {[
+              missing ? "HTTP/1.1 404 Not Found" : "HTTP/1.1 200 OK",
+              "Content-Type: application/json",
+              "Content-Length: " + body.length,
+              "",
+              body,
+            ].join("\n")}
+          </pre>
           <p>
             {missing
               ? "The server replied: the requested product is missing."
@@ -99,7 +104,7 @@ const tcp: Message[] = [
 export function TcpHandshakeLab() {
   const [interrupted, setInterrupted] = useState(false);
   const failed: Message[] = [
-    tcp[0],
+    { ...tcp[0], explanation: "The client sends a SYN but no reply arrives in this scenario." },
     {
       from: 0,
       to: 1,
@@ -112,7 +117,9 @@ export function TcpHandshakeLab() {
   return (
     <section className="core-panel mdx-interaction web-lab" aria-label="TCP handshake simulation">
       <strong>Establish a TCP connection</strong>
-      <p>SEQ means sequence number. ACK means acknowledgment; SYN synchronizes sequence numbers.</p>
+      <p>
+        SEQ means sequence number. ACK means acknowledgment; SYN synchronizes sequence numbers.
+      </p>
       <label className="core-row">
         <input
           type="checkbox"
@@ -188,7 +195,9 @@ export function TlsHandshakeLab() {
   return (
     <section className="core-panel mdx-interaction web-lab" aria-label="TLS handshake simulation">
       <strong>Authenticate the server</strong>
-      <p>Requested hostname: shop.example.com. This is a model, not live certificate validation.</p>
+      <p>
+        Requested hostname: shop.example.com. This is a model, not live certificate validation.
+      </p>
       <label className="core-row">
         <input
           type="checkbox"
@@ -202,28 +211,37 @@ export function TlsHandshakeLab() {
   );
 }
 
-const versions = ["HTTP/1.0", "HTTP/1.1", "HTTP/2", "HTTP/3"] as const;
-type Version = (typeof versions)[number];
-
 export function HttpVersionLab() {
-  const [version, setVersion] = useState<Version>("HTTP/2");
+  const [version, setVersion] = useState<HttpVersion>("HTTP/2");
   const [loss, setLoss] = useState(false);
   const [tick, setTick] = useState(0);
+  const timeline = transferTimeline(version, loss);
+  const end = timeline.length - 1;
+  const step = timeline[tick];
   const sequential = version === "HTTP/1.0" || version === "HTTP/1.1";
-  const imageEnd = loss ? 5 : 3;
-  const styleStart = sequential ? imageEnd : 0;
-  const styleEnd = sequential ? styleStart + 2 : loss && version === "HTTP/2" ? 5 : 2;
-  const end = Math.max(imageEnd, styleEnd);
   const resources = [
-    { name: "A · product image", start: 0, finish: imageEnd },
-    { name: "B · stylesheet", start: styleStart, finish: styleEnd },
+    {
+      name: "A · product image",
+      received: step.imageReceived,
+      total: 3,
+      paused: step.imageRecovering,
+      waiting: false,
+    },
+    {
+      name: "B · stylesheet",
+      received: step.styleReceived,
+      total: 2,
+      paused: step.styleBlocked,
+      waiting: step.styleWaiting,
+    },
   ];
+
   return (
     <section className="core-panel mdx-interaction web-lab" aria-label="HTTP version comparison">
       <strong>Compare two resource transfers</strong>
       <p>Choose a protocol and advance the illustrative timeline. Ticks are not milliseconds.</p>
       <div className="core-row core-wrap" role="group" aria-label="HTTP version">
-        {versions.map((item) => (
+        {httpVersions.map((item) => (
           <button
             key={item}
             type="button"
@@ -249,28 +267,43 @@ export function HttpVersionLab() {
         />
         Simulate loss affecting image A
       </label>
-      <div className="web-flow-detail">
+      <div className="web-flow-detail" role="status">
         <strong>Logical tick {tick} / {end}</strong>
         {resources.map((item) => {
-          const complete = tick >= item.finish;
-          const waiting = tick < item.start;
-          const blocked = loss && tick >= 1 && tick < 4 && !waiting && !complete;
-          const delayed = blocked && (item.start === 0 && item.name.startsWith("A") || version === "HTTP/2");
-          const progress = Math.max(0, Math.min(100, ((tick - item.start) / (item.finish - item.start)) * 100));
+          const state =
+            item.received === item.total
+              ? "Complete"
+              : item.waiting
+                ? "Waiting"
+                : item.paused
+                  ? "Loss recovery"
+                  : "Transferring";
           return (
             <div className="http-resource" key={item.name}>
               <div className="core-row core-between core-wrap">
                 <strong>{item.name}</strong>
-                <span>{complete ? "Complete" : waiting ? "Waiting" : delayed ? "Loss recovery" : "Transferring"}</span>
+                <span>{state}</span>
               </div>
-              <div className="learning-step-track" aria-hidden="true">
-                <div style={{ width: progress + "%" }} />
+              <div className="http-chunks" aria-hidden="true">
+                {Array.from({ length: item.total }, (_, index) => (
+                  <span
+                    key={index}
+                    data-state={
+                      index < item.received ? "received" : item.paused ? "blocked" : "pending"
+                    }
+                  >
+                    {index + 1}
+                  </span>
+                ))}
               </div>
+              <p>
+                {item.received} of {item.total} pieces delivered
+              </p>
             </div>
           );
         })}
       </div>
-      <p role="status">
+      <p>
         {sequential
           ? "Sequential model: B waits for A. HTTP/1.0 commonly opens another connection; HTTP/1.1 can reuse it."
           : version === "HTTP/2"
@@ -278,6 +311,14 @@ export function HttpVersionLab() {
             : "QUIC streams deliver independently. Loss on A need not block B."}
       </p>
       <div className="core-row core-wrap">
+        <button
+          type="button"
+          className="fem-action core-smallbtn"
+          disabled={tick === 0}
+          onClick={() => setTick((value) => value - 1)}
+        >
+          Previous tick
+        </button>
         <button
           type="button"
           className="fem-action fem-action-primary core-smallbtn"
