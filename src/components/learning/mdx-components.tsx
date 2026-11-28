@@ -4,6 +4,7 @@ import { KnowledgeCheck, PredictOutput, StepVisualizer } from "./mdx-interaction
 import { CodePlayground } from "./code-playground";
 import { CopyablePre } from "./copyable-pre";
 import { PracticeChallenge } from "./coding-challenge";
+import { HttpExchangeLab, HttpVersionLab, TcpHandshakeLab, TlsHandshakeLab } from "./http-labs";
 import {
   BrowserRequestLab,
   DnsResolutionLab,
@@ -26,6 +27,10 @@ export const handbookComponents: MDXComponents = {
   PacketJourneyLab,
   UrlExplorer,
   DnsResolutionLab,
+  HttpExchangeLab,
+  TcpHandshakeLab,
+  TlsHandshakeLab,
+  HttpVersionLab,
   StepVisualizer,
   PredictOutput,
   CodePlayground,

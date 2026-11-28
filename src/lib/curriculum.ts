@@ -88,6 +88,13 @@ export const chapters: readonly Chapter[] = [
     title: "URLs, Domains and DNS",
     minutes: 18,
   },
+  {
+    id: "01.03",
+    moduleId: 1,
+    slug: "http-https-and-connection-lifecycle",
+    title: "HTTP, HTTPS and the Connection Lifecycle",
+    minutes: 45,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {

@@ -35,12 +35,14 @@ test("published chapter IDs, slugs and source files agree", () => {
 });
 
 test("chapter navigation has correct boundaries and no planned dead links", () => {
-  assert.equal(chaptersForModule(1).length, 2);
+  assert.equal(chaptersForModule(1).length, 3);
   assert.equal(chaptersForModule(2).length, 0);
   assert.equal(adjacentChapters("01.01").previous, undefined);
   assert.equal(adjacentChapters("01.01").next.id, "01.02");
   assert.equal(adjacentChapters("01.02").previous.id, "01.01");
-  assert.equal(adjacentChapters("01.02").next, undefined);
+  assert.equal(adjacentChapters("01.02").next.id, "01.03");
+  assert.equal(adjacentChapters("01.03").previous.id, "01.02");
+  assert.equal(adjacentChapters("01.03").next, undefined);
   assert.deepEqual(adjacentChapters("bad"), { previous: undefined, next: undefined });
 });
 
