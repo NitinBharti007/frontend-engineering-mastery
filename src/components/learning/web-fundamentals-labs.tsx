@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from "react";
 import { ArrowDown, ArrowUp, Database, Globe, Monitor, Router, Server } from "lucide-react";
 
 type Actor = { name: string; icon: typeof Monitor };
-type Message = {
+export type Message = {
   from: number;
   to: number;
   title: string;
@@ -30,7 +30,7 @@ function FlowEndpoint({ actor, label }: { actor: Actor; label: string }) {
   );
 }
 
-function MessageFlow({
+export function MessageFlow({
   actors,
   messages,
   nextLabel = "Next message",
