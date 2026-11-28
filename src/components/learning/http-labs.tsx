@@ -15,6 +15,23 @@ export function HttpExchangeLab() {
   const [sent, setSent] = useState(false);
   const target = missing ? "/products/999" : "/products/42";
   const body = missing ? '{"error":"Not found"}' : '{"id":42}';
+  const request = [
+    "GET " + target + " HTTP/1.1",
+    "Host: shop.example.com",
+    "Accept: application/json",
+    "",
+    "",
+  ].join("\n");
+  const response = [
+    missing ? "HTTP/1.1 404 Not Found" : "HTTP/1.1 200 OK",
+    "Content-Type: application/json",
+    "Content-Length: " + body.length,
+    "",
+    body,
+  ].join("\n");
+  const result = missing
+    ? "The server replied: the requested product is missing."
+    : "The server replied with the representation of product 42.";
   return (
     <section className="core-panel mdx-interaction web-lab" aria-label="HTTP exchange inspector">
       <strong>Inspect a product request</strong>
@@ -32,15 +49,7 @@ export function HttpExchangeLab() {
       </label>
       <div className="web-flow-detail">
         <strong>Browser request</strong>
-        <pre className="learning-trace-code">
-          {[
-            "GET " + target + " HTTP/1.1",
-            "Host: shop.example.com",
-            "Accept: application/json",
-            "",
-            "",
-          ].join("\n")}
-        </pre>
+        <pre className="learning-trace-code">{request}</pre>
         <p>GET retrieves a representation. The target identifies the product.</p>
       </div>
       <button
@@ -54,20 +63,8 @@ export function HttpExchangeLab() {
       {sent && (
         <div className="web-flow-detail" role="status">
           <strong>Server response</strong>
-          <pre className="learning-trace-code">
-            {[
-              missing ? "HTTP/1.1 404 Not Found" : "HTTP/1.1 200 OK",
-              "Content-Type: application/json",
-              "Content-Length: " + body.length,
-              "",
-              body,
-            ].join("\n")}
-          </pre>
-          <p>
-            {missing
-              ? "The server replied: the requested product is missing."
-              : "The server replied with the representation of product 42."}
-          </p>
+          <pre className="learning-trace-code">{response}</pre>
+          <p>{result}</p>
         </div>
       )}
       <button type="button" className="fem-action core-smallbtn" onClick={() => setSent(false)}>
@@ -114,6 +111,7 @@ export function TcpHandshakeLab() {
       error: true,
     },
   ];
+  const messages = interrupted ? failed : tcp;
   return (
     <section className="core-panel mdx-interaction web-lab" aria-label="TCP handshake simulation">
       <strong>Establish a TCP connection</strong>
@@ -126,11 +124,7 @@ export function TcpHandshakeLab() {
         />
         Interrupt the connection
       </label>
-      <MessageFlow
-        key={String(interrupted)}
-        actors={actors}
-        messages={interrupted ? failed : tcp}
-      />
+      <MessageFlow key={String(interrupted)} actors={actors} messages={messages} />
     </section>
   );
 }
@@ -219,6 +213,12 @@ export function HttpVersionLab() {
   const end = timeline.length - 1;
   const step = timeline[tick];
   const sequential = version === "HTTP/1.0" || version === "HTTP/1.1";
+  let summary = "QUIC streams deliver independently. Loss on A need not block B.";
+  if (sequential) {
+    summary = "B waits for A. HTTP/1.0 commonly opens another connection; HTTP/1.1 can reuse it.";
+  } else if (version === "HTTP/2") {
+    summary = "Both streams share one TCP connection. Missing bytes can delay both streams.";
+  }
   const resources = [
     {
       name: "A · product image",
@@ -270,14 +270,15 @@ export function HttpVersionLab() {
       <div className="web-flow-detail" role="status">
         <strong>Logical tick {tick} / {end}</strong>
         {resources.map((item) => {
-          const state =
-            item.received === item.total
-              ? "Complete"
-              : item.waiting
-                ? "Waiting"
-                : item.paused
-                  ? "Loss recovery"
-                  : "Transferring";
+          let state = "Transferring";
+          if (item.received === item.total) {
+            state = "Complete";
+          } else if (item.waiting) {
+            state = "Waiting";
+          } else if (item.paused) {
+            state = "Loss recovery";
+          }
+          const pendingState = item.paused ? "blocked" : "pending";
           return (
             <div className="http-resource" key={item.name}>
               <div className="core-row core-between core-wrap">
@@ -288,9 +289,7 @@ export function HttpVersionLab() {
                 {Array.from({ length: item.total }, (_, index) => (
                   <span
                     key={index}
-                    data-state={
-                      index < item.received ? "received" : item.paused ? "blocked" : "pending"
-                    }
+                    data-state={index < item.received ? "received" : pendingState}
                   >
                     {index + 1}
                   </span>
@@ -303,13 +302,7 @@ export function HttpVersionLab() {
           );
         })}
       </div>
-      <p>
-        {sequential
-          ? "Sequential model: B waits for A. HTTP/1.0 commonly opens another connection; HTTP/1.1 can reuse it."
-          : version === "HTTP/2"
-            ? "Both streams share one TCP connection. Missing bytes can delay both streams."
-            : "QUIC streams deliver independently. Loss on A need not block B."}
-      </p>
+      <p>{summary}</p>
       <div className="core-row core-wrap">
         <button
           type="button"
