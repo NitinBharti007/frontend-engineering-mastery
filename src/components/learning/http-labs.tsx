@@ -117,9 +117,7 @@ export function TcpHandshakeLab() {
   return (
     <section className="core-panel mdx-interaction web-lab" aria-label="TCP handshake simulation">
       <strong>Establish a TCP connection</strong>
-      <p>
-        SEQ means sequence number. ACK means acknowledgment; SYN synchronizes sequence numbers.
-      </p>
+      <p>SEQ is sequence number; ACK is acknowledgment; SYN synchronizes sequence numbers.</p>
       <label className="core-row">
         <input
           type="checkbox"
@@ -128,7 +126,11 @@ export function TcpHandshakeLab() {
         />
         Interrupt the connection
       </label>
-      <MessageFlow key={String(interrupted)} actors={actors} messages={interrupted ? failed : tcp} />
+      <MessageFlow
+        key={String(interrupted)}
+        actors={actors}
+        messages={interrupted ? failed : tcp}
+      />
     </section>
   );
 }
@@ -195,9 +197,7 @@ export function TlsHandshakeLab() {
   return (
     <section className="core-panel mdx-interaction web-lab" aria-label="TLS handshake simulation">
       <strong>Authenticate the server</strong>
-      <p>
-        Requested hostname: shop.example.com. This is a model, not live certificate validation.
-      </p>
+      <p>Host: shop.example.com. This is a model, not live certificate validation.</p>
       <label className="core-row">
         <input
           type="checkbox"

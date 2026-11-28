@@ -47,16 +47,14 @@ not an unencrypted capture of a secure connection.
 GET /products/42 HTTP/1.1
 Host: shop.example.com
 Accept: application/json
-
 ```
 
 - `GET` is the method: the client's intention is to retrieve a representation.
 - `/products/42` is the request target: this example identifies product 42.
 - `HTTP/1.1` identifies the message format and protocol version.
 - `Host` identifies the destination host.
-- `Accept` indicates that the client prefers JavaScript Object Notation (JSON), a text format
-  for structured data. It is not a guarantee that the server will send that format.
-- A blank line ends the header section. This request has no message body.
+- `Accept` indicates that the client prefers JavaScript Object Notation (JSON), a text format for structured data. It is not a guarantee that the server will send that format.
+- An empty line ends the header section (omitted in this display). This request has no message body.
 
 The server may respond:
 
@@ -68,14 +66,10 @@ Content-Length: 9
 {"id":42}
 ```
 
-- `200` is a status code indicating a successful request. `OK` is a human-readable reason
-  phrase in this HTTP/1.1 example.
+- `200` is a status code indicating a successful request. `OK` is a human-readable reason phrase in this HTTP/1.1 example.
 - `Content-Type` describes the representation's media type.
-- `Content-Length` is the number of bytes in this body. The nine ASCII characters in the
-  example each occupy one byte. ASCII stands for American Standard Code for Information
-  Interchange.
-- The blank line separates the headers from the body. The body contains the representation:
-  an object whose `id` property has the value 42.
+- `Content-Length` is the number of bytes in this body. The nine ASCII characters in the example each occupy one byte. ASCII stands for American Standard Code for Information Interchange.
+- The blank line separates the headers from the body. The body contains the representation: an object whose `id` property has the value 42.
 
 A missing product could instead return status 404 (Not Found). That is an HTTP response,
 not proof of a disconnected network. A status code also does not guarantee that the data is
@@ -102,11 +96,9 @@ identifier sent by the browser. Reusing a connection alone does not identify a l
 Hypertext Transfer Protocol Secure (HTTPS) uses HTTP over a secure transport.
 Transport Layer Security (TLS) provides three important protections:
 
-- Confidentiality: someone observing the connection should not be able to read protected
-  application data.
+- Confidentiality: someone observing the connection should not be able to read protected application data.
 - Integrity: unauthorized changes to protected data can be detected.
-- Authentication: the browser verifies the identity of the server through the secure
-  handshake, normally using certificates.
+- Authentication: the browser verifies the identity of the server through the secure handshake, normally using certificates.
 
 Plain HTTP does not provide these transport protections by itself. For example, an observer
 on an untrusted network could potentially read or alter a plain HTTP product response.
@@ -118,8 +110,7 @@ content. Data may be visible at a server or intermediary that terminates TLS. Ne
 observers may also see connection metadata, such as destination addresses and traffic sizes.
 
 <Note title="Production rule">
-  Use HTTPS for production websites and application APIs. Never send passwords through plain
-  HTTP or disable certificate verification to make a connection error disappear.
+  Never send passwords through plain HTTP or bypass certificate verification to fix an error.
 </Note>
 
 ## 04. What is a connection?
@@ -145,8 +136,7 @@ sender which bytes the receiver next expects.
 For a simplified connection with no application data in the handshake:
 
 1. The client sends SYN (synchronize sequence numbers), with its initial sequence number 100.
-2. The server replies with SYN and ACK (acknowledgment), using its own initial sequence
-   number 500 and acknowledgment number 101.
+2. The server replies with SYN and ACK (acknowledgment), using its own initial sequence number 500 and acknowledgment number 101.
 3. The client replies with ACK, sequence number 101 and acknowledgment number 501.
 
 Why add one? A SYN consumes one sequence number even though this example carries no
@@ -190,15 +180,10 @@ anchor can also cause validation to fail.
 
 The following is a conceptual grouping of messages, not a packet capture:
 
-1. ClientHello: the client offers supported protocol versions and cryptographic parameters,
-   including a public key share for a typical fresh handshake.
-2. ServerHello: the server selects compatible parameters and supplies its key share.
-   Both endpoints can derive handshake keys.
-3. The server sends protected handshake messages, including EncryptedExtensions,
-   Certificate, CertificateVerify and Finished. CertificateVerify proves possession of
-   the relevant private key; Finished authenticates the handshake transcript.
-4. The browser validates the server identity and handshake. If accepted, the client sends
-   its Finished message and can send protected application data.
+1. ClientHello: the client offers supported protocol versions and cryptographic parameters, including a public key share for a typical fresh handshake.
+2. ServerHello: the server selects compatible parameters and supplies its key share. Both endpoints can derive handshake keys.
+3. The server sends protected handshake messages, including EncryptedExtensions, Certificate, CertificateVerify and Finished. CertificateVerify proves possession of the relevant private key; Finished authenticates the handshake transcript.
+4. The browser validates the server identity and handshake. If accepted, the client sends its Finished message and can send protected application data.
 
 EncryptedExtensions also carries selected application-layer settings. Application-Layer
 Protocol Negotiation (ALPN) lets endpoints negotiate protocols such as HTTP/2 or HTTP/1.1
@@ -314,16 +299,11 @@ Open a public page such as [example.com](https://example.com/) using Chrome or a
 browser.
 
 1. Open Developer Tools (DevTools) and choose Network.
-2. Reload the page, select the document request and inspect its Headers tab. Find the request
-   method, destination and response status. Do not copy authentication or cookie values.
-3. Right-click the network table's column header and enable Protocol. Common values include
-   `http/1.1`, `h2` (HTTP/2) and `h3` (HTTP/3). Observe what your browser actually negotiated.
-4. Open the Timing tab. Look for DNS lookup, initial connection, secure connection, waiting
-   for the response and content download, when the browser exposes these phases.
-5. Reload and compare. Some requests may use existing connections or cached responses; a
-   second navigation does not guarantee a new DNS lookup or handshake.
-6. Try the Network panel's offline setting and reload. Observe whether a network error occurs.
-   A cached page or service worker may still respond. Restore the original network setting.
+2. Reload the page, select the document request and inspect its Headers tab. Find the request method, destination and response status. Do not copy authentication or cookie values.
+3. Right-click the network table's column header and enable Protocol. Common values include `http/1.1`, `h2` (HTTP/2) and `h3` (HTTP/3). Observe what your browser actually negotiated.
+4. Open the Timing tab. Look for DNS lookup, initial connection, secure connection, waiting for the response and content download, when the browser exposes these phases.
+5. Reload and compare. Some requests may use existing connections or cached responses; a second navigation does not guarantee a new DNS lookup or handshake.
+6. Try the Network panel's offline setting and reload. Observe whether a network error occurs. A cached page or service worker may still respond. Restore the original network setting.
 
 In an HTTPS browser security panel or site information dialog, inspect certificate information
 if your browser exposes it. Do not bypass certificate warnings.

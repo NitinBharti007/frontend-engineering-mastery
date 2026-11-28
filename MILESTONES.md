@@ -81,18 +81,18 @@ Status: in progress (issue #39). Begin learning volume 01 with module 01. Follow
 [chapter authoring standard](CURRICULUM-STANDARD.md) and [coverage map](CURRICULUM-COVERAGE.md).
 Platform milestones and learning phases are distinct.
 
-| Chapter | Topic                                      | Status    |
-| ------- | ------------------------------------------ | --------- |
-| 01.01   | Understanding the Internet and the Web     | Published |
-| 01.02   | URLs, Domains and DNS                      | Published |
-| 01.03   | HTTP, HTTPS and the Connection Lifecycle    | In review |
-| 01.04   | HTTP methods, headers and status codes     | Proposed  |
-| 01.05   | How browsers render websites               | Proposed  |
-| 01.06   | Cookies, sessions and browser storage      | Proposed  |
-| 01.07   | Same-origin policy and CORS                | Proposed  |
-| 01.08   | Caching, CDNs and proxies                  | Proposed  |
-| 01.09   | Browser DevTools and network debugging     | Proposed  |
-| 01.10   | Practical project and module assessment    | Proposed  |
+| Chapter | Topic                                    | Status    |
+| ------- | ---------------------------------------- | --------- |
+| 01.01   | Understanding the Internet and the Web   | Published |
+| 01.02   | URLs, Domains and DNS                    | Published |
+| 01.03   | HTTP, HTTPS and the Connection Lifecycle | In review |
+| 01.04   | HTTP methods, headers and status codes   | Proposed  |
+| 01.05   | How browsers render websites             | Proposed  |
+| 01.06   | Cookies, sessions and browser storage    | Proposed  |
+| 01.07   | Same-origin policy and CORS              | Proposed  |
+| 01.08   | Caching, CDNs and proxies                | Proposed  |
+| 01.09   | Browser DevTools and network debugging   | Proposed  |
+| 01.10   | Practical project and module assessment  | Proposed  |
 
 Establish reusable chapter authoring standards before adding new chapters. Each chapter should
 include learning objectives, technically accurate explanations, practical examples, appropriate
