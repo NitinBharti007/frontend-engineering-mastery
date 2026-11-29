@@ -268,7 +268,9 @@ export function HttpVersionLab() {
         Simulate loss affecting image A
       </label>
       <div className="web-flow-detail" role="status">
-        <strong>Logical tick {tick} / {end}</strong>
+        <strong>
+          Logical tick {tick} / {end}
+        </strong>
         {resources.map((item) => {
           let state = "Transferring";
           if (item.received === item.total) {
@@ -287,10 +289,7 @@ export function HttpVersionLab() {
               </div>
               <div className="http-chunks" aria-hidden="true">
                 {Array.from({ length: item.total }, (_, index) => (
-                  <span
-                    key={index}
-                    data-state={index < item.received ? "received" : pendingState}
-                  >
+                  <span key={index} data-state={index < item.received ? "received" : pendingState}>
                     {index + 1}
                   </span>
                 ))}
