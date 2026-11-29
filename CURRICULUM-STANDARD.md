@@ -71,6 +71,27 @@ No learner code executes on the application server. Never require real credentia
   legacy behavior to debug existing applications. Version-sensitive material must identify its
   version and be reviewed before release.
 
+## Optional video resources
+
+Use the reusable `YouTubeVideo` component beside the concept it supports. A chapter must remain
+complete without watching an external video. Prefer a clear, focused English explanation with
+usable captions and accurate visuals; include a viewing objective or a question to consider.
+Use only original creator uploads, validate the video ID, and record the actual title and creator.
+Do not scrape or rehost videos, thumbnails or transcripts. Never require a learner to subscribe,
+sign in to YouTube, or watch a video to receive chapter completion.
+
+Review the full video, captions, any version-specific claims and actual embedding on a preview
+before approving publication. Record review evidence in the chapter pull request; an available
+watch page alone is not evidence of embeddability or technical accuracy. If a video uses a
+simplified or older model, add a specific caveat or choose a better video. Recheck broken links
+and replace or remove unavailable resources.
+
+Use the fixed privacy-enhanced embed host, no autoplay and no third-party player or thumbnail
+requests before a learner chooses to load the video. Keep the creator credit, disclosure,
+unload control and direct YouTube link visible. Do not weaken the isolated code runner or the
+application's framing protections to enable playback. Follow the
+[YouTube embedding documentation](https://support.google.com/youtube/answer/171780).
+
 ## Acceptance checklist
 
 A reviewer should be able to trace each planned topic to a published chapter or an explicit backlog

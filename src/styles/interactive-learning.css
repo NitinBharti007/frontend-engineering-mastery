@@ -414,3 +414,45 @@
   border: 1px dashed var(--destructive);
   color: var(--destructive);
 }
+
+/* Optional lesson video: local placeholder and responsive, user-initiated player. */
+.lesson-video {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+.lesson-video-heading {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.fem-mdx .lesson-video p {
+  margin: 0;
+}
+.lesson-video-player {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--muted);
+}
+.lesson-video-player iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 200px;
+  border: 0;
+}
+.lesson-video-placeholder {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  min-height: 180px;
+  padding: 16px;
+  text-align: center;
+  color: var(--foreground);
+}
+.lesson-video-placeholder svg {
+  color: var(--primary);
+}

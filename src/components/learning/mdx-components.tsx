@@ -4,6 +4,7 @@ import { KnowledgeCheck, PredictOutput, StepVisualizer } from "./mdx-interaction
 import { CodePlayground } from "./code-playground";
 import { CopyablePre } from "./copyable-pre";
 import { PracticeChallenge } from "./coding-challenge";
+import { YouTubeVideo } from "./youtube-video";
 import { HttpExchangeLab, HttpVersionLab, TcpHandshakeLab, TlsHandshakeLab } from "./http-labs";
 import {
   BrowserRequestLab,
@@ -23,6 +24,7 @@ function Note({ children, title = "Engineering note" }: { children: ReactNode; t
 
 export const handbookComponents: MDXComponents = {
   Note,
+  YouTubeVideo,
   RequestJourney: BrowserRequestLab,
   PacketJourneyLab,
   UrlExplorer,
