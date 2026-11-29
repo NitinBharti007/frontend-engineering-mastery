@@ -1,0 +1,419 @@
+---
+title: HTTP, HTTPS and the Connection Lifecycle
+description: Follow HTTP messages, TCP connections, TLS certificate validation and HTTP versions from browser to server.
+---
+
+## 01. What you will learn
+
+Imagine that you open an online shop and the product list appears, but the checkout request fails.
+Is the server unavailable? Did the secure connection fail? Did the server receive the request and
+reject it? These are different problems, and a frontend engineer needs to distinguish them.
+
+After this chapter you can explain a browser-to-server exchange, follow a secure connection
+from its first message, compare HTTP versions and identify which part of a request is slow or
+broken.
+
+Before starting, read [Understanding the Internet and the Web](/learn/web-internet-fundamentals/understanding-the-internet-and-the-web)
+and [URLs, Domains and DNS](/learn/web-internet-fundamentals/urls-domains-and-dns).
+You do not need to know JavaScript yet. All interactive examples use fictional services,
+not your actual network traffic.
+
+## 02. HTTP: the language of web requests
+
+Hypertext Transfer Protocol (HTTP) is a set of communication rules used by clients and servers
+to exchange information. Hypertext means documents containing links to other resources. Modern
+HTTP carries much more than linked documents: images, videos, files and application data.
+
+A client is the software that requests something, such as a browser. A server is the software
+that receives a request and provides a response. A resource is something identified by an
+address, such as a product, a document or a collection of orders. A representation is the data
+the server sends to describe that resource.
+
+Think about a restaurant. You place an order, and the kitchen returns the meal or explains
+why the order cannot be fulfilled. HTTP defines the structure and meaning of the order and
+reply. The analogy does not describe the underlying network: actual data travels as bytes
+through connections.
+
+### A complete request and response
+
+Suppose a product application has a Uniform Resource Locator (URL) of
+`https://shop.example.com/products/42`. A browser might request its data from an
+Application Programming Interface (API), a defined way for software to communicate.
+
+Here is an illustrative HTTP/1.1 request. The example is the readable form of the message,
+not an unencrypted capture of a secure connection.
+
+```http
+GET /products/42 HTTP/1.1
+Host: shop.example.com
+Accept: application/json
+```
+
+- `GET` is the method: the client's intention is to retrieve a representation.
+- `/products/42` is the request target: this example identifies product 42.
+- `HTTP/1.1` identifies the message format and protocol version.
+- `Host` identifies the destination host.
+- `Accept` indicates that the client prefers JavaScript Object Notation (JSON), a text format for structured data. It is not a guarantee that the server will send that format.
+- An empty line ends the header section (omitted in this display). This request has no message body.
+
+The server may respond:
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 9
+
+{"id":42}
+```
+
+- `200` is a status code indicating a successful request. `OK` is a human-readable reason phrase in this HTTP/1.1 example.
+- `Content-Type` describes the representation's media type.
+- `Content-Length` is the number of bytes in this body. The nine ASCII characters in the example each occupy one byte. ASCII stands for American Standard Code for Information Interchange.
+- The blank line separates the headers from the body. The body contains the representation: an object whose `id` property has the value 42.
+
+A missing product could instead return status 404 (Not Found). That is an HTTP response,
+not proof of a disconnected network. A status code also does not guarantee that the data is
+correct or that the interface works.
+
+<HttpExchangeLab />
+
+Send the request for the existing product and inspect both messages. Then try
+the missing product. Notice that the request target changes, while the server can still
+respond successfully at the network level. The detailed meaning of methods, headers and
+status codes is the subject of Chapter 01.04.
+
+### Stateless does not mean forgetful
+
+HTTP is stateless at the protocol level: the meaning of a request does not depend on an
+earlier request on the same connection. Applications can still maintain state (remembered
+information) using cookies, session identifiers, access tokens and databases.
+
+For example, a shop may store your cart on its server and associate it with a session
+identifier sent by the browser. Reusing a connection alone does not identify a logged-in user.
+
+## 03. HTTP versus HTTPS: what changes?
+
+Hypertext Transfer Protocol Secure (HTTPS) uses HTTP over a secure transport.
+Transport Layer Security (TLS) provides three important protections:
+
+- Confidentiality: someone observing the connection should not be able to read protected application data.
+- Integrity: unauthorized changes to protected data can be detected.
+- Authentication: the browser verifies the identity of the server through the secure handshake, normally using certificates.
+
+Plain HTTP does not provide these transport protections by itself. For example, an observer
+on an untrusted network could potentially read or alter a plain HTTP product response.
+With correctly validated HTTPS, the HTTP content is protected in transit.
+
+HTTPS does not make the application itself trustworthy. A fraudulent website can have a
+valid certificate, and an authorized server can still misuse information or return malicious
+content. Data may be visible at a server or intermediary that terminates TLS. Network
+observers may also see connection metadata, such as destination addresses and traffic sizes.
+
+<Note title="Production rule">
+  Never send passwords through plain HTTP or bypass certificate verification to fix an error.
+</Note>
+
+## 04. What is a connection?
+
+A connection is communication state shared by endpoints. An endpoint is a participant in
+the communication, identified at the transport layer by addressing information and ports.
+
+For HTTP/1.1 and HTTP/2, Transmission Control Protocol (TCP) provides a reliable ordered
+stream of bytes. It can detect missing data and retransmit it. Applications receive a byte
+stream, not a guarantee that individual packets stay intact or arrive in the original order.
+
+The browser may already have an Internet Protocol (IP) address for the host after a Domain
+Name System (DNS) lookup. For a new HTTPS connection using TCP, it commonly connects to
+port 443. A port is a number that helps identify a transport endpoint, not a physical plug.
+Plain HTTP conventionally uses port 80, although either service can use a different port.
+
+### The TCP three-way handshake
+
+A handshake is an initial exchange that establishes shared communication state. TCP uses
+sequence numbers so each endpoint can track byte positions. An acknowledgment tells a
+sender which bytes the receiver next expects.
+
+For a simplified connection with no application data in the handshake:
+
+1. The client sends SYN (synchronize sequence numbers), with its initial sequence number 100.
+2. The server replies with SYN and ACK (acknowledgment), using its own initial sequence number 500 and acknowledgment number 101.
+3. The client replies with ACK, sequence number 101 and acknowledgment number 501.
+
+Why add one? A SYN consumes one sequence number even though this example carries no
+application bytes. The two endpoints now have initial sequence information for both
+directions. Real initial sequence numbers are not fixed teaching values.
+
+<TcpHandshakeLab />
+
+Turn on the interrupted connection scenario. The client sends a SYN but does not receive
+a reply in this simplified example. It can retry, but if the connection ultimately fails,
+no ordinary HTTP request has been delivered. A missing reply is not the same as an HTTP
+404 or 500 response.
+
+A TCP connection can later close normally using FIN (finish sending data) or be reset with
+RST (reset). Closing and reopening a connection costs work. TCP can establish communication
+without providing HTTP encryption; TLS is a separate layer.
+
+## 05. How TLS establishes a secure connection
+
+TLS 1.3 is a modern version of Transport Layer Security. This section models an initial,
+certificate-authenticated TLS 1.3 exchange over TCP, without early data or session resumption.
+
+Encryption transforms readable information into protected data using keys. A key is a
+cryptographic value used to perform an operation such as encryption or verification.
+The two endpoints establish shared secrets using a key exchange and derive traffic keys.
+The private keys are not simply sent over the network.
+
+### Certificates and trust
+
+A certificate is a digitally signed statement that associates a public key with identity
+information. A Certificate Authority (CA) is an organization trusted to issue certificates
+under a defined trust model. A browser normally checks a chain of certificates against
+trusted roots, checks validity dates and checks that the certificate identifies the requested
+host. The server also proves that it controls the corresponding private key.
+
+For example, a certificate valid only for `other.example.com` does not authenticate
+`shop.example.com`. An expired certificate or a chain that does not reach an accepted trust
+anchor can also cause validation to fail.
+
+### The secure handshake
+
+The following is a conceptual grouping of messages, not a packet capture:
+
+1. ClientHello: the client offers supported protocol versions and cryptographic parameters, including a public key share for a typical fresh handshake.
+2. ServerHello: the server selects compatible parameters and supplies its key share. Both endpoints can derive handshake keys.
+3. The server sends protected handshake messages, including EncryptedExtensions, Certificate, CertificateVerify and Finished. CertificateVerify proves possession of the relevant private key; Finished authenticates the handshake transcript.
+4. The browser validates the server identity and handshake. If accepted, the client sends its Finished message and can send protected application data.
+
+EncryptedExtensions also carries selected application-layer settings. Application-Layer
+Protocol Negotiation (ALPN) lets endpoints negotiate protocols such as HTTP/2 or HTTP/1.1
+as part of TLS. HTTP/3 uses the integrated TLS handshake of QUIC, the secure transport protocol
+introduced in the next section.
+
+<TlsHandshakeLab />
+
+First run the valid-certificate scenario. Then choose a mismatched hostname. Observe that
+the browser rejects the certificate and never sends the product request in that scenario.
+This lab does not perform cryptography or inspect live certificates.
+
+Once the secure channel is established, an encrypted HTTP request and its encrypted response
+can travel over it. The browser decrypts the response before interpreting its headers and body.
+
+### Reusing secure connections
+
+Connections may carry multiple requests. TLS session resumption can reduce the work of
+establishing a subsequent connection. TLS 1.3 also supports optional zero-round-trip early
+data (0-RTT), which can be replayed under certain conditions. It is not appropriate to assume
+that a purchase or other non-replay-safe operation can be sent as early data. Browsers and
+servers control these mechanisms; frontend code should not implement its own TLS protocol.
+
+## 06. Why HTTP has several versions
+
+The meaning of a method or status code is shared across the major HTTP versions, but their
+message formats and transport behavior differ. A browser and server can negotiate a mutually
+supported version. A proxy or Content Delivery Network (CDN), a distributed delivery system,
+may use a different version on its connection to the origin server.
+
+### HTTP/1.0 and HTTP/1.1
+
+Early HTTP/1.0 exchanges commonly used a new connection for each request. Some implementations
+supported persistent connections. HTTP/1.1 makes persistent connections the default, subject
+to message framing and connection management.
+
+On one conventional non-pipelined HTTP/1.1 connection, the browser waits for a response
+before sending the next request. HTTP pipelining allows multiple outstanding requests but
+requires ordered responses; browsers generally avoid it and can open several connections
+instead.
+
+Example: if a slow image and a small stylesheet share one sequential connection, the
+stylesheet may wait behind the image. This is one example of head-of-line blocking, where
+earlier work delays later work.
+
+### HTTP/2
+
+HTTP/2 represents messages using binary frames, small structured pieces of data. Multiple
+streams (independently identified logical sequences of frames) can share one TCP connection.
+Multiplexing means interleaving frames from different streams. A stylesheet response can
+progress while a large image response is still being sent.
+
+However, TCP delivers bytes in order. If bytes are lost, later bytes on that TCP connection
+may be held until the gap is repaired, even when those bytes belong to an unrelated HTTP/2
+stream.
+
+HTTP/2 also compresses header fields to reduce repeated metadata. It still uses familiar HTTP
+methods and status codes; its on-the-wire representation is not the HTTP/1.1 text format.
+
+### HTTP/3 and QUIC
+
+HTTP/3 uses QUIC, the standardized name of a secure transport protocol built over User
+Datagram Protocol (UDP). UDP supplies individual datagrams without TCP's ordered byte-stream
+guarantee. QUIC adds reliable streams, integrated TLS 1.3, congestion control and other
+transport features.
+
+Congestion control adjusts the amount of traffic sent according to network conditions.
+Loss affecting one QUIC stream does not inherently block delivery of later data on a
+different stream. Streams still share network capacity and congestion control, and a lost
+packet can contain data for more than one stream. HTTP/3 is not a guarantee of lower latency
+in every environment.
+
+QUIC connection identifiers can also support connection migration, such as maintaining a
+connection when a device's network address changes, where the connection and network allow it.
+
+<HttpVersionLab />
+
+The lab compares two resources under controlled conditions: a large product image (A)
+and a small stylesheet (B). Change the protocol and turn on packet loss. Advance the
+logical timeline to see which resource can complete. Each numbered piece represents a portion
+of the resource delivered to the application. During loss recovery, the affected resource stops
+receiving new pieces. Compare whether the stylesheet can still finish.
+
+The ticks are illustrative steps, not milliseconds or performance benchmarks. The HTTP/1.x
+model deliberately uses sequential requests, HTTP/2 and HTTP/3 use one connection, and the
+loss case affects A only. Real scheduling, network congestion, browser connection limits,
+stream dependencies and server behavior can change the result.
+
+## 07. Connection costs and performance
+
+Round-trip time (RTT) is the elapsed time for a message and its reply to travel between
+endpoints. If the RTT is 50 milliseconds, one additional round trip adds roughly 50
+milliseconds under otherwise ideal conditions.
+
+In a typical fresh TCP plus TLS 1.3 connection with no resumption, TCP establishment costs
+about one RTT and the initial TLS handshake about one further RTT before the normal client
+application request. That is roughly 100 milliseconds of setup at a 50-millisecond RTT.
+This excludes DNS, queuing, processing and downloading, and implementation details can
+overlap some work.
+
+A fresh QUIC connection integrates transport and security establishment; a reused connection
+may avoid repeating both handshakes. Do not add estimated delays to measured timings without
+checking which phases actually occurred.
+
+Time to First Byte (TTFB) measures time until the first byte of a response is received, with
+the precise start point depending on the measurement tool. It is not just server execution
+time. Browser resource timings can expose network phases, but cached, reused or restricted
+timing information may appear as zero or be unavailable.
+
+## 08. Practical browser investigation
+
+Open a public page such as [example.com](https://example.com/) using Chrome or a Chromium-based
+browser.
+
+1. Open Developer Tools (DevTools) and choose Network.
+2. Reload the page, select the document request and inspect its Headers tab. Find the request method, destination and response status. Do not copy authentication or cookie values.
+3. Right-click the network table's column header and enable Protocol. Common values include `http/1.1`, `h2` (HTTP/2) and `h3` (HTTP/3). Observe what your browser actually negotiated.
+4. Open the Timing tab. Look for DNS lookup, initial connection, secure connection, waiting for the response and content download, when the browser exposes these phases.
+5. Reload and compare. Some requests may use existing connections or cached responses; a second navigation does not guarantee a new DNS lookup or handshake.
+6. Try the Network panel's offline setting and reload. Observe whether a network error occurs. A cached page or service worker may still respond. Restore the original network setting.
+
+In an HTTPS browser security panel or site information dialog, inspect certificate information
+if your browser exposes it. Do not bypass certificate warnings.
+
+### Diagnose the failing layer
+
+| Observation               | What to investigate first                                         |
+| ------------------------- | ----------------------------------------------------------------- |
+| Hostname cannot resolve   | DNS records and resolver                                          |
+| Connection refused        | Destination address, port and listening service                   |
+| Connection times out      | Reachability, filtering, congestion and server availability       |
+| Certificate name mismatch | Requested hostname and certificate identity                       |
+| HTTP 404 response         | Request target, routing and resource existence                    |
+| HTTP 500 response         | Server-side application failure                                   |
+| Slow response body        | Response size, available throughput and server streaming behavior |
+
+A failed request in JavaScript may be reported as a generic network error, so inspect the
+Network panel and the browser's own diagnostics before deciding which layer failed.
+
+## 09. Knowledge checks
+
+<KnowledgeCheck
+  activityId="quiz.01.03.stateless"
+  question="A server returns 404 for a product. Which conclusion is justified?"
+  options={[
+    "The TCP connection never opened.",
+    "An HTTP response was received; the resource or route may not exist.",
+    "TLS must have failed.",
+  ]}
+  correct={1}
+  explanation="A 404 is an HTTP status, so distinguish an application response from a transport or security failure."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.01.03.tcp"
+  question="The client sends SYN with sequence number 100. What acknowledgment is expected in the normal no-data handshake?"
+  options={["100", "101", "500"]}
+  correct={1}
+  explanation="SYN consumes one sequence number. The receiver acknowledges the next expected sequence number, 101."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.01.03.tls"
+  question="The certificate is valid only for other.example.com, but the browser requests shop.example.com. What should the browser do?"
+  options={[
+    "Continue because the certificate exists.",
+    "Ignore the hostname and send the request.",
+    "Reject the identity mismatch rather than sending the protected request.",
+  ]}
+  correct={2}
+  explanation="A certificate must authenticate the requested service identity, not just be signed or unexpired."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.01.03.streams"
+  question="Which statements about HTTP/2 and HTTP/3 are correct? Select all that apply."
+  options={[
+    "HTTP/2 can multiplex several streams on one TCP connection.",
+    "HTTP/3 uses QUIC streams, reducing cross-stream blocking from loss.",
+    "HTTP/3 is always faster than HTTP/2.",
+  ]}
+  correct={[0, 1]}
+  explanation="The transport model affects loss recovery and delivery, but actual performance depends on the deployment and network."
+/>
+
+## 10. Interview preparation
+
+**What happens before an HTTPS request?** Explain possible name resolution, connection
+establishment, TLS negotiation and certificate validation. Mention connection reuse and
+QUIC, so your answer does not assume a new TCP connection for every request.
+
+**Why is HTTP/3 different from HTTP/2?** HTTP/2 multiplexes HTTP streams over an ordered
+TCP byte stream. HTTP/3 uses QUIC streams with more independent delivery. Explain the
+packet-loss example rather than simply saying one is newer or faster.
+
+**Can HTTPS prevent an application vulnerability?** It protects communication in transit
+and authenticates the endpoint. It does not replace authorization, validation, secure
+application logic or safe rendering.
+
+## 11. Hands-on assignment and revision
+
+Inspect a document request and an image or stylesheet request on a public site. Record
+the protocol, method, status and available timing phases. Compare two reloads and explain
+why the timings may differ. Draw the TCP handshake and a TLS certificate-validation failure
+using arrows. Finally, compare HTTP/2 and HTTP/3 in the loss simulation.
+
+Expected result: distinguish a connection error from an HTTP status, explain why a
+certificate mismatch stops a normal secure request, and identify one performance bottleneck
+from evidence rather than assuming a protocol upgrade will fix it.
+
+Before moving on:
+
+- Explain the purpose of each HTTP message field.
+- Distinguish HTTP semantics, TCP transport and TLS protection.
+- Explain handshake sequence and acknowledgment values.
+- Explain certificate identity, trust and encryption limitations.
+- Compare persistent connections, multiplexing and stream-level loss recovery.
+- Investigate real network requests without exposing private information.
+
+## Further reading
+
+Request for Comments (RFC) documents are numbered technical publications, including Internet
+protocol specifications. The TLS 1.3 reference below is RFC 9846, published in July 2026,
+which supersedes RFC 8446.
+
+- [RFC 9110: HTTP semantics](https://www.rfc-editor.org/rfc/rfc9110)
+- [RFC 9112: HTTP/1.1](https://www.rfc-editor.org/rfc/rfc9112)
+- [RFC 9113: HTTP/2](https://www.rfc-editor.org/rfc/rfc9113)
+- [RFC 9114: HTTP/3](https://www.rfc-editor.org/rfc/rfc9114)
+- [RFC 9293: Transmission Control Protocol](https://www.rfc-editor.org/rfc/rfc9293)
+- [RFC 9846: Transport Layer Security 1.3](https://www.rfc-editor.org/rfc/rfc9846)
+- [RFC 9000: QUIC transport](https://www.rfc-editor.org/rfc/rfc9000)
+- [Chrome for Developers: Network panel reference](https://developer.chrome.com/docs/devtools/network/reference/)

@@ -382,3 +382,35 @@
     transition: none;
   }
 }
+
+/* HTTP version comparison: discrete delivered data pieces, not estimated percentages. */
+.http-resource {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+}
+.http-chunks {
+  display: flex;
+  gap: 6px;
+}
+.http-chunks span {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 4px;
+  text-align: center;
+  border: 1px dashed var(--input);
+  border-radius: 5px;
+  color: var(--muted-foreground);
+}
+.http-chunks span[data-state="received"] {
+  border: 1px solid var(--primary);
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.http-chunks span[data-state="blocked"] {
+  border: 1px dashed var(--destructive);
+  color: var(--destructive);
+}

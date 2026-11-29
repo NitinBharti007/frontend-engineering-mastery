@@ -28,7 +28,13 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm format:check
+      - name: Check formatting and show differences
+        run: |
+          if ! pnpm format:check; then
+            pnpm exec prettier --write . > /dev/null
+            git --no-pager diff --no-ext-diff --
+            exit 1
+          fi
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm test:coverage

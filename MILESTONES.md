@@ -62,7 +62,7 @@ checkpoint is not a separate numbered platform milestone. See [CONTRIBUTING.md](
 ## Phase 2 — curriculum development
 
 The committed curriculum registry is [src/lib/curriculum.ts](src/lib/curriculum.ts). It contains
-20 modules grouped into eight volumes, with two published chapters at this checkpoint.
+20 modules grouped into eight volumes, with three registered chapters in this review batch.
 
 | Volume | Title                             | Modules |
 | ------ | --------------------------------- | ------- |
@@ -81,18 +81,18 @@ Status: in progress (issue #39). Begin learning volume 01 with module 01. Follow
 [chapter authoring standard](CURRICULUM-STANDARD.md) and [coverage map](CURRICULUM-COVERAGE.md).
 Platform milestones and learning phases are distinct.
 
-| Chapter | Topic                                      | Status    |
-| ------- | ------------------------------------------ | --------- |
-| 01.01   | Understanding the Internet and the Web     | Published |
-| 01.02   | URLs, Domains and DNS                      | Published |
-| 01.03   | HTTP, HTTPS and request-response lifecycle | Proposed  |
-| 01.04   | HTTP methods, headers and status codes     | Proposed  |
-| 01.05   | How browsers render websites               | Proposed  |
-| 01.06   | Cookies, sessions and browser storage      | Proposed  |
-| 01.07   | Same-origin policy and CORS                | Proposed  |
-| 01.08   | Caching, CDNs and proxies                  | Proposed  |
-| 01.09   | Browser DevTools and network debugging     | Proposed  |
-| 01.10   | Practical project and module assessment    | Proposed  |
+| Chapter | Topic                                    | Status    |
+| ------- | ---------------------------------------- | --------- |
+| 01.01   | Understanding the Internet and the Web   | Published |
+| 01.02   | URLs, Domains and DNS                    | Published |
+| 01.03   | HTTP, HTTPS and the Connection Lifecycle | In review |
+| 01.04   | HTTP methods, headers and status codes   | Proposed  |
+| 01.05   | How browsers render websites             | Proposed  |
+| 01.06   | Cookies, sessions and browser storage    | Proposed  |
+| 01.07   | Same-origin policy and CORS              | Proposed  |
+| 01.08   | Caching, CDNs and proxies                | Proposed  |
+| 01.09   | Browser DevTools and network debugging   | Proposed  |
+| 01.10   | Practical project and module assessment  | Proposed  |
 
 Establish reusable chapter authoring standards before adding new chapters. Each chapter should
 include learning objectives, technically accurate explanations, practical examples, appropriate
@@ -100,8 +100,8 @@ interactive exercises, misconceptions, assessment and interview practice. Preser
 IDs, accessible UI, guest learning and account-scoped progress.
 
 The first review batch expands the two existing chapters without changing their stable IDs or URLs.
-The remaining eight chapters and module acceptance are pending. Subsequent volumes follow the
-coverage map; planned topics are not published lessons.
+Chapter 01.03 is registered for review; the remaining seven chapters and module acceptance are
+pending. Subsequent volumes follow the coverage map; planned topics are not published lessons.
 
 ## Maintaining this file
 
