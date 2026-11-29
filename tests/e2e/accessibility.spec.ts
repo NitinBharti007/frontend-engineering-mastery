@@ -52,6 +52,7 @@ for (const route of [
   "/playground",
   "/learn/web-internet-fundamentals/understanding-the-internet-and-the-web",
   "/learn/web-internet-fundamentals/http-https-and-connection-lifecycle",
+  "/learn/system-design-architecture/introduction-to-frontend-system-design",
 ]) {
   test("mobile WCAG scan: " + route, async ({ page }, info) => {
     await page.setViewportSize({ width: 390, height: 844 });

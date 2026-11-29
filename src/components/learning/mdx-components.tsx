@@ -5,6 +5,7 @@ import { CodePlayground } from "./code-playground";
 import { CopyablePre } from "./copyable-pre";
 import { PracticeChallenge } from "./coding-challenge";
 import { YouTubeVideo } from "./youtube-video";
+import { CatalogStrategyLab, SystemDesignFlowLab } from "./system-design-labs";
 import { HttpExchangeLab, HttpVersionLab, TcpHandshakeLab, TlsHandshakeLab } from "./http-labs";
 import {
   BrowserRequestLab,
@@ -25,6 +26,8 @@ function Note({ children, title = "Engineering note" }: { children: ReactNode; t
 export const handbookComponents: MDXComponents = {
   Note,
   YouTubeVideo,
+  CatalogStrategyLab,
+  SystemDesignFlowLab,
   RequestJourney: BrowserRequestLab,
   PacketJourneyLab,
   UrlExplorer,

@@ -456,3 +456,28 @@
 .lesson-video-placeholder svg {
   color: var(--primary);
 }
+
+/* Architecture labs: selected choices and visible result records. */
+.web-lab .fem-action[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.catalog-preview {
+  display: grid;
+  gap: 8px;
+}
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(34px, 1fr));
+  gap: 6px;
+}
+.catalog-grid span {
+  padding: 6px 2px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--card);
+  color: var(--foreground);
+  text-align: center;
+  font: 12px var(--font-code);
+}

@@ -95,6 +95,13 @@ export const chapters: readonly Chapter[] = [
     title: "HTTP, HTTPS and the Connection Lifecycle",
     minutes: 45,
   },
+  {
+    id: "19.01",
+    moduleId: 19,
+    slug: "introduction-to-frontend-system-design",
+    title: "Introduction to Frontend System Design",
+    minutes: 60,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {
@@ -108,5 +115,11 @@ export function chaptersForModule(moduleId: number) {
 export function adjacentChapters(id: string) {
   const index = chapters.findIndex((chapter) => chapter.id === id);
   if (index < 0) return { previous: undefined, next: undefined };
-  return { previous: chapters[index - 1], next: chapters[index + 1] };
+  const chapter = chapters[index];
+  const previous = chapters[index - 1];
+  const next = chapters[index + 1];
+  return {
+    previous: previous?.moduleId === chapter.moduleId ? previous : undefined,
+    next: next?.moduleId === chapter.moduleId ? next : undefined,
+  };
 }

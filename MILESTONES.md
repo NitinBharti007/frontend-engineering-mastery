@@ -62,7 +62,7 @@ checkpoint is not a separate numbered platform milestone. See [CONTRIBUTING.md](
 ## Phase 2 — curriculum development
 
 The committed curriculum registry is [src/lib/curriculum.ts](src/lib/curriculum.ts). It contains
-20 modules grouped into eight volumes, with three registered chapters in this review batch.
+20 modules grouped into eight volumes, with three published chapters and the first Module 19 chapter in review.
 
 | Volume | Title                             | Modules |
 | ------ | --------------------------------- | ------- |
@@ -77,7 +77,7 @@ The committed curriculum registry is [src/lib/curriculum.ts](src/lib/curriculum.
 
 ### Milestone 12 — web and internet fundamentals
 
-Status: in progress (issue #39). Begin learning volume 01 with module 01. Follow the
+Status: temporarily paused (issue #39 remains open). Resume after Module 19. Follow the
 [chapter authoring standard](CURRICULUM-STANDARD.md) and [coverage map](CURRICULUM-COVERAGE.md).
 Platform milestones and learning phases are distinct.
 
@@ -85,7 +85,7 @@ Platform milestones and learning phases are distinct.
 | ------- | ---------------------------------------- | --------- |
 | 01.01   | Understanding the Internet and the Web   | Published |
 | 01.02   | URLs, Domains and DNS                    | Published |
-| 01.03   | HTTP, HTTPS and the Connection Lifecycle | In review |
+| 01.03   | HTTP, HTTPS and the Connection Lifecycle | Published |
 | 01.04   | HTTP methods, headers and status codes   | Proposed  |
 | 01.05   | How browsers render websites             | Proposed  |
 | 01.06   | Cookies, sessions and browser storage    | Proposed  |
@@ -100,8 +100,16 @@ interactive exercises, misconceptions, assessment and interview practice. Preser
 IDs, accessible UI, guest learning and account-scoped progress.
 
 The first review batch expands the two existing chapters without changing their stable IDs or URLs.
-Chapter 01.03 is registered for review; the remaining seven chapters and module acceptance are
-pending. Subsequent volumes follow the coverage map; planned topics are not published lessons.
+Chapter 01.03 was merged in PR #44; optional videos were added in PR #46. The remaining seven
+chapters and module acceptance are pending. Resume with Chapter 01.04 after Milestone 13.
+
+### Milestone 13 — frontend system design and architecture
+
+Status: in progress (issue #47). Module 19 is the current learning priority. Keep the original
+volume order, stable chapter IDs, study tracks and existing progress intact. The
+[system design curriculum](SYSTEM-DESIGN-CURRICULUM.md) defines 30 chapters and acceptance criteria.
+Chapter 19.01 is in review (issue #48). Remaining chapters and the final assessment are planned,
+not published. Close the milestone only after every chapter and module acceptance pass.
 
 ## Maintaining this file
 
