@@ -126,6 +126,28 @@ A layered design helps isolate responsibilities. Its disadvantages include too m
 indirections, cross-feature changes scattered across huge layer folders and unnecessary
 boilerplate when the application is small.
 
+### Who owns access decisions?
+
+An entitlement describes a capability a user is allowed to use, for example viewing
+a workspace report. Suppose a shop dashboard has a report link for authorized staff.
+A component might initially check the account's plan name. As exceptions, roles and
+workspace membership grow, repeating those rules in each menu and page becomes brittle.
+
+A better boundary is a server-authorized capability response. For example, the server
+can return a permitted list containing view-reports for the active workspace. The
+sidebar uses that information to render a link; a report page still asks the server
+for the report, and the server checks authorization on every protected request.
+
+Predict what happens when permission is revoked while the page is open. The browser
+may have a stale capability snapshot. A protected request must be denied by the server.
+The client refreshes entitlement data, removes unavailable actions, and explains the
+denial. Do not assume that hiding the sidebar link prevents direct access.
+
+A feature flag controls rollout or product behavior; it is not by itself a security
+boundary. Presentation decisions such as collapsed navigation and active link styling
+stay local. Business access policy stays authoritative on the server. A larger case
+will revisit tenant switching and cache isolation in the planned entitlement chapter.
+
 ## 05. Dependency direction: what the arrow actually means
 
 A dependency exists when one unit relies on another unit. In an import graph, A → B means

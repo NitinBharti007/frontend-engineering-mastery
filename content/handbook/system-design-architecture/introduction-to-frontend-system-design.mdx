@@ -156,6 +156,33 @@ an unnecessary large client-side store.
   description="Watch the requirements, architecture and data-model sections first. Use the interview-oriented RADIO walkthrough to compare your own catalogue design; verify modern implementation details against current documentation and the written lesson."
 />
 
+### Another design lens: CCDAO
+
+Juntao Qiu introduces CCDAO in [Frontend System Design Essentials](https://leanpub.com/frontend-system-design-essentials).
+It stands for Collect information, Component structure, Data modeling, Application
+Programming Interface (API) design, and Optimization strategies. It overlaps with RADIO,
+but asks us to make the component structure and API design especially explicit.
+
+Imagine adding a notification inbox to our shop. Asha wants to find unread delivery updates
+without losing her place in the catalogue. Work through the five questions:
+
+1. Collect information: which notifications can Asha see, how many might arrive, and must unread counts update while the inbox is closed?
+2. Component structure: an inbox button displays the unread count, a panel manages the list, and each row renders a notification. Decide who owns panel visibility.
+3. Data modeling: a notification has a stable identifier, message, timestamp and read state. The unread count is derived from known data or supplied by the service when the list is incomplete.
+4. API design: load a page of notifications and submit a mark-read intent for a specific identifier. The server verifies that the notification belongs to Asha.
+5. Optimization strategies: avoid refetching the entire list for every update; preserve focus, recover from a failed mark-read operation, and measure responsiveness.
+
+Try changing one assumption: the unread count is 150 but only 20 notifications have been
+loaded. Predict whether counting unread rows in the browser gives the correct total.
+It does not necessarily do so, because the browser only has a partial snapshot. The API
+may need to return an authoritative unread count separately. This is a design decision,
+not a reason to introduce a global store by default.
+
+Both frameworks are flexible checklists. RADIO is useful for explaining the architecture
+and interfaces of a whole application; CCDAO is especially helpful when decomposing a
+feature into components, data and API interactions. Neither removes the need to revisit
+requirements when new evidence appears.
+
 ## 06. High-level design: the map of the system
 
 High-Level Design (HLD) describes the important parts and their relationships without getting
@@ -498,7 +525,11 @@ should appear. You have not completed a system design merely by drawing the arch
 
 [Requirements, Constraints and Capacity Estimation](/learn/system-design-architecture/requirements-constraints-and-capacity-estimation) covers the next design step in greater depth.
 Subsequent chapters cover architecture and state, data and interfaces, rendering and performance,
-production user interfaces, advanced reliability and architecture, and six end-to-end design cases.
+production user interfaces, advanced reliability and architecture, and the original six
+end-to-end design cases. The expanded plan also includes complex forms, browser interoperability,
+reusable component design, a collaborative task board, multi-tenant entitlements, file transfers,
+streaming AI chat and a final architecture capstone. These are planned learning targets,
+not published chapters.
 Find published lessons in the [system design module on the roadmap](/roadmap#module-19).
 Planned lessons are not yet published.
 

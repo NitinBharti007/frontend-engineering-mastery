@@ -76,6 +76,40 @@ Saved entry
 Do not confuse an identifier with a permission. Knowing a product or account ID does
 not authorize access to a protected record.
 
+### Model the domain before the screen
+
+Domain-Driven Design (DDD) is an approach to designing software around the language
+and rules of the business domain. For frontend work, a useful starting point is to ask
+who performs each action, which facts have an authoritative owner and which relationships
+or constraints must remain true. You do not need a large DDD framework to use this idea.
+
+Imagine adding wishlists to our shop. A product is not a wishlist entry. The same product
+can belong to several wishlists, and a wishlist entry can have its own added time.
+An Entity Relationship (ER) diagram represents identifiable entities and how they relate.
+
+```text
+Shopper 1 -------- many Wishlist
+Wishlist 1 ------- many WishlistEntry
+Product 1 -------- many WishlistEntry
+```
+
+Read the last two lines together: a wishlist can contain many entries, and each entry
+refers to one product. This creates a many-to-many relationship between wishlists and
+products through entries. A separate entry identity also lets the application represent
+entry-specific information without adding it to every product.
+
+Try changing the product name, then deleting a wishlist entry. Predict which records
+must change. Renaming a product changes the shared product record. Removing an entry
+changes wishlist membership; it must not delete the product or entries in other lists.
+
+A domain model captures these relationships and business rules. A view model might
+instead contain the display name, image and formatted price for each wishlist row.
+It is fine to reconstruct such a view from normalized records. Denormalization means
+intentionally storing related or derived data together; an order's historical price
+is a legitimate example because it represents a different fact from today's price.
+Choose the representation based on read patterns, update frequency and consistency,
+not the appearance of a screen.
+
 ## 03. Nested data and normalized data
 
 A nested representation embeds related records inside other records. It is convenient

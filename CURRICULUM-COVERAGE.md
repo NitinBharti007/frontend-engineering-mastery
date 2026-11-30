@@ -67,7 +67,8 @@ DOM tree, selection, creation, mutation, attributes/properties, events, bubbling
 delegation, default actions, focus, forms, custom events, observer APIs, animation frames,
 Fetch, XHR legacy, FormData, URL, History, Clipboard, storage, IndexedDB, File/Blob,
 Canvas/SVG, Web Components, shadow DOM, workers, service workers, Cache API, PWA/offline,
-WebSocket, SSE, permissions and browser compatibility. Build an accessible vanilla JS app.
+WebSocket, SSE, BroadcastChannel, cross-origin postMessage, feature detection, polyfills,
+permissions and browser compatibility. Build an accessible vanilla JS app.
 
 ## Volume 03 — TypeScript & problem solving
 
@@ -76,7 +77,8 @@ WebSocket, SSE, permissions and browser compatibility. Build an accessible vanil
 Problem decomposition, invariants, time/space complexity, arrays, strings, hashing, sets,
 two pointers, sliding windows, prefix sums, stacks, queues, linked lists, recursion, sorting,
 binary search, trees, heaps, graphs, BFS/DFS, greedy, dynamic programming, backtracking;
-frontend applications such as tree menus, search, scheduling, pagination and cache eviction.
+frontend applications such as tree menus, tries for autocomplete, scheduling, pagination,
+least-recently-used cache eviction, undo/redo, fractional ordering and event deduplication.
 Include test cases, edge cases, brute-force and improved solutions.
 
 ### 09 — Complete TypeScript
@@ -146,7 +148,8 @@ design-to-code collaboration, localization and system governance.
 Test strategy, unit/integration/component/E2E, assertions, fixtures, test doubles, dependency
 injection, user-centric testing, async testing, fake timers, accessibility automation,
 keyboard/screen-reader manual checks, API contract tests, network mocking, visual regression,
-coverage interpretation, flakiness, isolation, CI parallelism, debugging and production smoke
+coverage interpretation, Mock Service Worker (MSW), latency and fault injection, flakiness,
+isolation, CI parallelism, debugging and production smoke
 tests. Test meaningful user outcomes rather than implementation details.
 
 ### 17 — Frontend performance
@@ -163,7 +166,9 @@ Trust boundaries, threat modeling, authentication versus authorization, sessions
 storage trade-offs, XSS, safe DOM APIs, output encoding, sanitization, CSRF, CORS, CSP,
 Trusted Types, clickjacking, open redirects, mixed content, HTTPS, cookie attributes,
 dependency/supply-chain risk, secrets, server-side access enforcement, input validation,
-privacy, sensitive logging, rate limits, abuse prevention and security headers. Use harmless
+privacy, sensitive logging, rate limits, abuse prevention and security headers; Subresource
+Integrity, Permissions Policy, iframe sandboxing and safe messaging, server-side request forgery
+in frontend server layers, entitlement revocation and tenant-scoped caches. Use harmless
 local fixtures, test defenses, and never target real systems without authorization.
 
 ## Volume 07 — Architecture & senior engineering
@@ -177,7 +182,11 @@ internationalization, accessibility at scale, SSR/CSR/SSG trade-offs, micro-fron
 monorepos, observability, performance budgets, incident diagnosis, migrations, ADRs, API
 collaboration, scaling teams and rollout strategies. Compare solutions with explicit trade-offs.
 
-See the [30-chapter system design curriculum](SYSTEM-DESIGN-CURRICULUM.md) for the expanded
+Explicit extensions: CCDAO, domain-driven modeling, entitlement policy, intent-based API
+contracts, concurrent optimistic mutations, accessible drag-and-drop, fractional ordering,
+embedded and cross-tab systems, complex forms, reusable component contracts, resumable
+transfers, streaming interfaces and a final architecture capstone. See the
+[38-chapter system design curriculum](SYSTEM-DESIGN-CURRICULUM.md) for the expanded
 Module 19 coverage and acceptance criteria. Module 19 is the current priority; Module 01 resumes
 after its completion.
 
