@@ -2,6 +2,7 @@
   "title": "System design & architecture",
   "pages": [
     "introduction-to-frontend-system-design",
-    "requirements-constraints-and-capacity-estimation"
+    "requirements-constraints-and-capacity-estimation",
+    "application-architecture-boundaries-and-patterns"
   ]
 }

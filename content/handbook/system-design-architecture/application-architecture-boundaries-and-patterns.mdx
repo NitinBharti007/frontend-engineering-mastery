@@ -1,0 +1,749 @@
+---
+title: Application Architecture, Boundaries and Patterns
+description: Learn to organize a growing frontend into understandable modules, control dependency direction, apply SOLID principles and choose practical design patterns.
+---
+
+## 01. Meet the problem: one small change breaks the shop
+
+Asha opens the shop to buy a keyboard. Ravi, the frontend engineer, is asked to introduce a
+new cart discount. He changes the discount calculation. But now the product page fails and
+the checkout estimate looks wrong. Why would one small change cause so much work?
+
+In [Introduction to Frontend System Design](/learn/system-design-architecture/introduction-to-frontend-system-design),
+we planned the shop. In [Requirements, Constraints and Capacity Estimation](/learn/system-design-architecture/requirements-constraints-and-capacity-estimation),
+we decided how much work it should handle. Now we need to organize the code so it remains
+understandable as the shop grows.
+
+**Application architecture is the way we divide an application into cooperating parts and
+decide which parts may depend on which others.** Good architecture helps an engineer
+understand, change, test and safely release a feature. It is not a competition to create
+the largest folder structure.
+
+In this lesson you will:
+
+- Find boundaries and explain coupling, cohesion and separation of concerns.
+- Compare layered, feature-based and modular-monolith architectures.
+- Trace dependency direction and find circular dependencies.
+- Apply all five SOLID principles with frontend code examples.
+- Use composition, adapter, observer, strategy and factory patterns where they help.
+- Compare Model–View–Controller and Model–View–ViewModel.
+- Refactor a small shop incrementally and explain the trade-offs.
+
+The code uses small JavaScript and TypeScript examples. A function accepts inputs and returns
+a result; an object holds named values; a module is code with an explicit boundary, often a
+file exporting functions or types. You can follow the scenes before reading the code.
+
+## 02. Architecture is more than a folder structure
+
+Imagine a restaurant with a waiter, kitchen and stockroom. The waiter takes an order;
+the kitchen prepares it; the stockroom supplies ingredients. They have separate responsibilities
+and agreements about how to work together. Moving their desks does not fix a confusing workflow.
+
+Similarly, a product card displays a product. Cart logic calculates an estimate. A data source
+retrieves or adapts product information. A route composes a page. A feature is a user-facing
+capability, such as search or checkout; a module is a unit of code; a component describes a
+reusable part of the user interface (UI).
+
+A boundary is an explicit limit between responsibilities. Its public interface describes how
+another part may use it. Encapsulation means keeping implementation details behind that boundary.
+For instance, a CartSummary component can ask cart logic for a total without knowing how each
+discount is stored.
+
+A good boundary is not a security boundary. A browser user can modify client code. The backend
+must still validate accepted prices, stock and permissions.
+
+### Try it: change one business rule
+
+<ArchitectureImpactLab />
+
+Start in Tangled imports. Click Change cart pricing and trace each consumer. Then select
+Clear boundaries and repeat. In the fictional graph, all six modules are reachable in the
+tangled case; three are reached in the modular case. The pricing module is included in the
+count. This is a potential review set, not a measurement of real defects.
+
+## 03. Coupling, cohesion and separation of concerns
+
+Coupling describes how strongly one part depends on another. Cohesion describes how closely
+the responsibilities inside a part belong together. Aim for purposeful dependencies and
+focused responsibilities, not zero dependencies.
+
+Think about changing a price label from rupees to another currency format. If every screen
+contains its own formatting and discount calculation, you may need to edit many places.
+A focused formatting function can be shared. However, sharing unrelated functions inside a
+giant utilities file does not automatically create good cohesion.
+
+Separation of concerns means keeping distinct reasons for change understandable in distinct
+parts. Consider these two functions. Prices are integer paise, with one hundred paise per rupee.
+
+```js
+function cartTotal(unitPrice, quantity) {
+  return unitPrice * quantity;
+}
+
+function priceLabel(total) {
+  return "Rs. " + total / 100;
+}
+
+console.log(priceLabel(cartTotal(129900, 2)));
+```
+
+The first function calculates a total. Multiplication combines the price per unit and the
+quantity. The second function converts the amount to rupees and returns display text. The
+inner function call runs first; its result becomes the input to priceLabel.
+
+Output: Rs. 2598. A real application also specifies currency, safe integer bounds, rounding
+rules and uses locale-aware formatting. The server verifies the final amount.
+
+A separate calculation is easy to test without rendering a screen. Do not extract a new
+module for every tiny expression; separate code when its responsibilities, testing needs
+or rates of change justify the boundary.
+
+## 04. Layers: what belongs where?
+
+A layer groups a kind of responsibility. A common architecture separates presentation,
+application and domain logic, and data access. These are logical boundaries; they do not
+have to be separate servers or packages.
+
+| Layer        | Job                                    | Shop example                      |
+| ------------ | -------------------------------------- | --------------------------------- |
+| Presentation | Display and collect user input         | Product card and cart summary     |
+| Application  | Coordinate a user action               | Load the catalogue or add an item |
+| Domain       | Apply business rules                   | Calculate a cart estimate         |
+| Data access  | Read, validate and adapt external data | Product source                    |
+| Composition  | Connect concrete implementations       | Route or application entry point  |
+
+Application and domain logic may be one small module initially. The domain is the subject
+matter of the product, such as items, prices and cart rules. A use case is a goal-oriented
+operation such as loading a product or adding an item.
+
+<BoundaryWorkshop />
+
+For each request, choose the layer responsible. The displayed file is a suggested home,
+not a framework rule. Notice how a UI style change, business rule, service format and route
+change have different reasons to change.
+
+A layered design helps isolate responsibilities. Its disadvantages include too many
+indirections, cross-feature changes scattered across huge layer folders and unnecessary
+boilerplate when the application is small.
+
+## 05. Dependency direction: what the arrow actually means
+
+A dependency exists when one unit relies on another unit. In an import graph, A → B means
+A imports or otherwise depends on B. It does not mean that an HTTP request travels from A
+to B. Hypertext Transfer Protocol (HTTP) describes web requests and responses; an import
+graph describes relationships between pieces of code.
+
+If CartPanel imports calculateTotal, the cart panel depends on cart logic. The calculation
+should not import CartPanel to discover a displayed price.
+
+```text
+CartPanel -> calculateTotal
+CheckoutSummary -> calculateTotal
+```
+
+Both consumers depend on one rule. Changing the implementation while preserving its
+contract can keep their code unchanged. If the rule changes behavior or its contract,
+review both consumers. The arrows in the impact lab are import arrows; the review moves
+in the reverse direction, from a changed dependency toward its consumers.
+
+A circular dependency occurs when following imports can lead back to the starting module.
+
+```text
+cart -> pricing -> product-data -> cart
+```
+
+This can create difficult initialization behavior, hidden dependencies and poor testability.
+Not every cycle immediately crashes JavaScript; the effect depends on module initialization
+and how imported values are used. Remove unnecessary cycles by moving a shared rule or type
+to the owning module, passing a callback, or composing both parts from an entry point.
+Avoid resolving a cycle by moving everything into one enormous shared module.
+
+### A concrete repair
+
+Before: ProductList imports CartPanel just to call an add-item function, while CartPanel
+imports ProductList to get a product object.
+
+After: A page owns composition. ProductList receives an onAdd callback. Cart logic receives
+a product identifier and quantity. Neither view imports the other. The callback still
+creates a behavioral relationship; the improvement is a clearer dependency boundary.
+
+## 06. Feature-based architecture and a modular monolith
+
+As the application grows, organizing every file solely by technical type can make it hard
+to locate a feature. A feature-based design keeps related code near the capability it supports.
+
+A small application can start like this:
+
+```text
+src/
+  app/
+  components/
+  lib/
+```
+
+When the catalogue, cart and account become substantial, a possible organization is:
+
+```text
+src/
+  app/
+    products/page.tsx
+    cart/page.tsx
+  features/
+    catalogue/
+      ui/ProductList.tsx
+      model/product.ts
+      data/productSource.ts
+      index.ts
+    cart/
+      ui/CartSummary.tsx
+      model/calculateTotal.ts
+      index.ts
+    account/
+      ui/AccountPanel.tsx
+      index.ts
+  shared/
+    ui/Button.tsx
+    lib/formatMoney.ts
+```
+
+This is an illustrative Next.js App Router structure, not a required template.
+React components in TypeScript with JavaScript XML (JSX) syntax commonly use the .tsx
+extension. An index.ts file can expose the intentional public interface of a feature.
+A route should compose features. Shared code should be genuinely reusable and independent
+of feature-specific internals. Keep secrets and privileged data access on the server;
+a directory name alone does not enforce server-only execution.
+
+Co-location means keeping related files near each other. A feature boundary can contain
+its own presentation, logic and data modules. A public export can reduce deep imports
+into private internals, but enforce the rule with review or import restrictions; an
+index file alone cannot prevent imports.
+
+A modular monolith is an application delivered as one deployable unit while retaining
+clear internal modules. It is often a useful starting point for a growing frontend.
+It offers simpler deployment and local development compared with independently deployed
+micro-frontends. Independent deployment may become appropriate for distinct team and
+release needs, but it adds coordination, compatibility, performance and operational costs.
+We will explore organization-scale architecture later.
+
+Do not move a function into shared merely because two places currently use it. If both
+uses represent cart rules, the cart feature may be the correct owner. Avoid speculative
+abstractions, unrestricted cross-feature imports and large miscellaneous files.
+
+## 07. SOLID: five principles for managing change
+
+SOLID is a mnemonic for five object-oriented design principles associated with Robert
+C. Martin. The ideas can also guide function-based frontend modules and components.
+They are design guidelines, not a requirement to introduce classes, factories or interfaces
+everywhere.
+
+### S — Single Responsibility Principle (SRP)
+
+A unit should have a focused responsibility and a coherent reason to change. A product card
+that fetches records, calculates discounts, opens a modal and styles the product has several
+independent responsibilities.
+
+Before, two cards implement the same discount rule. One developer changes only one card.
+After, both consumers call a tested calculation.
+
+```js
+function discountedTotal(subtotal, discount) {
+  return Math.max(0, subtotal - discount);
+}
+
+console.log(discountedTotal(1000, 100));
+```
+
+The function subtracts a discount in paise. Math.max returns the larger of zero and the
+calculated result, preventing a negative estimate for these assumed nonnegative inputs.
+The output is 900 paise. The visual component decides how to display it. Production validation
+must also reject invalid quantities and money inputs; this is a small calculation example.
+
+### O — Open-Closed Principle (OCP)
+
+A stable unit should support known extensions without unnecessary modifications to its
+existing behavior. Suppose the shop adds express delivery. Rather than rewriting a total
+function every time, accept a shipping-price function.
+
+```js
+const standardShipping = () => 50;
+const expressShipping = () => 120;
+
+function estimateTotal(subtotal, shipping) {
+  return subtotal + shipping();
+}
+
+console.log(estimateTotal(1000, standardShipping));
+console.log(estimateTotal(1000, expressShipping));
+```
+
+The two arrow functions return different fees in rupees for this isolated example.
+The total function accepts another function as an argument and calls it using shipping().
+Output: 1050, then 1120. A third delivery rule can be supplied without changing estimateTotal.
+If a single simple rule is all the application needs, an ordinary function or switch may
+be clearer. The goal is to avoid repeated risky changes, not to forbid edits.
+
+### L — Liskov Substitution Principle (LSP)
+
+A replacement must preserve the behavior promised by its contract. A type name or the
+presence of similarly named fields is not enough. If a product source promises a product
+with an integer price in paise, or null for a missing product, a source returning a string
+price violates the agreement.
+
+```ts
+type Product = { name: string; priceInPaise: number };
+type ProductSource = () => Product | null;
+```
+
+The type Product describes an object. The ProductSource type describes a function taking
+no arguments and returning a product or null. The union symbol allows two return shapes.
+For this example, the contract also requires a nonnegative safe integer price, a nonempty
+name and predictable error handling. TypeScript checks types before execution; validation
+is still necessary at runtime.
+
+A more realistic asynchronous source could return Promise<Product | null>, a promise for
+a future value, with documented rejection and cancellation behavior. Do not substitute a
+source that silently changes the units or treats missing items as valid zero-priced products.
+
+### I — Interface Segregation Principle (ISP)
+
+A consumer should not depend on operations or data it does not need. A price label needs
+an amount and currency, not the entire administration service.
+
+```ts
+type PriceLabelProps = {
+  amountInPaise: number;
+  currency: "INR";
+};
+```
+
+INR is the currency code for the Indian rupee. The props type describes the information
+passed into the component. The literal type permits the exact string INR in this example.
+A small contract makes the component easier to test and reuse. Passing a smaller view model
+does not protect private data already sent to the browser; server responses must exclude
+unnecessary sensitive fields.
+
+### D — Dependency Inversion Principle (DIP)
+
+High-level policy should depend on an abstraction rather than a particular infrastructure
+implementation. The concrete implementation should satisfy that abstraction.
+
+Suppose the catalogue logic imports a specific service client directly. Testing it then
+requires that dependency or a replacement at the module level. Instead, let the use case
+accept a product-source function.
+
+```ts
+type Product = { name: string; priceInPaise: number };
+type ProductSource = () => Product | null;
+
+function loadProduct(source: ProductSource) {
+  return source();
+}
+```
+
+The parameter source represents the agreed capability. The function invokes it without
+knowing whether the data came from a fixture, a cache or an adapter. Supplying a dependency
+from the outside is dependency injection. Inversion describes the dependency relationship;
+injection is one technique for arranging it. A dependency injection framework is not required.
+
+<ProviderSwitchLab />
+
+Load the fixture. Switch to Different service format and load again. Notice that the same
+product card displays a keyboard and then a mouse. Try Invalid response. The adapter rejects
+a string price; the card shows an error. Missing product shows an empty state instead of an
+error. The local simulator really validates and maps data but does not contact a service.
+
+In production, connect an asynchronous source at an appropriate server or browser boundary,
+handle cancellation and failures, and validate runtime responses. A fixture and an adapter
+must both obey the contract. Do not expose credentials in browser-side providers.
+
+### Practice all five decisions
+
+<SolidWorkshop />
+
+Each question gives you one specific change. Choose the design, read the consequence,
+and continue. The principles overlap, so focus on the reason rather than memorizing a label.
+
+<YouTubeVideo
+  videoId="FbwvLvqBEI0"
+  title="4 Principles That Make You a Better Frontend Developer"
+  channel="Dmitriy Zhiganov"
+  description="Use the SOLID discussion and React and TypeScript examples to compare the principles with the shop. Treat the additional simplicity guidelines as trade-offs, not universal architecture rules."
+/>
+
+## 08. Design patterns: reusable solutions to recurring problems
+
+A design pattern describes a recurring way to solve a problem. It is not a mandatory file,
+library or inheritance hierarchy. Start by recognizing the problem and choose a pattern only
+when it reduces complexity.
+
+### Composition: combine smaller pieces
+
+A card has an image, title, price and action. Composition builds a larger interface from
+smaller independent pieces. Rather than create a subclass of a ProductCard for every possible
+button, let the parent supply a child element or callback.
+
+```tsx
+import type { ReactNode } from "react";
+
+function Card({ children }: { children: ReactNode }) {
+  return <article>{children}</article>;
+}
+
+function Example() {
+  return (
+    <Card>
+      <h2>Keyboard</h2>
+      <button type="button">Add to cart</button>
+    </Card>
+  );
+}
+```
+
+ReactNode describes values React can render. Card accepts children and places them inside
+an article. Example chooses the card content. This is a presentation-only example; a real
+button requires an event handler and actual cart behavior. Composition keeps the outer
+structure reusable without knowing every possible product action.
+
+### Adapter: translate between two contracts
+
+A service returns label and amount, but the application expects name and priceInPaise.
+An adapter translates and validates at the boundary.
+
+```js
+function adaptProduct(raw) {
+  if (
+    !raw ||
+    typeof raw.label !== "string" ||
+    !raw.label.trim() ||
+    !Number.isSafeInteger(raw.amount) ||
+    raw.amount < 0
+  ) {
+    throw new Error("Invalid product");
+  }
+
+  return { name: raw.label, priceInPaise: raw.amount };
+}
+
+console.log(adaptProduct({ label: "Mouse", amount: 79900 }));
+```
+
+The if statement checks that the required values exist and satisfy the contract. Logical
+OR stops at the first true condition. The throw statement signals invalid input instead
+of silently converting an incorrect value. The return creates the application shape.
+Output: an object containing name Mouse and priceInPaise 79900.
+
+An adapter should not quietly reinterpret units or leak private fields. In the provider
+lab, null is a separate explicit missing-product case. This short standalone adapter
+instead assumes an existing product.
+
+### Strategy: make a behavior replaceable
+
+A strategy is a replaceable algorithm behind a common interface. We used this idea in
+the open-closed example by passing a shipping function. Another example is sorting.
+
+```js
+const byPrice = (a, b) => a.price - b.price;
+const byName = (a, b) => a.name.localeCompare(b.name);
+
+function sortProducts(products, compare) {
+  return [...products].sort(compare);
+}
+
+const products = [
+  { name: "Mouse", price: 799 },
+  { name: "Keyboard", price: 1299 },
+];
+
+console.log(sortProducts(products, byPrice));
+console.log(sortProducts(products, byName));
+```
+
+The comparison functions return a negative, zero or positive number to describe ordering.
+The spread syntax copies the array so sorting does not reorder the input array itself.
+The objects remain shared; this is a shallow copy. The first output orders Mouse before
+Keyboard by price; the second orders Keyboard before Mouse by name. For large server-paged
+results, define sorting on the service so ordering is consistent across pages.
+
+### Observer: subscribe to changes
+
+An observer is notified when a subject publishes a change. A cart badge and a cart summary
+might both observe the same cart state. Avoid manually synchronizing separate copies.
+
+```js
+const listeners = new Set();
+
+function subscribe(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function publish(count) {
+  for (const listener of [...listeners]) listener(count);
+}
+
+const unsubscribe = subscribe((count) => {
+  console.log("Cart items:", count);
+});
+
+publish(2);
+unsubscribe();
+publish(3);
+```
+
+A Set stores unique listeners. Subscribe registers a function and returns a cleanup function.
+Publish loops through a snapshot of listeners and calls each one with the new count.
+The final unsubscribe removes the listener. Output: Cart items: 2, once. The second publish
+does not reach the removed listener.
+
+This is a synchronous demonstration, not a full event system or React state store. Production
+subscriptions need cleanup, a clear source of truth and well-defined notification behavior.
+Do not turn every action into a hidden event bus; explicit props and callbacks are often
+simpler.
+
+### Factory: centralize a creation decision
+
+A factory is a function that creates or selects an implementation. For example, choose a
+test source or a service adapter at the composition boundary rather than spreading
+environment checks across the application.
+
+```js
+function createSource(mode) {
+  if (mode === "test") {
+    return () => ({ name: "Keyboard", priceInPaise: 129900 });
+  }
+  if (mode === "demo") {
+    return () => ({ name: "Mouse", priceInPaise: 79900 });
+  }
+  throw new Error("Unknown source mode");
+}
+
+const source = createSource("demo");
+console.log(source());
+```
+
+The factory accepts a mode and returns a function implementing the desired behavior.
+The last two lines create the source and call it. Output: a Mouse object with a price
+of 79900 paise. These are local sources, not network access. If creation requires no
+choice or configuration, a direct function may be simpler.
+
+### Run the patterns yourself
+
+<CodePlayground
+  title="Try the strategy pattern"
+  initialCode={'const standard = () => 50;\nconst express = () => 120;\nfunction total(subtotal, shipping) {\n  return subtotal + shipping();\n}\nconsole.log(total(1000, standard));\nconsole.log(total(1000, express));'}
+/>
+
+Run the JavaScript. Expect 1050 and 1120. Add a pickup strategy returning zero and pass
+it to total. The result should be 1000. Notice that the total function did not change.
+This small example runs in the existing isolated browser worker. It is not a live checkout.
+
+## 09. Architectural patterns: MVC and MVVM
+
+A design pattern can solve a local problem. An architectural pattern organizes cooperating
+parts of a larger system.
+
+Model–View–Controller (MVC) separates the model (data and rules), view (presentation)
+and controller (interprets input and coordinates operations). Different MVC frameworks
+connect these responsibilities differently.
+
+For the shop: the customer clicks Search, the controller handles the action, the model
+or its service provides products, and the view renders the results.
+
+```text
+User action -> Controller -> Model
+                              |
+                              v
+                             View
+```
+
+Model–View–ViewModel (MVVM) adds a view model: a presentation-oriented representation
+of state and actions that the view can use without directly handling domain or service
+details.
+
+For the shop, the view model might expose query, visibleProducts, loading, error and
+search(). The view binds to these values and sends actions through the view model.
+
+```text
+View <-> ViewModel -> Model / service
+```
+
+Binding can be implemented with framework mechanisms, callbacks or subscriptions.
+The two-way arrow denotes interaction between view and view model, not a guarantee of
+automatic two-way binding in every framework.
+
+React uses component composition, props and state. A custom hook can coordinate
+presentation state in a view-model-like way, but React is not inherently MVC or MVVM.
+Do not wrap every component in a controller simply to match a diagram.
+
+## 10. Pragmatic architecture decisions
+
+Choose a design by the constraints, not by a favorite pattern.
+
+| Situation                                   | Reasonable starting point                          |
+| ------------------------------------------- | -------------------------------------------------- |
+| Small standalone page                       | Focused components and functions                   |
+| Growing shop with independent capabilities  | Feature folders with clear public boundaries       |
+| Multiple data providers or test seams       | Small source contract and adapters                 |
+| Repeated behavior variants                  | Composition or strategy                            |
+| Several consumers of the same changing data | One state owner and explicit subscription or props |
+| Independent teams and release needs         | Evaluate stronger module and deployment boundaries |
+
+You may hear Don't Repeat Yourself (DRY), Keep It Simple (KISS, commonly expanded
+as Keep It Simple, Stupid) and You Aren't Gonna Need It (YAGNI). Avoid duplicating
+important knowledge, prefer the simplest adequate design, and do not build speculative
+capabilities. These principles can conflict: merging two unrelated functions only
+because they look similar may make later changes harder.
+
+Clean Architecture and ports-and-adapters (also called hexagonal architecture) emphasize
+keeping application policy separate from external mechanisms. A port is a contract for
+a capability; an adapter implements or translates that contract. In this lesson,
+ProductSource is a small example of a port-like interface. A large architecture framework
+is not necessary to use that idea.
+
+## 11. Refactor without stopping feature delivery
+
+Refactoring means changing internal structure while preserving observable behavior.
+Do not rewrite the entire shop in one large change just to achieve a folder diagram.
+
+1. Write a test for the current intended cart total and empty/error behavior.
+2. Extract the existing pricing rule into a focused function. Verify the same outputs.
+3. Move shared product response conversion to a validated data boundary.
+4. Define the cart feature's public interface and replace unnecessary deep imports.
+5. Break cycles by moving ownership or passing callbacks.
+6. Keep old interfaces temporarily if consumers need a migration path.
+7. Measure change impact, review the diff, and run component and end-to-end tests.
+
+Consider a two-item cart at 1299 rupees each. The original expected total is 2598 rupees.
+After extraction, the total should still be 2598. A new discount is a separate behavior
+change, so specify and test it separately. Separate refactoring and behavior change when
+possible, making review and rollback easier.
+
+A test seam is a boundary where a deterministic implementation can be supplied during a
+test. The provider lab shows a source function seam. It helps test loading and errors
+without a live external service. Also verify the real service contract in integration
+tests; fixtures alone cannot prove production compatibility.
+
+Record a short Architecture Decision Record (ADR): context, choice, alternatives,
+consequences and conditions for revisiting. For our shop, choose a feature-based modular
+monolith, with focused cart logic and a catalogue data adapter. Revisit if release
+coordination, team boundaries or measured performance justify a different design.
+
+## 12. Common mistakes and production checks
+
+| Mistake                                            | Better approach                                       |
+| -------------------------------------------------- | ----------------------------------------------------- |
+| Every component owns its own price calculation     | One authoritative estimate rule and server validation |
+| Shared folder imports private feature internals    | Define ownership and allowed import direction         |
+| A type assertion replaces response validation      | Validate unknown data at runtime                      |
+| Every small function gets an interface and factory | Introduce abstraction at a demonstrated boundary      |
+| A successful response always renders a product     | Handle null, invalid responses and failure separately |
+| Frontend permissions enforce security              | Server authorizes every protected action              |
+| Animated architecture diagrams prove performance   | Measure actual bytes, latency and runtime work        |
+
+Accessibility and responsive behavior are part of presentation quality, not afterthoughts.
+A reusable dialog or form should preserve keyboard operation, readable labels and focus.
+Do not use a modular structure as an excuse to duplicate interface behavior. Each boundary
+must have appropriate tests and explicit ownership.
+
+## 13. Knowledge checks
+
+<KnowledgeCheck
+  activityId="quiz.19.03.coupling"
+  question="A cart pricing module imports the product page only to get a number. What is a better boundary?"
+  options={[
+    "Keep the import because both files use React.",
+    "Pass the necessary data to the pricing function.",
+    "Move the entire application into a shared file.",
+  ]}
+  correct={1}
+  explanation="A focused calculation should receive its inputs rather than depend on a presentation module."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.03.substitution"
+  question="A replacement source returns a string price instead of integer paise. What is wrong?"
+  options={[
+    "Nothing, because TypeScript always validates server responses.",
+    "The view must accept every possible response shape.",
+    "The replacement violates the behavior promised by the source contract.",
+  ]}
+  correct={2}
+  explanation="Substitutability requires compatible behavior and runtime data, not just a matching function name."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.03.cycles"
+  question="If A imports B, B imports C and C imports A, what should we investigate?"
+  options={[
+    "A circular dependency and whether responsibilities can be separated.",
+    "Only the font size.",
+    "Increasing the number of imports until the cycle disappears.",
+  ]}
+  correct={0}
+  explanation="A cycle makes dependency direction difficult to reason about. Find the actual responsibility and ownership."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.03.patterns"
+  question="Which pattern fits a service response that needs translation into the application's model?"
+  options={["Observer", "Adapter", "Factory"]}
+  correct={1}
+  explanation="An adapter converts between contracts. A factory selects or creates an implementation."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.03.refactor"
+  question="What should remain true during a behavior-preserving refactor?"
+  options={[
+    "The folder count must stay the same.",
+    "The application must use classes.",
+    "The expected observable behavior and existing contracts remain valid.",
+  ]}
+  correct={2}
+  explanation="Refactoring changes the structure, not the intended behavior."
+/>
+
+## 14. Interview practice and assignment
+
+**How would you organize a large frontend?** Clarify capabilities, team ownership,
+release needs and current pain points. Choose module boundaries around the product
+domain and explain permitted dependencies, public contracts and testing. Avoid presenting
+one folder structure as a universally correct architecture.
+
+**How would you explain SOLID to a React engineer?** Use small functions and components.
+Describe a focused pricing rule, shipping strategies, a substitutable source, minimal
+props and injected data access. Explain what problems the principles solve and when
+an abstraction is unnecessary.
+
+**How would you refactor an existing codebase?** Establish behavior with tests, choose
+one risky boundary, extract a focused unit, migrate callers and verify the behavior.
+Discuss rollback, review size and avoiding unrelated behavior changes.
+
+Assignment: Design a fictional course catalogue with a course list, enrollment feature and
+account page.
+
+- Draw the components and import dependencies. Label arrows with their actual meaning.
+- Identify three distinct reasons for change and assign them to modules.
+- Create a feature folder tree with a small public interface and no unnecessary cycles.
+- Define a course-source contract, a fixture and an adapter for a differently named field.
+- Show valid, missing and invalid responses and a visible interface state for each.
+- Choose two SOLID principles and two patterns that solve specific problems.
+- Write an incremental refactoring plan with expected outputs and tests.
+
+Expected result: another developer can identify where to make a change and test it
+without guessing. Explain why the architecture fits the current scope. A smaller,
+well-defined design is preferable to an elaborate architecture without a real need.
+
+The next chapter will focus on state ownership and client data flow, including what to
+store, what to derive, local and remote state, forms and state transitions.
+
+## Further reading
+
+- [Martin Fowler: Presentation Domain Data Layering](https://martinfowler.com/bliki/PresentationDomainDataLayering.html)
+- [Martin Fowler: Presentation Domain Separation](https://martinfowler.com/bliki/PresentationDomainSeparation.html)
+- [Redux: Code Structure](https://redux.js.org/faq/code-structure/)
+- [React: Thinking in React](https://react.dev/learn/thinking-in-react)
+- [Next.js: Project structure](https://nextjs.org/docs/app/getting-started/project-structure)
+- [TypeScript: Everyday types](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)
+- [MDN: JavaScript modules](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules)
+- [SOLID principles: Overview](https://realpython.com/ref/computer-science-glossary/solid-principles/)

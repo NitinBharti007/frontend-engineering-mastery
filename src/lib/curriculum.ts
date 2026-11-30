@@ -109,6 +109,13 @@ export const chapters: readonly Chapter[] = [
     title: "Requirements, Constraints and Capacity Estimation",
     minutes: 75,
   },
+  {
+    id: "19.03",
+    moduleId: 19,
+    slug: "application-architecture-boundaries-and-patterns",
+    title: "Application Architecture, Boundaries and Patterns",
+    minutes: 100,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {
