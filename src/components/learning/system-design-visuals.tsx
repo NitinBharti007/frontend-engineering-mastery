@@ -241,7 +241,7 @@ export function SearchStateLab() {
       </div>
       {canDecide && (
         <div className="story-insight">
-          <strong>The keyboard reply is about to arrive. You're in control.</strong>
+          <strong>The keyboard reply is about to arrive. You&apos;re in control.</strong>
           <p>Asha wants a mouse now. Which result should the browser keep?</p>
           <div className="story-choice-grid">
             <button

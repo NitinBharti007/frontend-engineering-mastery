@@ -63,7 +63,7 @@ export function SystemDesignFlowLab() {
       className="core-panel mdx-interaction web-lab"
       aria-label="Catalogue architecture flow"
     >
-      <strong>Follow Asha's search</strong>
+      <strong>Follow Asha&apos;s search</strong>
       <p>Click Next message to follow her order. Then try Service unavailable.</p>
       <div className="core-row core-wrap" role="group" aria-label="Response scenario">
         <button
@@ -140,7 +140,7 @@ export function CatalogStrategyLab() {
     <section className="core-panel mdx-interaction web-lab" aria-label="Catalogue strategy lab">
       <div className="story-mission">
         <span className="eyebrow">Mission · Choose a data strategy</span>
-        <strong>Can Asha's phone carry the whole catalogue?</strong>
+        <strong>Can Asha&apos;s phone carry the whole catalogue?</strong>
         <p>Try both designs. Compare what arrives, not just what the screen shows.</p>
       </div>
       <StoryBeat
@@ -195,7 +195,7 @@ export function CatalogStrategyLab() {
         <strong>{summary}</strong>
         <div className="story-transfer" data-mode={strategy} data-loaded={phase > 0}>
           <div className="story-transfer-end">
-            <strong>Shop's catalogue</strong>
+            <strong>Shop&apos;s catalogue</strong>
             <div className="story-books" aria-hidden="true">
               {Array.from({ length: records === 200 ? 4 : 12 }, (_, index) => (
                 <i key={index} />
@@ -222,7 +222,7 @@ export function CatalogStrategyLab() {
             </div>
           </div>
           <div className="story-transfer-end">
-            <strong>Asha's device</strong>
+            <strong>Asha&apos;s device</strong>
             <span>{retained} records currently retained</span>
             <span className="story-transfer-label">{transferState}</span>
           </div>

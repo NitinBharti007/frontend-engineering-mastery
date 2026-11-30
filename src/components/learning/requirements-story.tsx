@@ -38,7 +38,7 @@ export function RequirementsStory() {
     <section className="core-panel mdx-interaction web-lab" aria-label="Requirements conversation">
       <div className="story-mission">
         <span className="eyebrow">Mission 01 · Discover the problem</span>
-        <strong>You're the engineer. Ask Asha a question.</strong>
+        <strong>You&apos;re the engineer. Ask Asha a question.</strong>
         <p>Each answer becomes a concrete part of your design.</p>
       </div>
       <StoryProgress current={selected} labels={["What", "How well", "Limits"]} />

@@ -61,7 +61,7 @@ export function CapacityEstimateLab() {
     <section className="core-panel mdx-interaction web-lab" aria-label="Capacity estimate lab">
       <div className="story-mission">
         <span className="eyebrow">Mission · Prepare for the sale</span>
-        <strong>Ravi's big sale challenge</strong>
+        <strong>Ravi&apos;s big sale challenge</strong>
         <p>Choose a scenario. Watch how much work reaches the shop service.</p>
       </div>
       <StoryBeat
