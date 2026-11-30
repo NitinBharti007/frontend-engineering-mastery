@@ -45,5 +45,6 @@ test("each registered chapter video uses a valid literal ID", () => {
       found.add(chapter.id);
     }
   }
-  for (const id of ["01.01", "01.02", "01.03", "19.01", "19.02", "19.03"]) assert.ok(found.has(id), id);
+  for (const id of ["01.01", "01.02", "01.03", "19.01", "19.02", "19.03"])
+    assert.ok(found.has(id), id);
 });

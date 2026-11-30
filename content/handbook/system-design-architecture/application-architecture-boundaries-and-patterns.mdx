@@ -300,7 +300,7 @@ For this example, the contract also requires a nonnegative safe integer price, a
 name and predictable error handling. TypeScript checks types before execution; validation
 is still necessary at runtime.
 
-A more realistic asynchronous source could return Promise<Product | null>, a promise for
+A more realistic asynchronous source could return `Promise<Product | null>`, a promise for
 a future value, with documented rejection and cancellation behavior. Do not substitute a
 source that silently changes the units or treats missing items as valid zero-priced products.
 
@@ -530,7 +530,9 @@ choice or configuration, a direct function may be simpler.
 
 <CodePlayground
   title="Try the strategy pattern"
-  initialCode={'const standard = () => 50;\nconst express = () => 120;\nfunction total(subtotal, shipping) {\n  return subtotal + shipping();\n}\nconsole.log(total(1000, standard));\nconsole.log(total(1000, express));'}
+  initialCode={
+    "const standard = () => 50;\nconst express = () => 120;\nfunction total(subtotal, shipping) {\n  return subtotal + shipping();\n}\nconsole.log(total(1000, standard));\nconsole.log(total(1000, express));"
+  }
 />
 
 Run the JavaScript. Expect 1050 and 1120. Add a pickup strategy returning zero and pass

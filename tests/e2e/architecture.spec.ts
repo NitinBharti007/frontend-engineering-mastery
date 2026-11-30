@@ -1,6 +1,7 @@
 import { expect, test, type Locator } from "@playwright/test";
 
-const chapter = "/learn/system-design-architecture/application-architecture-boundaries-and-patterns";
+const chapter =
+  "/learn/system-design-architecture/application-architecture-boundaries-and-patterns";
 
 async function fits(lab: Locator) {
   const overflow = await lab.evaluate((element) => {

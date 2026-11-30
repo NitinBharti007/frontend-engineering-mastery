@@ -124,7 +124,11 @@ export function ArchitectureImpactLab() {
           disabled={complete}
           onClick={() => setStep((value) => value + 1)}
         >
-          {step === 0 ? "Change cart pricing" : complete ? "Review complete" : "Trace next consumer"}
+          {step === 0
+            ? "Change cart pricing"
+            : complete
+              ? "Review complete"
+              : "Trace next consumer"}
         </button>
       </div>
     </section>
@@ -202,7 +206,9 @@ export function BoundaryWorkshop() {
           <p>Think about the reason for this change before choosing a folder.</p>
         ) : (
           <>
-            <strong>{correct ? "That fits the responsibility." : "Try a different boundary."}</strong>
+            <strong>
+              {correct ? "That fits the responsibility." : "Try a different boundary."}
+            </strong>
             <p>{current.detail}</p>
             {correct && <code>{current.example}</code>}
           </>
@@ -422,14 +428,20 @@ const solidTasks = [
     quote: "The price label only needs the public price.",
     options: ["Pass the price and currency it needs", "Require the whole administration service"],
     correct: 0,
-    outcomes: ["A focused interface is easier to reuse.", "The label depends on unrelated operations."],
+    outcomes: [
+      "A focused interface is easier to reuse.",
+      "The label depends on unrelated operations.",
+    ],
     why: "Do not force consumers to depend on operations they never use.",
   },
   {
     letter: "D",
     title: "Dependency Inversion Principle",
     quote: "Test catalogue logic without a real service.",
-    options: ["Import a fixed network client in the rule", "Pass a product source through a contract"],
+    options: [
+      "Import a fixed network client in the rule",
+      "Pass a product source through a contract",
+    ],
     correct: 1,
     outcomes: [
       "The rule knows an infrastructure detail.",
@@ -475,7 +487,9 @@ export function SolidWorkshop() {
           <p>Predict what will happen when the requirement changes.</p>
         ) : (
           <>
-            <strong>{correct ? "Good design decision" : "This design creates extra coupling"}</strong>
+            <strong>
+              {correct ? "Good design decision" : "This design creates extra coupling"}
+            </strong>
             <p>{task.outcomes[choice]}</p>
             <p>{task.why}</p>
           </>
