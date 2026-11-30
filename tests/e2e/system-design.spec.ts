@@ -57,5 +57,7 @@ test("system design is discoverable without crossing unfinished module navigatio
   );
   const nav = page.getByRole("navigation", { name: "Chapter navigation" });
   await expect(nav.getByText("Beginning of the handbook")).toBeVisible();
-  await expect(nav.getByRole("link", { name: /View curriculum/ })).toBeVisible();
+  await nav.getByRole("link", { name: /Requirements, Constraints and Capacity Estimation/ }).click();
+  await expect(page).toHaveURL(/requirements-constraints-and-capacity-estimation$/);
+  await expect(nav.getByRole("link", { name: /Introduction to Frontend System Design/ })).toBeVisible();
 });

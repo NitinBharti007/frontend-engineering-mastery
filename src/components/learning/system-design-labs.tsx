@@ -58,7 +58,10 @@ export function SystemDesignFlowLab() {
   const [failed, setFailed] = useState(false);
   const messages = failed ? unavailable : success;
   return (
-    <section className="core-panel mdx-interaction web-lab" aria-label="Catalogue architecture flow">
+    <section
+      className="core-panel mdx-interaction web-lab"
+      aria-label="Catalogue architecture flow"
+    >
       <strong>Trace the system boundaries</strong>
       <p>Follow a product search through the browser, service and database.</p>
       <div className="core-row core-wrap" role="group" aria-label="Response scenario">

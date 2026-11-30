@@ -481,3 +481,69 @@
   text-align: center;
   font: 12px var(--font-code);
 }
+
+/* Capacity and latency teaching models. */
+.capacity-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 10px;
+}
+.capacity-controls label {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+.capacity-controls select {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--foreground);
+}
+.capacity-controls select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.capacity-boundaries {
+  display: grid;
+  gap: 10px;
+}
+.capacity-boundaries > div {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.capacity-share {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--border);
+}
+.capacity-share span {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+}
+.latency-grid {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 4px;
+}
+.latency-grid span {
+  aspect-ratio: 1;
+  border: 1px dashed var(--muted-foreground);
+  border-radius: 2px;
+}
+.latency-grid span[data-meets="true"] {
+  border: 1px solid var(--primary);
+  background: var(--primary);
+}
+@media (max-width: 560px) {
+  .latency-grid {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+}

@@ -102,6 +102,13 @@ export const chapters: readonly Chapter[] = [
     title: "Introduction to Frontend System Design",
     minutes: 60,
   },
+  {
+    id: "19.02",
+    moduleId: 19,
+    slug: "requirements-constraints-and-capacity-estimation",
+    title: "Requirements, Constraints and Capacity Estimation",
+    minutes: 75,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {

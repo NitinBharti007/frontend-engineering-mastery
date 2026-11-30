@@ -105,9 +105,9 @@ records or one hundred thousand records with frequent price changes. Both system
 the same visible search input, but the right architecture may be different.
 
 <Note title="Do not invent requirements">
-  Ask about scale, supported devices, freshness, offline needs, access rules and the actions
-  users must complete. Record assumptions when answers are unavailable. Avoid building
-  checkout, real-time updates or micro-frontends merely because they sound advanced.
+  Ask about scale, supported devices, freshness, offline needs, access rules and the actions users
+  must complete. Record assumptions when answers are unavailable. Avoid building checkout, real-time
+  updates or micro-frontends merely because they sound advanced.
 </Note>
 
 ## 05. A repeatable design method: RADIO
@@ -387,11 +387,7 @@ evidence would cause you to change the decision.
 <KnowledgeCheck
   activityId="quiz.19.01.authority"
   question="Which layer must verify the actual price and stock before accepting a purchase?"
-  options={[
-    "The product card alone.",
-    "The user's browser cache.",
-    "The trusted backend service.",
-  ]}
+  options={["The product card alone.", "The user's browser cache.", "The trusted backend service."]}
   correct={2}
   explanation="The frontend can display estimates and feedback, but the trusted service enforces purchase rules."
 />
@@ -452,7 +448,7 @@ should appear. You have not completed a system design merely by drawing the arch
 
 ### What comes next in Module 19
 
-The next lesson covers requirements, constraints, and capacity estimation in greater depth.
+[Requirements, Constraints and Capacity Estimation](/learn/system-design-architecture/requirements-constraints-and-capacity-estimation) covers the next design step in greater depth.
 Subsequent chapters cover architecture and state, data and interfaces, rendering and performance,
 production user interfaces, advanced reliability and architecture, and six end-to-end design cases.
 Find published lessons in the [system design module on the roadmap](/roadmap#module-19).

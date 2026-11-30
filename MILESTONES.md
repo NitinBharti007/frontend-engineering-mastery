@@ -62,7 +62,7 @@ checkpoint is not a separate numbered platform milestone. See [CONTRIBUTING.md](
 ## Phase 2 — curriculum development
 
 The committed curriculum registry is [src/lib/curriculum.ts](src/lib/curriculum.ts). It contains
-20 modules grouped into eight volumes, with three published chapters and the first Module 19 chapter in review.
+20 modules grouped into eight volumes, with three published chapters and two Module 19 chapters in review.
 
 | Volume | Title                             | Modules |
 | ------ | --------------------------------- | ------- |
@@ -108,8 +108,8 @@ chapters and module acceptance are pending. Resume with Chapter 01.04 after Mile
 Status: in progress (issue #47). Module 19 is the current learning priority. Keep the original
 volume order, stable chapter IDs, study tracks and existing progress intact. The
 [system design curriculum](SYSTEM-DESIGN-CURRICULUM.md) defines 30 chapters and acceptance criteria.
-Chapter 19.01 is in review (issue #48). Remaining chapters and the final assessment are planned,
-not published. Close the milestone only after every chapter and module acceptance pass.
+Chapters 19.01 and 19.02 are in review (PR #49). Remaining chapters and the final assessment
+are planned, not published. Close the milestone only after every chapter and module acceptance pass.
 
 ## Maintaining this file
 
