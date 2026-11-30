@@ -7,6 +7,7 @@ import {
   latencySummary,
   type CapacityInputs,
 } from "@/lib/capacity-model";
+import { StoryBeat } from "./learning-story";
 
 const baseline: CapacityInputs = {
   users: 100000,
@@ -58,14 +59,44 @@ export function CapacityEstimateLab() {
 
   return (
     <section className="core-panel mdx-interaction web-lab" aria-label="Capacity estimate lab">
-      <strong>Explore the workload model</strong>
-      <p>Change an assumption and compare the calculated traffic and payload at each boundary.</p>
-      <div className="lab-guide">
-        <strong>Your mission: prepare for a sale</strong>
-        <p>Try 100% shared-cache hits. Will the bytes delivered to shoppers decrease?</p>
-        <p>Reset, then choose 1,000,000 daily users. See how peak traffic changes.</p>
+      <strong>Ravi's big sale challenge</strong>
+      <StoryBeat
+        person="ravi"
+        pose={input.users > baseline.users ? "worried" : "explain"}
+        quote={
+          input.users > baseline.users
+            ? "Ten times the usual shoppers! Can our service keep up?"
+            : "A sale is coming. Let's plan before we release."
+        }
+      >
+        <p>Choose a situation first. Watch the workload change before looking at the maths.</p>
+      </StoryBeat>
+      <div className="core-row core-wrap" role="group" aria-label="Traffic story">
+        <button
+          type="button"
+          className="fem-action core-smallbtn"
+          onClick={() => setInput(baseline)}
+        >
+          Normal day
+        </button>
+        <button
+          type="button"
+          className="fem-action core-smallbtn"
+          onClick={() => setInput({ ...baseline, users: 1000000 })}
+        >
+          Sale rush
+        </button>
+        <button
+          type="button"
+          className="fem-action core-smallbtn"
+          onClick={() => setInput({ ...input, cacheHitPercent: 100 })}
+        >
+          All searches cached
+        </button>
       </div>
-      <div className="capacity-controls">
+      <details className="story-details" open>
+        <summary>Change the assumptions</summary>
+        <div className="capacity-controls">
         {controls.map(({ key, label, values }) => (
           <label key={key}>
             <span>{label}</span>
@@ -83,8 +114,30 @@ export function CapacityEstimateLab() {
             </select>
           </label>
         ))}
-      </div>
+        </div>
+      </details>
       <div className="web-flow-detail" role="status">
+        <div className="story-traffic">
+          <div className="story-traffic-row">
+            <strong>Shoppers send searches</strong>
+            <span>{decimal(result.peak)} per second at peak</span>
+            <div className="story-requests" aria-hidden="true">
+              {Array.from({ length: 20 }, (_, index) => (
+                <span key={index} data-hit={index < input.cacheHitPercent / 5} />
+              ))}
+            </div>
+            <p>Each square is one of 20 illustrative searches.</p>
+          </div>
+          <div className="story-traffic-row">
+            <strong>Cache answers {input.cacheHitPercent}%</strong>
+            <p>These searches do not need to reach the origin in this model.</p>
+          </div>
+          <div className="story-traffic-row">
+            <strong>Origin handles the rest</strong>
+            <span>{decimal(result.originPeak)} per second</span>
+            <p>Even cached results still travel back to shoppers.</p>
+          </div>
+        </div>
         <dl className="learning-state-grid">
           {metrics.map(([label, value]) => (
             <div key={label}>
@@ -107,8 +160,8 @@ export function CapacityEstimateLab() {
             <p>Origin share: {100 - input.cacheHitPercent}% of requests</p>
           </div>
         </div>
-        <div className="lab-guide">
-          <strong>How the numbers are calculated</strong>
+        <details className="story-details">
+          <summary>Follow the maths step by step</summary>
           <p>Daily searches: users × searches per user.</p>
           <code>
             {input.users} × {input.searches} = {result.daily}
@@ -124,7 +177,7 @@ export function CapacityEstimateLab() {
           <p>Peak bit rate = peak requests × response KB × 8 ÷ 1,000.</p>
           <p>Mean in-flight origin requests = origin rate × mean duration in seconds.</p>
           <p>Shared-cache hits reduce origin traffic, not the response bytes sent to shoppers.</p>
-        </div>
+        </details>
       </div>
       <button type="button" className="fem-action core-smallbtn" onClick={() => setInput(baseline)}>
         Reset
@@ -150,21 +203,27 @@ export function LatencyPercentileLab() {
   const scenario =
     distribution === "steady" ? "All 100 samples: 340 ms" : "90 × 100 ms; 5 × 1000 ms; 5 × 4000 ms";
   const [rank, setRank] = useState(95);
+  const [moment, setMoment] = useState(0);
+  const fastTime = samples[0];
+  const slowTime = samples[99];
+  const elapsed = moment === 0 ? 0 : moment === 1 ? fastTime : slowTime;
+  const fastReady = elapsed >= fastTime;
+  const slowReady = elapsed >= slowTime;
+  const finished = elapsed >= slowTime;
 
   return (
     <section className="core-panel mdx-interaction web-lab" aria-label="Latency distribution lab">
-      <strong>Same mean, different experience</strong>
-      <div className="lab-guide">
-        <strong>Which shop feels faster?</strong>
-        <p>Compare the steady and uneven cases. Both average 340 milliseconds.</p>
-        <p>Choose a percentile, find its numbered square, then change the target.</p>
-      </div>
+      <strong>Two shoppers. Same shop. Different experiences.</strong>
+      <p>Choose a case and advance the story. Asha has a fast sample; Kabir has a slow sample.</p>
       <div className="core-row core-wrap" role="group" aria-label="Latency scenario">
         <button
           type="button"
           className="fem-action core-smallbtn"
           aria-pressed={distribution === "steady"}
-          onClick={() => setDistribution("steady")}
+          onClick={() => {
+            setDistribution("steady");
+            setMoment(0);
+          }}
         >
           Steady requests
         </button>
@@ -172,11 +231,46 @@ export function LatencyPercentileLab() {
           type="button"
           className="fem-action core-smallbtn"
           aria-pressed={distribution === "uneven"}
-          onClick={() => setDistribution("uneven")}
+          onClick={() => {
+            setDistribution("uneven");
+            setMoment(0);
+          }}
         >
           Slow minority
         </button>
       </div>
+      <section className="story-experience" aria-label="Shopper experience" aria-live="polite">
+        <span className="eyebrow">Example clock: {elapsed} ms</span>
+        <StoryBeat
+          person="asha"
+          pose={fastReady ? "happy" : "tap"}
+          quote={fastReady ? "My results are here!" : "I'm searching for a keyboard."}
+        >
+          <p>{fastReady ? "Results ready after " + fastTime + " ms." : "Waiting for results."}</p>
+        </StoryBeat>
+        <StoryBeat
+          person="kabir"
+          pose={slowReady ? "happy" : moment === 0 ? "tap" : "worried"}
+          quote={slowReady ? "Finally, my results!" : "I'm still waiting."}
+        >
+          <p>{slowReady ? "Results ready after " + slowTime + " ms." : "Waiting for results."}</p>
+        </StoryBeat>
+        <p>The two shoppers illustrate actual values from the selected fictional distribution.</p>
+      </section>
+      <div className="core-row core-wrap">
+        <button
+          type="button"
+          className="fem-action fem-action-primary core-smallbtn"
+          disabled={finished}
+          onClick={() => setMoment((value) => value + 1)}
+        >
+          {moment === 0 ? "Receive first result" : "Receive remaining result"}
+        </button>
+        <button type="button" className="fem-action core-smallbtn" onClick={() => setMoment(0)}>
+          Replay story
+        </button>
+      </div>
+      <p>Now inspect the 100 ordered observations to see why the average is misleading.</p>
       <label className="capacity-controls">
         <span>Readiness target (ms)</span>
         <select value={target} onChange={(event) => setTarget(Number(event.target.value))}>
@@ -239,6 +333,7 @@ export function LatencyPercentileLab() {
           setDistribution("uneven");
           setTarget(1000);
           setRank(95);
+          setMoment(0);
         }}
       >
         Reset

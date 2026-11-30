@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Database, Monitor, Server } from "lucide-react";
 import { searchTimeline, type SearchScenario } from "@/lib/search-state-model";
+import { StoryBeat, type StoryPose } from "./learning-story";
 
 export function ArchitectureMap() {
   return (
@@ -71,15 +72,33 @@ export function SearchStateLab() {
   if (phase === "empty") screen = "No matching products. Try another search.";
   if (phase === "error") screen = "Service unavailable. Your search is preserved.";
   if (phase === "success") screen = "Showing results for " + snapshot.resultQuery + ".";
+  let pose: StoryPose = "think";
+  let quote = "I need a keyboard for my desk.";
+  if (phase === "loading") {
+    pose = step === 2 ? "tap" : "wait";
+    quote = snapshot.query === "mouse" ? "Actually, I want a mouse." : "Let me find a keyboard.";
+  } else if (stale) {
+    pose = "worried";
+    quote = "Wait, why is a keyboard showing? I searched for a mouse!";
+  } else if (phase === "success") {
+    pose = "happy";
+    quote = snapshot.resultQuery === "mouse" ? "Great, that's the mouse!" : "That's my keyboard!";
+  } else if (phase === "empty") {
+    pose = "think";
+    quote = "No matches? I'll try another search.";
+  } else if (phase === "error") {
+    pose = "worried";
+    quote = "The shop couldn't load. At least my search is still here.";
+  }
+  const nextSnapshot = timeline[step + 1];
+  const nextAction = nextSnapshot?.event.startsWith("Request")
+    ? "Send " + nextSnapshot.query + " search"
+    : "Receive response";
 
   return (
     <section className="core-panel mdx-interaction web-lab" aria-label="Search state lab">
-      <strong>Debug a tiny shop</strong>
-      <div className="lab-guide">
-        <strong>Try the late response scenario</strong>
-        <p>Advance to send two searches. Mouse results arrive first. What will arrive last?</p>
-        <p>Compare with request protection off. Reset to try the other scenarios.</p>
-      </div>
+      <strong>Help Asha find the right product</strong>
+      <p>Try the late response story. Change the protection setting and replay to spot the bug.</p>
       <div className="core-row core-wrap" role="group" aria-label="Search scenario">
         {scenarios.map((item) => (
           <button
@@ -123,6 +142,11 @@ export function SearchStateLab() {
         </div>
       )}
       <div className="web-flow-detail" role="status">
+        <div className="story-chapter">
+          <span>Scene {step + 1}</span>
+          <span>of {timeline.length}</span>
+        </div>
+        <StoryBeat person="asha" pose={pose} quote={quote} />
         <div className="search-demo">
           <span className="eyebrow">Shop preview</span>
           <div className="search-demo-input">
@@ -130,10 +154,42 @@ export function SearchStateLab() {
             <strong>{snapshot.query || "(empty)"}</strong>
           </div>
           <p>{screen}</p>
+          {phase === "loading" && (
+            <div className="shop-loading" aria-hidden="true">
+              <span />
+              <span />
+            </div>
+          )}
           {snapshot.items.map((item) => (
-            <div className="catalog-result-example" key={item.name}>
-              <strong>{item.name}</strong>
-              <span>{item.price}</span>
+            <div className="catalog-result-example story-product" key={item.name}>
+              <svg viewBox="0 0 84 60" aria-hidden="true">
+                {item.name === "Wireless mouse" ? (
+                  <>
+                    <rect x="23" y="4" width="38" height="52" rx="19" fill="#526779" />
+                    <path d="M42 5V24M23 25H61" stroke="#d4e4ed" strokeWidth="2" />
+                    <rect x="39" y="12" width="6" height="10" rx="3" fill="#92cbbd" />
+                  </>
+                ) : (
+                  <>
+                    <rect x="3" y="12" width="78" height="36" rx="5" fill="#526779" />
+                    {Array.from({ length: 24 }, (_, index) => (
+                      <rect
+                        key={index}
+                        x={8 + (index % 8) * 9}
+                        y={17 + Math.floor(index / 8) * 9}
+                        width="6"
+                        height="6"
+                        rx="1"
+                        fill="#d4e4ed"
+                      />
+                    ))}
+                  </>
+                )}
+              </svg>
+              <div>
+                <strong>{item.name}</strong>
+                <p>{item.price}</p>
+              </div>
             </div>
           ))}
           {stale && (
@@ -143,8 +199,11 @@ export function SearchStateLab() {
         <div className="lab-guide">
           <strong>{snapshot.event}</strong>
           <p>{snapshot.explanation}</p>
-          <p>Latest request ID: {snapshot.requestId || "none"}</p>
-          <p>Result query: {snapshot.resultQuery || "none"}</p>
+          <details className="story-details">
+            <summary>See behind the screen</summary>
+            <p>Latest request ID: {snapshot.requestId || "none"}</p>
+            <p>Result query: {snapshot.resultQuery || "none"}</p>
+          </details>
         </div>
       </div>
       <div className="core-row core-wrap">
@@ -162,7 +221,7 @@ export function SearchStateLab() {
           disabled={step === timeline.length - 1}
           onClick={() => setStep((value) => value + 1)}
         >
-          Next event
+          Next event: {nextSnapshot ? nextAction : "Story complete"}
         </button>
         <button type="button" className="fem-action core-smallbtn" onClick={() => setStep(0)}>
           Reset

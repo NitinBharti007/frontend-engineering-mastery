@@ -48,3 +48,27 @@ test("percentile selection explains the actual ranked sample", async ({ page }) 
   await lab.getByRole("button", { name: "Steady requests" }).click();
   await expect(lab.getByRole("status")).toContainText("Rank 99 is 340 ms");
 });
+
+test("sale and latency stories expose meaningful choices", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(chapter);
+  const capacity = page.getByRole("region", { name: "Capacity estimate lab" });
+  await capacity.getByRole("button", { name: "Sale rush" }).click();
+  await expect(capacity.getByRole("status")).toContainText("347.22 incoming requests/second");
+  await capacity.getByRole("button", { name: "All searches cached" }).click();
+  await expect(capacity.getByRole("status")).toContainText("0.00 origin requests/second");
+  const latency = page.getByRole("region", { name: "Latency distribution lab" });
+  const story = latency.getByRole("region", { name: "Shopper experience" });
+  await latency.getByRole("button", { name: "Receive first result" }).click();
+  await expect(story).toContainText("Results ready after 100 ms.");
+  await expect(story).toContainText("I'm still waiting.");
+  await latency.getByRole("button", { name: "Receive remaining result" }).click();
+  await expect(story).toContainText("Results ready after 4000 ms.");
+  await latency.getByRole("button", { name: "Steady requests" }).click();
+  await latency.getByRole("button", { name: "Receive first result" }).click();
+  await expect(story.getByText("Results ready after 340 ms.", { exact: true })).toHaveCount(2);
+  await expect(latency.getByRole("button", { name: "Receive remaining result" })).toBeDisabled();
+  expect(
+    await story.locator(".story-head").first().evaluate((el) => getComputedStyle(el).animationName),
+  ).toBe("none");
+});

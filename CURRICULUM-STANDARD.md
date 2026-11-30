@@ -70,6 +70,14 @@ No learner code executes on the application server. Never require real credentia
   teaching purpose; provide meaningful alternative text or an adjacent textual explanation,
   creator attribution when needed, and avoid decorative stock images, external image requests
   or motion that distracts from the concept.
+- Where a concept has a human consequence, use a short character-led 2D scene or working
+  miniature interface: give the person a goal, show their action, show the system response,
+  then let the learner change a decision and see the consequence. Use purposeful gestures,
+  poses and expressions tied to the actual state; do not add decorative looping motion.
+  Keep scenes manually controllable, responsive and readable with reduced motion. Explain
+  that the people are illustrative characters and automated services are still software.
+  Use short dialogues, concrete values and progressively disclosed technical details; avoid
+  replacing a difficult article with a difficult dashboard.
 - Give learners a concrete prediction, visible result and explanation before introducing the
   next advanced idea. A control panel, numeric dashboard or animated arrow by itself is not
   a complete lesson. Show the user's perspective as well as the implementation.

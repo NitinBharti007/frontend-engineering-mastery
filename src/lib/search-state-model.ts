@@ -2,8 +2,7 @@ export type SearchScenario = "success" | "empty" | "unavailable" | "out-of-order
 type Product = { name: string; price: string };
 type Result = { query: string; items: Product[]; failed: boolean };
 type Event =
-  | { kind: "submit"; id: number; query: string }
-  | { kind: "reply"; id: number; result: Result };
+  { kind: "submit"; id: number; query: string } | { kind: "reply"; id: number; result: Result };
 
 const keyboard = { name: "Mechanical keyboard", price: "Rs. 1,299" };
 const mouse = { name: "Wireless mouse", price: "Rs. 799" };
@@ -79,7 +78,8 @@ export function searchTimeline(scenario: SearchScenario, protect: boolean) {
     } else {
       const { query, items, failed } = event.result;
       let explanation = "The current request returned a matching product.";
-      if (failed) explanation = "The service returned an error. Preserve the input and allow retry.";
+      if (failed)
+        explanation = "The service returned an error. Preserve the input and allow retry.";
       else if (!items.length) explanation = "The service replied successfully with no matches.";
       else if (query !== state.query) explanation = "A stale response replaced the newer results.";
       state = {

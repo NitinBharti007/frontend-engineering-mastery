@@ -3,18 +3,22 @@ title: Introduction to Frontend System Design
 description: Learn to turn a product requirement into an understandable frontend architecture, data model, interface and measurable trade-offs.
 ---
 
-## 01. Learning objectives
+## 01. Meet Asha and Ravi
 
-Imagine your manager asks you to build a searchable product catalogue for an online shop. You
-could immediately create a search input and a list of product cards. That might work for a
-prototype with ten products. But what happens when there are one hundred thousand products,
-a slow mobile connection, several developers changing the code, or a service that becomes
-unavailable?
+Asha wants a keyboard. She opens an online shop, types "keyboard", and expects matching products
+to appear. She does not care which framework was used. She cares that the search works.
 
-Frontend system design is the process of deciding how the visible application, browser-side
-logic, data and external services should work together to satisfy real user needs within
-constraints. It is not just drawing boxes, choosing React, or making an attractive screen.
-It includes decisions about how the application behaves, how it changes, and how we verify it.
+Ravi is the frontend engineer building the shop. His first version has ten products and works
+fine. Then the shop grows to 100,000 products. Asha uses a slow phone. Sometimes the service
+fails. Simply adding more components will not solve these problems.
+
+**Frontend system design means deciding how the different parts of a frontend application work
+together to deliver the right experience.** It is the plan behind the screen: where information
+comes from, who owns it, how the screen changes, and what happens when something goes wrong.
+
+In this lesson, you are Ravi. We'll build the plan together, one decision at a time.
+
+### What you will learn
 
 By the end of this chapter, you can:
 
@@ -32,10 +36,14 @@ when a network term needs more detail.
 
 ## 02. What is a system?
 
-A system is a set of parts that cooperate to achieve a purpose. Each part has a responsibility.
-A component is a unit with a defined role and a way to interact with other parts. An interface
-is the agreement at that boundary: what can be passed in, what comes out, and what behavior
-is promised.
+Think of a physical shop. A customer asks for a keyboard. A shop assistant looks at the
+catalogue. The stockroom contains the goods. None of these parts can do the whole job alone.
+
+A **system** is a set of parts working together toward a goal. In our online shop, the search
+box, product list, service and database cooperate to help Asha find a product.
+
+A component is one part with a specific job. An interface is the agreement between two parts:
+what you can ask for, what you get back and what you can expect if something fails.
 
 A railway reservation app is a helpful analogy. The screen collects the journey and passenger
 details. The reservation service checks available seats and confirms bookings. A database stores
@@ -43,10 +51,15 @@ authoritative reservations. Different parts cooperate, but the screen cannot inv
 seats. Unlike a physical railway, software components may execute in the same process or across
 a network, and their responsibilities can change through deliberate design.
 
-Architecture is the important structural decisions: the parts, their responsibilities, their
-connections and constraints. A design pattern is a recurring way to solve a class of problems.
-A technology is a tool used to implement a decision. Choosing a state management library is
-not, by itself, an architecture.
+### Architecture, design pattern and technology
+
+Architecture is the plan of the shop: which parts exist, what each part owns and how they work
+together. A design pattern is a reusable way to solve a repeated problem. For example, separating
+the search logic from the product card prevents the card from having to fetch everything itself.
+
+A technology is the tool used to build the plan. React can help build the product card, but
+choosing React does not decide how the search behaves when the server fails. The architecture
+must answer that question.
 
 ## 03. Frontend system design versus backend system design
 
@@ -82,9 +95,17 @@ business operation.
 
 ## 04. Requirements come before technology
 
-A functional requirement describes what the system must do. A non-functional requirement
-describes a quality or constraint on how the behavior is delivered. A requirement should be
-specific enough to verify.
+Before writing code, Ravi asks Asha what she needs. Select each question and see how her
+answer changes the design.
+
+<RequirementsStory />
+
+A functional requirement says **what** the application must do. A non-functional requirement
+says **how well** it must do it or what quality it must meet. A constraint limits the choices
+available to you. "Show matching products" is a function; "keep the search usable on a slow
+phone" is a quality goal; "do not expose private stock records" is a constraint.
+
+A requirement should be specific enough to verify.
 
 For our catalogue, agree on a first release:
 

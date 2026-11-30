@@ -5,10 +5,17 @@ description: Translate user needs into measurable requirements, estimate peak tr
 
 ## 01. Start with a problem, not a library
 
-A product manager asks for a search page that is "fast, scalable and reliable." These words
-express a goal, but they do not tell you which design to build. Does fast mean that typing
-feels responsive, that search results arrive quickly, or that the first page appears quickly?
-Does scalable mean hundreds of products, millions of visitors, or many teams changing the code?
+Asha's shop is about to run a big sale. The manager tells Ravi, "Make sure the website is
+fast. We expect many shoppers tomorrow." Ravi could say yes and hope for the best. Instead,
+he asks: how many shoppers, how often do they search, and how long should they wait?
+
+Think of a restaurant preparing for a festival. The chef must estimate how many orders will
+arrive and how much work each order needs. The number of people visiting in an entire day
+does not tell the chef how busy the busiest minute will be.
+
+Frontend capacity planning is the same kind of thinking, but we estimate requests, bytes and
+work on browsers and services. The restaurant is only an analogy; software requests can overlap
+and caches can answer some requests automatically.
 
 In [Introduction to Frontend System Design](/learn/system-design-architecture/introduction-to-frontend-system-design),
 we identified the browser, catalogue service and authoritative product data. In this chapter
@@ -70,9 +77,15 @@ state-management package.
 
 ## 04. Non-functional requirements, constraints and budgets
 
-A non-functional requirement specifies a quality or restriction on system behavior. A constraint
-is a limit we cannot freely change, such as a supported browser, a deadline, a privacy rule or
-an existing service contract. A performance budget sets a measurable limit for performance.
+Asha says, "I want to search for a keyboard without waiting forever." Ravi now needs to
+turn that wish into something the team can test.
+
+A non-functional requirement specifies a quality or restriction. A constraint is a limit we
+cannot freely change, such as a launch deadline, privacy rule or supported browser. A performance
+budget sets a measurable limit, such as the maximum initial page size.
+
+Think of a budget like a shopping limit. If you have 1,000 rupees, you must choose what fits.
+If the page has a 10 KB metadata budget, decide which fields fit and measure their actual size.
 
 Suppose the team agrees to these example targets for its first release:
 
@@ -98,10 +111,16 @@ estimated cost and the evidence needed for release are three different things.
 
 ## 05. Capacity estimation: the engineering mental model
 
-Capacity estimation means approximating the resources needed to support an expected workload.
-A back-of-the-envelope estimate is a simplified calculation using stated assumptions.
-Its purpose is to discover the order of magnitude, meaning the approximate scale of the
-number, before spending time on a detailed implementation.
+### Start with ten shoppers
+
+Imagine ten shoppers each search three times today. That is thirty searches, not ten.
+If each response contains 20 KB of data, the shop sends 600 KB of response bodies. If
+half of those searches happen during one minute, that minute receives fifteen requests.
+
+Capacity estimation means calculating approximate work and resources before building the
+system. A back-of-the-envelope estimate is a quick calculation with clear assumptions.
+Start small enough to understand the multiplication, then scale to the real workload.
+The order of magnitude is the approximate scale, such as hundreds rather than millions.
 
 Use decimal network units consistently:
 
@@ -160,9 +179,14 @@ second with simultaneous connections, browser tabs or signed-in accounts.
 
 ## 07. Concurrent requests and concurrency limits
 
-Concurrency means multiple tasks are in progress during overlapping time periods. Parallelism
-means some tasks execute at the same time. A browser may manage many concurrent requests even
-if its JavaScript main thread executes only one ordinary task at a time.
+Imagine Asha sends a search, and Kabir sends another before Asha's reply arrives. Both requests
+are in flight. If Asha's request ends first, only Kabir's remains.
+
+Concurrency means tasks overlap in time. Parallelism means tasks actually execute at the
+same instant. A browser can manage many concurrent network requests even though its JavaScript
+main thread runs one ordinary task at a time.
+
+Here we count unfinished requests, not the total number of people registered with the shop.
 
 For a stable observation interval, Little's Law relates average work in a system (L),
 average arrival or completion rate (lambda), and average time spent in that system (W).
@@ -272,10 +296,13 @@ time. Several transfers may overlap. Do not simply add every network timing from
 
 ## 10. Latency distributions and percentiles
 
-An average is the sum of observations divided by their count. A percentile describes a
-position in an ordered distribution. The 95th percentile (p95) tells us approximately
-the latency below or equal to which at least 95 percent of observations fall, with the
-exact result depending on the calculation method.
+Asha gets her results quickly. Kabir waits several seconds for the very same shop. Ravi's
+dashboard reports a good average. Does that mean Kabir had a good experience?
+
+An average adds all observations and divides by their count. A percentile asks a different
+question: after sorting from fastest to slowest, what value is at a particular rank? The
+95th percentile (p95) describes the latency below or equal to which at least 95 percent of
+observations fall, using the nearest-rank method in this chapter.
 
 For the nearest-rank method, sort the samples in increasing order, multiply the number
 of samples by the percentile fraction, round upward to a rank starting at one, and select
@@ -307,8 +334,7 @@ the actual observations on the ordered grid.
 
 With steady requests, every sample takes 340 milliseconds. With a slow minority, 95
 observations meet a one-second target and five take four seconds. Lower the target to
-200 milliseconds: the steady shop has no samples meeting it, while the uneven shop has
-90. That is why the desired user experience and the distribution matter more than a
+200 milliseconds: the steady shop has no samples meeting it, while the uneven shop has 90. That is why the desired user experience and the distribution matter more than a
 single average. The two fictional distributions are not measured production traffic.
 
 ## 11. Service-level indicators, objectives and agreements

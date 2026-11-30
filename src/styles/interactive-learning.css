@@ -645,3 +645,233 @@
   background: var(--card);
   color: var(--foreground);
 }
+
+/* Character-led teaching scenes. Motion belongs to a specific action, never a decorative loop. */
+.story-beat {
+  display: grid;
+  grid-template-columns: minmax(82px, 132px) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+.story-person {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.story-dialogue {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.story-name {
+  font-weight: 700;
+  color: var(--primary);
+}
+.fem-mdx .story-dialogue p {
+  margin: 0;
+}
+.story-dialogue > strong {
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.story-arm {
+  transform-box: view-box;
+  transform-origin: 71px 85px;
+}
+.story-head {
+  transform-box: view-box;
+  transform-origin: 51px 58px;
+}
+.story-person[data-pose="tap"] .story-arm {
+  animation: story-type 700ms ease-in-out 2;
+}
+.story-person[data-pose="explain"] .story-arm {
+  animation: story-point 900ms ease-in-out both;
+}
+.story-person[data-pose="happy"] .story-head {
+  animation: story-nod 700ms ease-in-out both;
+}
+.story-person[data-pose="worried"] .story-head {
+  animation: story-concern 700ms ease-in-out both;
+}
+@keyframes story-type {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(-10deg) translateY(-2px);
+  }
+}
+@keyframes story-point {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(-32deg);
+  }
+}
+@keyframes story-nod {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+}
+@keyframes story-concern {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(-8deg);
+  }
+}
+.story-chapter {
+  display: flex;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.story-experience,
+.story-question-list,
+.story-traffic,
+.story-traffic-row,
+.story-transfer {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.story-question-list button {
+  justify-content: flex-start;
+  white-space: normal;
+  text-align: left;
+}
+.story-experience {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.story-traffic-row,
+.story-transfer-end {
+  display: grid;
+  gap: 7px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+}
+.story-requests,
+.story-books {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.story-requests span {
+  width: 17px;
+  height: 21px;
+  border: 1px dashed var(--muted-foreground);
+  border-radius: 3px;
+}
+.story-requests span[data-hit="true"] {
+  border: 1px solid var(--primary);
+  background: var(--primary);
+}
+.story-books i {
+  width: 16px;
+  height: 23px;
+  border: 1px solid var(--primary);
+  border-radius: 2px 4px 4px 2px;
+  background: var(--accent);
+}
+.story-transfer-channel {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-height: 66px;
+  padding: 6px;
+}
+.story-parcel {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  padding: 7px 12px;
+  font-size: 12px;
+}
+.story-transfer[data-loaded="true"] .story-parcel[data-travel="true"] {
+  animation: story-deliver 650ms ease-out both;
+}
+@keyframes story-deliver {
+  from {
+    transform: translateY(-16px);
+  }
+  to {
+    transform: translateY(10px);
+  }
+}
+.story-details {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--card);
+}
+.story-details summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.story-details[open] > summary {
+  margin-bottom: 10px;
+}
+.story-details summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.story-product {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.story-product svg {
+  width: 100%;
+}
+.shop-loading {
+  display: grid;
+  gap: 7px;
+  padding: 8px 0;
+}
+.shop-loading span {
+  display: block;
+  height: 10px;
+  width: 80%;
+  border-radius: 4px;
+  background: var(--muted);
+}
+.shop-loading span + span {
+  width: 55%;
+}
+@media (max-width: 420px) {
+  .story-beat {
+    grid-template-columns: minmax(68px, 88px) minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px;
+  }
+  .story-dialogue > strong {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-person .story-arm,
+  .story-person .story-head,
+  .story-transfer[data-loaded="true"] .story-parcel[data-travel="true"] {
+    animation: none;
+  }
+}

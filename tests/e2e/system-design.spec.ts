@@ -88,3 +88,13 @@ test("shop preview distinguishes correct and stale search results", async ({ pag
   await next.click();
   await expect(status).toContainText("Your search is preserved");
 });
+
+test("requirements conversation connects shopper needs to engineering decisions", async ({ page }) => {
+  await page.goto(chapter);
+  const lab = page.getByRole("region", { name: "Requirements conversation" });
+  await expect(lab.getByRole("status")).toContainText("Functional requirements");
+  await lab.getByRole("button", { name: "What makes the experience good?" }).click();
+  await expect(lab.getByRole("status")).toContainText("Non-functional requirements");
+  await lab.getByRole("button", { name: "What limits our design?" }).click();
+  await expect(lab.getByRole("status")).toContainText("Constraints");
+});

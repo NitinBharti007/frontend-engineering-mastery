@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Database, Monitor, Server } from "lucide-react";
 import { catalogEstimate, type CatalogStrategy } from "@/lib/system-design-model";
 import { MessageFlow, type Message } from "./web-fundamentals-labs";
+import { StoryBeat } from "./learning-story";
 
 const actors = [
   { name: "Browser", icon: Monitor },
@@ -62,13 +63,8 @@ export function SystemDesignFlowLab() {
       className="core-panel mdx-interaction web-lab"
       aria-label="Catalogue architecture flow"
     >
-      <strong>Trace the system boundaries</strong>
-      <p>Follow a product search through the browser, service and database.</p>
-      <div className="lab-guide">
-        <strong>Try this first</strong>
-        <p>Start with the normal response. Click Next message and follow each sender and receiver.</p>
-        <p>Then select Service unavailable. Can the browser still receive an error response?</p>
-      </div>
+      <strong>Follow Asha's search</strong>
+      <p>Click Next message to follow her order. Then try Service unavailable.</p>
       <div className="core-row core-wrap" role="group" aria-label="Response scenario">
         <button
           type="button"
@@ -87,7 +83,25 @@ export function SystemDesignFlowLab() {
           Service unavailable
         </button>
       </div>
-      <MessageFlow key={String(failed)} actors={actors} messages={messages} />
+      <MessageFlow
+        key={String(failed)}
+        actors={actors}
+        messages={messages}
+        renderScene={(message, index) => {
+          if (index === 0) {
+            return <StoryBeat person="asha" pose="tap" quote="I need a keyboard. Let me search." />;
+          }
+          if (message.to === 0) {
+            const quote = failed ? "Oh! The shop could not load my results." : "Found it! Rs. 1,299.";
+            return <StoryBeat person="asha" pose={failed ? "worried" : "happy"} quote={quote} />;
+          }
+          return (
+            <StoryBeat person="ravi" pose="explain" quote="The service checks the product records.">
+              <p>The code does this automatically. Ravi is explaining it, not handling each request.</p>
+            </StoryBeat>
+          );
+        }}
+      />
     </section>
   );
 }
@@ -115,13 +129,15 @@ export function CatalogStrategyLab() {
 
   return (
     <section className="core-panel mdx-interaction web-lab" aria-label="Catalogue strategy lab">
-      <strong>Choose a search architecture</strong>
-      <p>Assume 500 bytes per record and up to 20 displayed records per search.</p>
-      <div className="lab-guide">
-        <strong>Predict before you click</strong>
-        <p>Choose 200 products and Local filtering. Load first page, then Apply new search.</p>
-        <p>Repeat for 100,000 products with Server filtering. Compare the transferred data.</p>
-      </div>
+      <strong>Can Asha's phone carry the whole catalogue?</strong>
+      <StoryBeat
+        person="asha"
+        pose={phase === 0 ? "think" : "happy"}
+        quote="I only want to see the products that match my search."
+      >
+        <p>Try a small shop, then a huge shop. Choose who should filter the products.</p>
+      </StoryBeat>
+      <p>In this model, each record is 500 bytes and the screen shows up to 20 results.</p>
       <div className="core-row core-wrap" role="group" aria-label="Catalogue size">
         {[200, 100000].map((size) => (
           <button
@@ -164,6 +180,31 @@ export function CatalogStrategyLab() {
       </div>
       <div className="web-flow-detail" role="status">
         <strong>{summary}</strong>
+        <div className="story-transfer" data-mode={strategy} data-loaded={phase > 0}>
+          <div className="story-transfer-end">
+            <strong>Shop's catalogue</strong>
+            <div className="story-books" aria-hidden="true">
+              {Array.from({ length: records === 200 ? 4 : 12 }, (_, index) => (
+                <i key={index} />
+              ))}
+            </div>
+            <span>{records} products</span>
+          </div>
+          <div className="story-transfer-channel">
+            <span aria-hidden="true">↓</span>
+            <div
+              key={strategy + phase + records}
+              className="story-parcel"
+              data-travel={phase === 1 || (phase === 2 && !local)}
+            >
+              {phase === 2 && local ? "No new transfer" : local ? "Whole catalogue" : "20 matches"}
+            </div>
+          </div>
+          <div className="story-transfer-end">
+            <strong>Asha's device</strong>
+            <span>{retained} records currently retained</span>
+          </div>
+        </div>
         <div className="catalog-compare">
           <div>
             <span>Local filtering · first load</span>
@@ -192,13 +233,13 @@ export function CatalogStrategyLab() {
             <dd>{display}</dd>
           </div>
         </dl>
-        <div className="lab-guide">
-          <strong>Why these numbers?</strong>
+        <details className="story-details">
+          <summary>Why these numbers?</summary>
           <p>One request transfers {estimate.transferred} records at 500 bytes each.</p>
           <p>First-load estimate: {firstPayload}.</p>
           <p>{searchEffect}</p>
           <p>Visible records and retained records are different quantities.</p>
-        </div>
+        </details>
         <div className="catalog-preview">
           {phase === 0 ? (
             <p>No results loaded yet.</p>
@@ -214,7 +255,7 @@ export function CatalogStrategyLab() {
                   <span key={index}>{index + 1}</span>
                 ))}
               </div>
-              <p>Numbered cells represent visible result records, not real products.</p>
+              <p>These numbered cells represent the rest of the example result page.</p>
             </>
           )}
         </div>
