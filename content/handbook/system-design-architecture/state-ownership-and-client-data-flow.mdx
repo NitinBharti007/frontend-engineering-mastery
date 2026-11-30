@@ -137,10 +137,8 @@ const previous = { items: [{ id: "keyboard", quantity: 1 }] };
 const next = {
   ...previous,
   items: previous.items.map((item) =>
-    item.id === "keyboard"
-      ? { ...item, quantity: item.quantity + 1 }
-      : item
-  )
+    item.id === "keyboard" ? { ...item, quantity: item.quantity + 1 } : item,
+  ),
 };
 
 console.log(previous.items[0].quantity);
@@ -171,10 +169,7 @@ function SearchBox() {
   return (
     <label>
       Search products
-      <input
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-      />
+      <input value={query} onChange={(event) => setQuery(event.target.value)} />
     </label>
   );
 }
@@ -374,7 +369,11 @@ as a dumping ground for values that only one component needs.
 <KnowledgeCheck
   activityId="quiz.19.04.owner"
   question="The cart badge and panel show different quantities. What is a good starting repair?"
-  options={["Store another copy in the header.", "Give both views one quantity owner.", "Add a timer."]}
+  options={[
+    "Store another copy in the header.",
+    "Give both views one quantity owner.",
+    "Add a timer.",
+  ]}
   correct={1}
   explanation="One owner removes the need to synchronize independent copies."
 />

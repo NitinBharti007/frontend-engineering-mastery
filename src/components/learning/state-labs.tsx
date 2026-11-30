@@ -106,11 +106,17 @@ export function CartOwnershipLab() {
         >
           Remove one
         </button>
-        <button type="button" className="fem-action core-smallbtn" onClick={() => setCart(initialCart)}>
+        <button
+          type="button"
+          className="fem-action core-smallbtn"
+          onClick={() => setCart(initialCart)}
+        >
           Reset
         </button>
       </div>
-      <p>Illustrative client-side cart. A real checkout must validate prices and stock on the server.</p>
+      <p>
+        Illustrative client-side cart. A real checkout must validate prices and stock on the server.
+      </p>
     </section>
   );
 }
