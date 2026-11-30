@@ -1,0 +1,436 @@
+---
+title: Data Modeling, Normalization and Contracts
+description: Design clear frontend entities, relationships, identifiers, normalized state, selectors and validated data contracts.
+---
+
+## 01. One keyboard appears in three places
+
+Asha sees a keyboard in the catalogue, her saved products and her cart. Ravi changes
+the displayed catalogue price from 1,299 rupees to 999 rupees. The cart still says
+1,299. Is it a bug, or is the cart supposed to preserve a quoted price?
+
+Before changing code, decide what each value means. A current advertised price and
+a previously accepted order price are different facts. They should not be forced to
+match. In this lesson, all three views are intended to show the current catalogue
+price; an actual order would preserve its own accepted price.
+
+In [State Ownership and Client Data Flow](/learn/system-design-architecture/state-ownership-and-client-data-flow),
+we chose owners for values. Now we design the shape of those values and their relationships.
+
+A data model describes the meaningful things, attributes and relationships in a system.
+A contract specifies what data a boundary accepts or returns, its meaning, and the
+conditions under which it is valid.
+
+## 02. Entities, identifiers and relationships
+
+An entity is an identifiable thing, such as a product, customer or cart entry.
+An attribute describes it, such as a product name. An identifier (ID) distinguishes
+one entity from another within a defined scope.
+
+Consider a product with ID p-42, name Keyboard and price 129900 paise. A cart entry
+contains product ID p-42 and quantity 2. The product and cart entry have different
+responsibilities. Quantity belongs to the cart entry, not the product.
+
+```ts
+type Product = {
+  id: string;
+  name: string;
+  priceInPaise: number;
+};
+
+type CartEntry = {
+  productId: string;
+  quantity: number;
+};
+```
+
+A type describes the expected shape. Each field has a name and a type. A string is
+text; a number represents a JavaScript numeric value. We additionally require an
+integer price in paise and a positive integer quantity. TypeScript alone cannot
+enforce these runtime conditions.
+
+An ID should remain stable when a product name changes. Do not use an array index
+as an entity identity: inserting a product at the start changes every later index.
+A React list key helps React match rendered elements; use stable identifiers where
+appropriate, not a newly generated random key on every render.
+
+One-to-one relationships associate one entity with one other entity. One-to-many
+relationships associate one entity with several others, such as one order with many
+order lines. Many-to-many relationships associate multiple entities on both sides,
+such as products in multiple categories. A relationship can carry its own attributes,
+such as cart quantity or a category-specific ordering.
+
+```text
+Product p-42
+  name: Keyboard
+  current price: 129900 paise
+
+Cart entry
+  productId: p-42
+  quantity: 2
+
+Saved entry
+  productId: p-42
+```
+
+Do not confuse an identifier with a permission. Knowing a product or account ID does
+not authorize access to a protected record.
+
+## 03. Nested data and normalized data
+
+A nested representation embeds related records inside other records. It is convenient
+when a response is read as one complete document and its nested items are not shared.
+
+A normalized client representation stores a shared entity once per identity within
+a defined state boundary and represents relationships using identifiers. It can reduce
+duplicated updates when several views need the same current fact.
+
+<NormalizationLab />
+
+Choose Separate product copies and change the price. Notice that the catalogue changes
+while the cart and saved views do not. Select Shared entity by ID and repeat.
+All three views look up the same entity. Cart quantity stays independent.
+
+This example assumes one client snapshot of the same current product information.
+Normalization does not keep that snapshot fresh by itself. It does not replace
+server authorization, query invalidation or business rules.
+
+## 04. Lists, maps and ordering
+
+An array is an ordered collection of values. An object or Map can associate keys with
+values. A Map supports direct lookup by a key and preserves insertion order; do not
+assume all map implementations have an exact constant-time guarantee.
+
+An entity collection can keep an ID list for explicit display order and a map for
+lookup. Keep the ordering separate from identity, so changing a sort does not change
+which entity a cart entry references.
+
+```js
+const products = [
+  { id: "p-42", name: "Keyboard", priceInPaise: 129900 },
+  { id: "p-43", name: "Mouse", priceInPaise: 79900 },
+];
+
+const byId = new Map(products.map((product) => [product.id, product]));
+const ids = products.map((product) => product.id);
+
+console.log(byId.get("p-43").name);
+console.log(ids);
+```
+
+The map method transforms each product into a pair containing its ID and object.
+The Map constructor builds a keyed collection from those pairs. The second map
+creates a list of IDs in the original order. Output: Mouse, followed by the ID list
+p-42 and p-43.
+
+If repeated IDs occur, define a policy. The Map constructor uses the last value for
+a repeated key. A malformed response with conflicting duplicates might instead
+need rejection. If multiple services provide snapshots with different versions,
+do not blindly treat arrival order as freshness.
+
+A Map is not directly represented by JavaScript Object Notation (JSON). Serialize
+it deliberately, for example as entries or a validated object, when persistence
+or transfer is required. Some state libraries expect serializable plain objects;
+choose the representation to fit the tools and requirements.
+
+## 05. Immutable updates and selectors
+
+A selector reads or derives information from a state representation. A cart selector
+can join cart entries with the products identified by their product IDs. Joining
+means combining related records using their matching identifiers.
+
+```js
+const products = {
+  "p-42": { name: "Keyboard", priceInPaise: 129900 },
+};
+
+const cart = [{ productId: "p-42", quantity: 2 }];
+
+const rows = cart.map((entry) => ({
+  ...entry,
+  product: products[entry.productId],
+}));
+
+console.log(rows[0].product.name);
+```
+
+The bracket expression looks up the product by the ID stored in the cart entry.
+The spread copies the entry fields into a new object. Output: Keyboard. The joined
+rows are derived; avoid storing them as another independently mutable source.
+
+In production, a product lookup can be missing. Show an unavailable row or fetch
+the necessary record. Do not invent a price of zero for a missing entity.
+
+An immutable update replaces only the changed path while preserving prior state.
+
+```js
+const previous = {
+  "p-42": { name: "Keyboard", priceInPaise: 129900 },
+};
+
+const next = {
+  ...previous,
+  "p-42": { ...previous["p-42"], priceInPaise: 99900 },
+};
+
+console.log(previous["p-42"].priceInPaise);
+console.log(next["p-42"].priceInPaise);
+```
+
+The outer spread copies the collection. The inner spread copies the changed entity.
+Output: 129900, then 99900. Other unchanged entities may retain their references.
+This is structural sharing. It can help consumers detect changes without copying
+every nested object, but measure actual costs on large collections.
+
+Memoized selectors can reuse a derived result when their relevant inputs are
+unchanged. Do not assume all derivations need memoization or that memoization fixes
+incorrect ownership.
+
+<CodePlayground
+  title="Look up an entity by its ID"
+  initialCode={
+    "const products = new Map([['p-42', { name: 'Keyboard', price: 1299 }]]);\nconst entry = { productId: 'p-42', quantity: 2 };\nconst product = products.get(entry.productId);\nconsole.log(product ? product.price * entry.quantity : 'Product unavailable');"
+  }
+/>
+
+Run the code. Expect 2598. Change the entry ID to p-99 and run it again.
+Expect Product unavailable. The selector must handle a missing relationship.
+
+## 06. When normalization is helpful and when it is not
+
+Normalize shared, frequently updated entities when many views must agree on the same
+facts. Keep a small, self-contained response nested when it is easier to read and
+has no meaningful shared update requirement.
+
+An order line can intentionally store a historical product name and accepted price.
+Do not replace its historical price with a current catalogue price. A saved query
+result can also be a meaningful snapshot rather than a duplicate bug.
+
+An entity store may have several filtered lists of IDs. A list has its own metadata,
+such as query, ordering, cursor and freshness. Removing an ID from one list does not
+necessarily delete the product entity. An entity update does not automatically tell
+us whether it now belongs in every filtered list; re-evaluate or invalidate affected
+queries when necessary.
+
+Avoid normalizing every tiny object. It adds lookup and relationship complexity,
+and a query cache can already be an appropriate owner of independent response
+snapshots. Choose the simplest model that satisfies consistency requirements.
+
+## 07. Contracts: agree on the meaning, not only the field names
+
+An Application Programming Interface (API) contract describes the inputs, output
+shape, field meanings, units, errors and guarantees at a software boundary.
+
+For our fictional catalogue, a product has an opaque ID, a nonempty name and a
+nonnegative integer price in paise. One hundred paise equals one Indian rupee.
+The currency is fixed to Indian rupees for this exercise. A multi-currency contract
+needs an explicit currency and appropriate minor-unit rules.
+
+A Data Transfer Object (DTO) represents data crossing a boundary. A domain model
+represents the concepts and invariants used by application logic. A view model
+contains values organized for a particular interface.
+
+For example, a service DTO may contain product_id and amount. An adapter maps
+those fields into id and priceInPaise after checking their meaning and units.
+A view model may expose a formatted price label. Do not mix presentation strings
+with integer monetary calculations.
+
+A contract is more than a TypeScript interface. It must explain whether a field is
+required, what null means, whether values can be empty, and which errors are possible.
+
+## 08. Runtime validation
+
+Static type checking happens before execution. Runtime validation checks actual
+values while the application is running. A response from a service is not made
+valid by assigning it a TypeScript type or asserting its shape.
+
+<ContractValidationLab />
+
+Load the valid response, then try a string price and missing ID. The validator rejects
+incorrect values. The extra-field sample passes because this particular contract
+permits unknown fields but selects only the expected public shape.
+
+Different contracts can reject unknown fields instead. Choose deliberately. Sensitive
+data must never be sent to unauthorized clients; stripping a field in the browser
+cannot undo its disclosure.
+
+```ts
+function isPrice(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+```
+
+The unknown type means the caller must establish what the value is before using it.
+The type predicate says a successful check establishes a number type. The expression
+also requires a safe integer and a nonnegative value. A string containing digits
+is rejected. A type predicate must actually implement its promised validation.
+
+In a real application, a schema validation library can express nested contracts and
+produce structured errors. Validate at the trust boundary rather than repeating
+arbitrary checks in every card. Treat malformed data, missing data and a failed
+request as distinct outcomes.
+
+## 09. Nullability and optional fields
+
+A nullable field can explicitly contain null. An optional field may be absent.
+These can represent different meanings, depending on the contract.
+
+```ts
+type ProductDetails = {
+  name: string;
+  description: string | null;
+  imageUrl?: string;
+};
+```
+
+The description is required but may explicitly be null. The question mark permits
+the imageUrl property to be absent. A contract must define whether null or absence
+means not provided, unavailable, not requested, or something else. An empty string
+is another value, not automatically the same as null.
+
+JavaScript provides optional chaining and nullish coalescing:
+
+```js
+const product = { description: null };
+console.log(product.description ?? "No description");
+```
+
+The double question mark uses the fallback only for null or undefined. Output:
+No description. It does not replace zero or false. This matters when zero is a valid
+value, such as a free product price. Avoid using a generic truthiness check to
+classify all valid data.
+
+## 10. Pagination contracts and list identity
+
+Pagination divides a large collection into smaller pages. An offset identifies a
+position in an ordered result; a cursor is an opaque continuation value supplied by
+the service.
+
+A fictional cursor-based response contains:
+
+```json
+{
+  "items": [{ "id": "p-42", "name": "Keyboard", "priceInPaise": 129900 }],
+  "nextCursor": null
+}
+```
+
+Items is an ordered array. A null nextCursor means no continuation under this
+contract. A non-null cursor should be passed back unchanged. Define sorting,
+filter scope, maximum page size and behavior when records change between pages.
+
+Offset pagination can be convenient for numbered navigation but may shift when
+records are inserted or removed. Cursor pagination can support efficient continuation
+with stable ordering and a suitable service implementation. It is not a guarantee
+against all duplicates or omissions. Later chapters will compare pagination and
+large-list rendering in detail.
+
+Each query needs its own list identity. Keyboards sorted by price and mice sorted
+by name are different result lists even when they share some entities. Do not merge
+all IDs into one list and lose its query metadata. Deduplicate by identity according
+to the pagination contract, not by display name.
+
+## 11. Contract evolution and consistency
+
+A service can change while a frontend is still deployed. Adding an optional field
+can be compatible if existing clients ignore it; removing or renaming a required field
+can break clients. Changing units or changing null semantics can be breaking even
+when the field name and basic type remain unchanged.
+
+Prefer explicit versioning or a compatible migration strategy. Test old and new
+consumers against representative response fixtures. A schema version describes the
+contract format; an entity revision describes a particular record version. They solve
+different problems.
+
+Suppose a product update with revision 8 arrives before a delayed revision 7.
+If the service defines monotonic revisions for that entity, retain revision 8.
+Do not invent that rule for a service that does not provide it. An Entity Tag (ETag)
+is an HTTP validator representing a resource version or representation; it is not
+necessarily an ordered revision number.
+
+In [HTTP, HTTPS and the Connection Lifecycle](/learn/web-internet-fundamentals/http-https-and-connection-lifecycle),
+we studied request and response boundaries. Later system design chapters will explore
+fetching, caches and mutations, where ordering and version checks become important.
+
+## 12. Production checklist and trade-offs
+
+Before choosing a representation, identify the authority, identity scope, required
+relationships, independent facts, update events and expected access patterns.
+
+For our catalogue, current product facts can use a keyed entity representation when
+several views need coordinated updates. Cart entries keep quantity and product ID.
+Query lists keep ordering and continuation metadata. Historical order lines retain
+accepted facts. Invalid responses produce controlled errors.
+
+Keep account-specific data separated by identity and tenant. Validate inputs,
+render safe text, avoid exposing private fields, and handle unknown and missing
+relationships. Measure lookup, update, rendering and memory costs before claiming
+a normalized model is faster. Use stable keys and accessible loading or error states
+when data changes.
+
+## 13. Knowledge checks
+
+<KnowledgeCheck
+  activityId="quiz.19.05.identity"
+  question="Which value is a suitable stable product identity?"
+  options={["Current array index", "Product ID within its defined scope", "Formatted price"]}
+  correct={1}
+  explanation="An identifier remains meaningful independently of ordering or presentation."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.05.normalization"
+  question="When can normalized client data help?"
+  options={[
+    "Several views need the same current product facts.",
+    "All historical order prices must change with the catalogue.",
+    "Every object must become a separate entity.",
+  ]}
+  correct={0}
+  explanation="Shared current facts can be looked up through one entity owner."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.05.validation"
+  question="A service sends a string where integer paise is required. What should happen?"
+  options={[
+    "Trust the TypeScript annotation.",
+    "Always display zero.",
+    "Validate and handle the error.",
+  ]}
+  correct={2}
+  explanation="Static types cannot establish the runtime validity of an external response."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.05.history"
+  question="Should a confirmed historical order price follow the current catalogue price?"
+  options={["Always", "No, preserve the accepted historical fact.", "Only after a page reload"]}
+  correct={1}
+  explanation="Historical and current prices represent different facts and owners."
+/>
+
+## 14. Interview practice and assignment
+
+Design a fictional course platform with courses, instructors, saved courses and
+enrollments. Identify entities and relationship attributes. Design an ordered course
+result list, a keyed entity representation and a selector for saved course rows.
+
+Write a runtime validator for a course containing a nonempty ID and title. Test valid,
+missing and incorrectly typed fields. Decide how to handle an absent course referenced
+by a saved entry. Describe how a historical enrollment differs from the current
+course record.
+
+Explain your choice of nested or normalized representation, what the server owns,
+how the API evolves, and how a later fetching or cache layer will preserve consistency.
+The expected result is a model with clear ownership and contracts, not just a large
+collection of TypeScript interfaces.
+
+## Further reading
+
+- [Redux: Normalizing state shape](https://redux.js.org/usage/structuring-reducers/normalizing-state-shape)
+- [Redux: Deriving data with selectors](https://redux.js.org/usage/deriving-data-selectors)
+- [React: Choosing the state structure](https://react.dev/learn/choosing-the-state-structure)
+- [TypeScript: Narrowing](https://www.typescriptlang.org/docs/handbook/2/narrowing.html)
+- [MDN: Map](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map)
+- [JSON Schema: Understanding JSON Schema](https://json-schema.org/understanding-json-schema/)

@@ -1,0 +1,436 @@
+---
+title: State Ownership and Client Data Flow
+description: Understand where frontend state belongs, how components share it, how to derive values, and how to model reliable user interactions.
+---
+
+## 01. Asha adds a keyboard, but the cart badge stays at zero
+
+Asha adds a keyboard to her cart. The cart panel says one item. The header says zero.
+She is confused: did the action work?
+
+Ravi discovers that both components keep their own copy of the quantity. One updated and
+the other did not. The problem is not styling or animation. It is state ownership.
+
+**State is information the application remembers that can change over time.** The quantity
+in the cart, current search query and open dialog are examples. State ownership means
+deciding which part is responsible for changing a particular value and which parts read it.
+
+In [Application Architecture, Boundaries and Patterns](/learn/system-design-architecture/application-architecture-boundaries-and-patterns),
+we separated responsibilities. Now we make the data inside those boundaries predictable.
+
+<CartOwnershipLab />
+
+Try Separate copies, add two keyboards and compare the header with the cart panel. Then
+choose Shared owner and repeat. The badge and panel agree because both read one quantity.
+The total is calculated from quantity and unit price. The duplicated version deliberately
+simulates a missing synchronization update; duplication does not inevitably fail, but it
+creates another consistency obligation.
+
+## 02. The six useful categories of state
+
+Start by asking what the value represents, who changes it, who reads it, and how long it
+must survive. These categories overlap: a shared preference can also be persisted.
+
+- Local state: a dialog is open. One component owns it.
+- Shared client state: several components need the current cart quantity.
+- URL state: a search filter must survive a copied link or browser navigation.
+- Persisted state: a theme preference survives reloads.
+- Remote state: product stock belongs to a service; the client has a snapshot.
+- Derived state: subtotal is calculated from quantity and price.
+
+Uniform Resource Locator (URL) is the web address. A query parameter is part of its
+query string, such as category=keyboards. Persistence means keeping a value beyond
+the current in-memory lifetime.
+
+<StateHomeLab />
+
+Do not pick a global state library before identifying the ownership problem. A global store
+is not automatically the best home for every input.
+
+## 03. One source of truth and lifting state
+
+A source of truth is the authoritative owner within a defined boundary. For the cart
+display, one quantity owner drives the badge and panel. For accepted prices and stock,
+the trusted server remains authoritative. The frontend estimate is not a reservation.
+
+Lifting state means moving a value to the closest common owner of the components that
+need it. The owner passes values down and accepts actions from its children.
+
+```tsx
+import { useState } from "react";
+
+function Shop() {
+  const [quantity, setQuantity] = useState(0);
+
+  return (
+    <>
+      <Header count={quantity} />
+      <Cart count={quantity} onAdd={() => setQuantity((n) => n + 1)} />
+    </>
+  );
+}
+```
+
+The example assumes Header and Cart are presentation components accepting the shown
+properties (props). The useState hook returns the current value and an update function.
+The array destructuring assigns those two values to quantity and setQuantity. The
+functional updater receives the previous value and returns the next one. Header
+reads quantity, and Cart invokes onAdd when the user adds an item.
+
+Unidirectional data flow means data flows from the owner to consumers; user actions
+are sent back to an owner as events. It does not mean communication can only happen
+in one physical network direction.
+
+```text
+        Shop (quantity owner)
+          |              |
+          v              v
+        Header          Cart
+                         |
+                    add-item event
+                         |
+                    back to Shop
+```
+
+A common ancestor is an appropriate starting point. When unrelated branches need the
+same value, a scoped context or store may make the boundary clearer. Keep ownership
+explicit rather than copying the value into each component.
+
+## 04. Derived values: calculate rather than synchronize
+
+If quantity is 2 and unit price is 1299 rupees, the subtotal is 2598 rupees. If quantity
+becomes 3, the subtotal becomes 3897 rupees. Storing a separate subtotal creates another
+value that can become stale.
+
+```js
+const unitPriceInPaise = 129900;
+const quantity = 3;
+const subtotal = unitPriceInPaise * quantity;
+console.log(subtotal / 100);
+```
+
+The first two constants are inputs. Multiplication produces the subtotal in paise.
+One hundred paise equals one rupee; dividing by 100 gives the displayed amount.
+Output: 3897. Production money calculations must validate units, safe integer bounds,
+currency and rounding rules.
+
+<CodePlayground
+  title="Derive the cart total"
+  initialCode={
+    "const price = 129900;\nconst quantity = 2;\nconsole.log('Items:', quantity);\nconsole.log('Total in rupees:', price * quantity / 100);"
+  }
+/>
+
+Run the example, then change quantity to 3. Both output lines follow the same input.
+For expensive derivations, measure before introducing memoization, which means reusing
+a calculated result when its relevant inputs have not changed. A memoized value is
+still a derived value, not a new authority.
+
+## 05. Immutable updates and snapshots
+
+An immutable update creates a new representation rather than modifying a previous
+state object in place. This helps make changes observable and preserves earlier
+snapshots for reasoning and testing.
+
+```js
+const previous = { items: [{ id: "keyboard", quantity: 1 }] };
+const next = {
+  ...previous,
+  items: previous.items.map((item) =>
+    item.id === "keyboard" ? { ...item, quantity: item.quantity + 1 } : item,
+  ),
+};
+
+console.log(previous.items[0].quantity);
+console.log(next.items[0].quantity);
+```
+
+Spread syntax copies the outer object's fields. The map method creates a new array.
+The conditional expression replaces only the matching item with a new object. The
+old quantity is 1; the new quantity is 2. Spread is shallow: nested objects that are
+not replaced are still shared. Do not mutate those shared objects.
+
+React renders with a snapshot of state. Calling an update function schedules a new
+render; it does not rewrite variables already captured by a running event handler.
+When the next value depends on the previous value, use a functional updater.
+Avoid reading an old captured quantity after an asynchronous operation and assuming
+it is still current.
+
+## 06. Controlled and uncontrolled forms
+
+A controlled input receives its current value from React state and reports changes
+through an event handler. An uncontrolled input keeps its current value in the
+browser's Document Object Model (DOM), the object representation of the document.
+
+```tsx
+function SearchBox() {
+  const [query, setQuery] = useState("");
+
+  return (
+    <label>
+      Search products
+      <input value={query} onChange={(event) => setQuery(event.target.value)} />
+    </label>
+  );
+}
+```
+
+Import useState from React as in the earlier example. The label gives the input an
+accessible name. The value property is the current string. The change event reads
+the input's current value and updates the owner. Typing "mouse" produces query equal
+to "mouse".
+
+An uncontrolled input can instead use defaultValue and be read on form submission
+through FormData. That can be simpler for forms that do not need live coordination.
+Do not switch an input between controlled and uncontrolled during its lifetime.
+
+Separate draft values from committed values. A search draft changes on each keystroke;
+the submitted query changes when the user submits or after an intentional debounce
+interval. Validation feedback should distinguish invalid input from remote request
+failure. Do not log passwords, private values or complete sensitive forms.
+
+## 07. URL state and persistence
+
+A category filter can be encoded using the browser URL API:
+
+```js
+const url = new URL("https://shop.example/products");
+url.searchParams.set("category", "keyboards");
+console.log(url.href);
+```
+
+Output: https://shop.example/products?category=keyboards. The URL constructor parses
+the address; searchParams manages the query parameters and safely encodes values.
+The example changes an in-memory URL object, not the current browser address.
+In a routed application, use its navigation interface to update the location.
+Read and validate URL values on navigation, including back and forward actions.
+Avoid maintaining an unrelated second copy that can disagree with the URL.
+
+For a non-sensitive preference, localStorage can persist text across reloads.
+For example, save the theme string "dark", then validate the restored value against
+the supported options. Storage may be unavailable, full or cleared. Handle errors
+and use a sensible default. JSON (JavaScript Object Notation) can serialize structured
+preferences, but parsed data must still be validated.
+
+Do not use client persistence as an authorization boundary. Avoid placing secrets,
+session credentials or sensitive personal data in accessible browser storage or URLs.
+Scope persisted data to the correct account where needed and clear inappropriate
+snapshots on sign-out. Server-side rendering also requires a deliberate initial
+state so the server output and browser hydration do not disagree.
+
+## 08. Reducers: name actions instead of scattering updates
+
+A reducer is a function that accepts the current state and an action and returns the
+next state. A cart might support add, remove and clear actions.
+
+```js
+function reducer(quantity, action) {
+  switch (action.type) {
+    case "add":
+      return quantity + 1;
+    case "remove":
+      return Math.max(0, quantity - 1);
+    case "clear":
+      return 0;
+    default:
+      return quantity;
+  }
+}
+
+let quantity = reducer(0, { type: "add" });
+quantity = reducer(quantity, { type: "remove" });
+console.log(quantity);
+```
+
+The switch selects behavior using the action type. Math.max prevents negative quantities
+in this model. The first action produces 1, the second produces 0. The default branch
+keeps the state unchanged. A reducer should be deterministic and free of network,
+storage and other external side effects. React's useReducer hook coordinates rendering
+with a reducer and a dispatch function.
+
+Use a reducer when related transitions are easier to understand as named events.
+A simple toggle does not require one.
+
+## 09. State machines: prevent impossible combinations
+
+Suppose checkout has three independent boolean values: loading, success and error.
+An incorrect update could set success and error to true at the same time. A finite
+state machine describes a limited set of states and permitted event transitions.
+
+Our checkout model has idle, submitting, success and error. A submit event starts
+work only from idle or error. A success or failure response changes submitting to
+the matching outcome. An unexpected event leaves the state unchanged.
+
+<CheckoutMachineLab />
+
+Send Submit event twice. Accepted submissions remain one. Choose Service fails,
+then submit again. The count becomes two because retry is a new modeled attempt.
+Choose Service succeeds. Another submit does not change the success state.
+Reset returns to idle.
+
+This is a local model, not a payment implementation. Disabling a button or guarding
+a transition helps prevent duplicate interactions in one client, but cannot guarantee
+that a purchase happens only once. The backend needs an appropriate idempotency
+contract, meaning repeated requests with the same operation identity do not create
+additional effects. A timeout may leave the outcome unknown; reconcile with the
+service before retrying an irreversible action.
+
+For larger flows, use explicit states for validation, cancellation, uncertain outcomes
+and recovery when requirements justify them. A state machine does not itself perform
+network operations; side effects and response events need a separate boundary.
+
+## 10. Context, external stores and state selectors
+
+React Context provides a value to descendants without manually forwarding it
+through every intermediate component. A provider establishes the scope; consumers
+read it using useContext. Context distributes values; it is not automatically an
+optimized state store or a data-fetching cache.
+
+For a theme, context is a reasonable choice. For a frequently changing large store,
+consider subscription granularity: which consumers need to update when a value changes?
+Avoid putting unrelated changing state into one provider merely to reduce props.
+
+An external store owns state outside a component and exposes a snapshot and subscription
+mechanism. React's useSyncExternalStore hook supports integrating such stores. Libraries
+can provide actions, selectors and developer tooling. A selector extracts or derives
+the portion a consumer needs, such as quantity or the visible product IDs.
+
+For example, a cart badge subscribes to total quantity, not every detail of every
+product. Keep selector outputs stable when appropriate and measure actual render costs.
+Do not assume a state library eliminates all unnecessary rendering.
+
+Choose local state first for isolated behavior, lift state for nearby consumers,
+context for scoped distribution, and an external store when shared ownership and
+subscription needs justify it. A store can contain several feature slices without
+turning every value into global state.
+
+## 11. Remote state is not just another client variable
+
+Remote state belongs to an external service. Product inventory, account information
+and persisted orders can change without a browser action. The client holds a snapshot
+with a freshness policy, loading and error status.
+
+A query cache stores results associated with a query key, such as the catalogue query
+and page cursor. A key must distinguish inputs that change the response, including
+account or tenant scope when applicable. A stale snapshot may still be useful while
+a fresh response is requested. A cache is not authoritative for a purchase.
+
+A mutation is an operation that changes remote data. After a successful mutation,
+update or invalidate relevant cached results according to the contract. An optimistic
+update shows an expected change before the service confirms it; handle rejection and
+reconciliation. Do not copy every cached response into an independent global store
+just to display it.
+
+React Query, also called TanStack Query, is one tool for managing remote snapshots,
+query keys, freshness and mutation lifecycles. This chapter explains the ownership
+model; detailed fetching, caching, invalidation and consistency are covered in later
+Module 19 chapters.
+
+## 12. Synchronization and race conditions
+
+Asha searches for keyboard and immediately searches for mouse. The mouse response
+may arrive first. If the older response overwrites it, the interface shows the wrong
+product. This is a race condition: completion order affects correctness.
+
+Revisit the interactive search-state example in
+[Introduction to Frontend System Design](/learn/system-design-architecture/introduction-to-frontend-system-design).
+Protect the latest query by associating responses with a request identity and ignoring
+outdated replies. Cancellation may reduce unnecessary work but is not the only
+correctness mechanism.
+
+Synchronize with external systems at explicit boundaries. Avoid using an effect to
+copy a value that can be derived during render. Effects synchronize React with
+external systems, such as a subscription, timer or browser preference. Clean up
+subscriptions and obsolete work. A dependency list must reflect the reactive values
+used by the effect; do not suppress it just to stop an unwanted update.
+
+## 13. Design decisions for a real application
+
+Start with a state inventory. For each value, write its owner, consumers, lifetime,
+update events, persistence requirement and failure behavior.
+
+For our shop:
+
+- Search draft: local form owner; resets according to the intended navigation behavior.
+- Applied filters: URL owner; restores shared links and history.
+- Product records: remote service authority; query cache owns the client snapshot.
+- Cart quantity: one client owner for the demonstration; account cart may be server-backed.
+- Subtotal: derived estimate from current accepted values.
+- Theme: scoped preference, persisted when appropriate.
+- Checkout lifecycle: explicit state machine and server-confirmed outcome.
+
+When the application grows, move ownership only when evidence justifies it. Keep
+state boundaries compatible with feature boundaries. Test transitions, invalid data,
+account switching, slow replies and keyboard interaction. Do not use a global store
+as a dumping ground for values that only one component needs.
+
+## 14. Knowledge checks
+
+<KnowledgeCheck
+  activityId="quiz.19.04.owner"
+  question="The cart badge and panel show different quantities. What is a good starting repair?"
+  options={[
+    "Store another copy in the header.",
+    "Give both views one quantity owner.",
+    "Add a timer.",
+  ]}
+  correct={1}
+  explanation="One owner removes the need to synchronize independent copies."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.04.derived"
+  question="Where should a simple subtotal live?"
+  options={["Calculate it from quantity and price.", "Store three copies.", "Use a random number."]}
+  correct={0}
+  explanation="A derived value can be calculated from its authoritative inputs."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.04.remote"
+  question="Who decides the accepted inventory and final purchase price?"
+  options={["The cart badge.", "The browser cache.", "The trusted backend service."]}
+  correct={2}
+  explanation="Client state represents an estimate or snapshot. The server enforces business rules."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.04.machine"
+  question="What does a checkout state machine help prevent?"
+  options={[
+    "All possible duplicate server payments.",
+    "Invalid client transitions, such as starting another submission while submitting.",
+    "All network failures.",
+  ]}
+  correct={1}
+  explanation="State guards constrain client behavior. Server idempotency remains a separate concern."
+/>
+
+## 15. Interview practice and practical assignment
+
+Design a course-enrollment page with a search field, filters, course list, selection
+panel and enrollment action. Write a state inventory with owners and update events.
+Identify which values can be derived, which should survive a copied link, and which
+are authoritative on the backend.
+
+Implement a small local reducer for selected course IDs. Test add, remove, duplicate
+selection and reset. Model an enrollment state machine with pending, success and
+error outcomes. Explain what happens when a stale response arrives or the service
+reports that a course is full.
+
+Expected result: one clear owner per independent value, consistent views, predictable
+transitions, explicit remote authority and a failure path that does not lose useful
+input. Explain why your state management approach fits the requirements rather than
+listing libraries.
+
+## Further reading
+
+- [React: Sharing state between components](https://react.dev/learn/sharing-state-between-components)
+- [React: Choosing the state structure](https://react.dev/learn/choosing-the-state-structure)
+- [React: State as a snapshot](https://react.dev/learn/state-as-a-snapshot)
+- [React: Extracting state logic into a reducer](https://react.dev/learn/extracting-state-logic-into-a-reducer)
+- [React: Synchronizing with effects](https://react.dev/learn/synchronizing-with-effects)
+- [React: useSyncExternalStore](https://react.dev/reference/react/useSyncExternalStore)
+- [MDN: URL](https://developer.mozilla.org/en-US/docs/Web/API/URL)
+- [MDN: Web Storage API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API)
+- [TanStack Query: Overview](https://tanstack.com/query/latest/docs/framework/react/overview)
