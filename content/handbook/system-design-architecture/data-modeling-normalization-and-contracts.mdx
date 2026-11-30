@@ -256,11 +256,7 @@ cannot undo its disclosure.
 
 ```ts
 function isPrice(value: unknown): value is number {
-  return (
-    typeof value === "number" &&
-    Number.isSafeInteger(value) &&
-    value >= 0
-  );
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 ```
 
@@ -314,9 +310,7 @@ A fictional cursor-based response contains:
 
 ```json
 {
-  "items": [
-    { "id": "p-42", "name": "Keyboard", "priceInPaise": 129900 }
-  ],
+  "items": [{ "id": "p-42", "name": "Keyboard", "priceInPaise": 129900 }],
   "nextCursor": null
 }
 ```

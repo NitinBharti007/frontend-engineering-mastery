@@ -111,7 +111,10 @@ const samples = [
   { label: "Valid product", value: { id: "p-42", name: "Keyboard", priceInPaise: 129900 } },
   { label: "String price", value: { id: "p-42", name: "Keyboard", priceInPaise: "129900" } },
   { label: "Missing ID", value: { name: "Keyboard", priceInPaise: 129900 } },
-  { label: "Extra field", value: { id: "p-42", name: "Keyboard", priceInPaise: 129900, extra: true } },
+  {
+    label: "Extra field",
+    value: { id: "p-42", name: "Keyboard", priceInPaise: 129900, extra: true },
+  },
 ];
 
 export function ContractValidationLab() {
