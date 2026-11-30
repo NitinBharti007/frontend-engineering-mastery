@@ -1248,3 +1248,77 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 60px), 1fr));
   }
 }
+
+/* Architecture workshop: import cards and flow nodes grow with their content. */
+.architecture-impact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 136px), 1fr));
+  gap: 8px;
+}
+.architecture-impact-node,
+.architecture-provider-node {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 7px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  overflow-wrap: anywhere;
+}
+.architecture-impact-node > svg,
+.architecture-provider-node > svg {
+  color: var(--primary);
+}
+.architecture-impact-node > span {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.architecture-impact-node[data-review="true"] {
+  border-color: var(--primary);
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.architecture-impact-node[data-review="true"] > span {
+  font-weight: 600;
+  color: inherit;
+}
+.architecture-import-list,
+.architecture-provider-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+.architecture-import {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  padding: 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.architecture-provider-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--muted-foreground);
+}
+.architecture-provider-arrow svg {
+  flex-shrink: 0;
+  color: var(--primary);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .architecture-impact-node {
+    transition:
+      background-color 220ms ease,
+      border-color 220ms ease;
+  }
+}
