@@ -53,6 +53,23 @@ Scope is the work included in a release. For version one, include public search,
 pagination and product details. Exclude checkout, private administration, recommendations
 and offline purchasing unless required. Record excluded work; it is not forgotten.
 
+### Find the smallest complete user journey
+
+A steel thread is the smallest useful end-to-end path that connects the necessary parts
+of a system. It is not a collection of disconnected screens. For the catalogue, the
+first thread can be entering a query, receiving one page of permitted products, and
+opening a product. It exercises the interface, request contract, data owner and rendering.
+
+Try separating essential behavior from enhancements. A search result must be accurate
+and usable with a keyboard. Personalized ranking can wait unless it is a requirement.
+If the service fails, the essential journey still needs an understandable failure state
+and a way to retry. A smaller scope does not justify omitting security or accessibility.
+
+Record the business vocabulary before designing a data shape: product, price, availability
+and search result. Ask whether availability means stock at one warehouse or the ability
+to deliver to the shopper. That answer changes the data contract and what the screen can
+promise. A domain term should have a shared meaning, not merely a convenient field name.
+
 ## 03. Functional requirements and acceptance criteria
 
 A functional requirement specifies behavior. An acceptance criterion is an observable condition

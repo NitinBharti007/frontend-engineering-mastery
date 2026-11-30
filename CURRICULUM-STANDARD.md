@@ -33,6 +33,22 @@ highlight or progress bar alone is not a substitute for a meaningful visual mode
 focus indicator, understandable labels, a textual explanation and mobile/dark theme support.
 No learner code executes on the application server. Never require real credentials or personal data.
 
+## Progressive system design practice
+
+For Module 19, connect independent lessons with a cumulative original workspace laboratory.
+Start with a simple happy-path feature, introduce one realistic constraint at a time, show
+the failure or limitation, and compare a minimal repair with a production alternative.
+Use meaningful inputs, observable outputs and deterministic fixtures. Where appropriate,
+let learners trigger a slow response, stale event, permission denial or failed write and
+inspect the resulting state rather than only reading about it.
+
+Use RADIO and CCDAO as complementary design lenses, not mandatory architectures. Each design
+case should make requirements, component boundaries, data ownership, interface contracts,
+state transitions, failures and engineering trade-offs explicit. Use a diagram or guided
+experiment where it improves understanding, and include an independently solvable task.
+Keep the lab checkpoints, planned topics and actually published lessons clearly distinct.
+Credit inspiration without reproducing third-party material; build original demonstrations.
+
 ## No unexplained shorthand or skipped steps
 
 - On first use in every chapter, write the accepted full form followed by the abbreviation in
