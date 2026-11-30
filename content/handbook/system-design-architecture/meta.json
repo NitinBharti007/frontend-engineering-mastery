@@ -4,6 +4,7 @@
     "introduction-to-frontend-system-design",
     "requirements-constraints-and-capacity-estimation",
     "application-architecture-boundaries-and-patterns",
-    "state-ownership-and-client-data-flow"
+    "state-ownership-and-client-data-flow",
+    "data-modeling-normalization-and-contracts"
   ]
 }

@@ -1355,3 +1355,11 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 116px), 1fr));
   gap: 8px;
 }
+
+/* Entity references and validated data cards reflow without fixed widths. */
+.data-model-views {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr));
+  gap: 8px;
+  min-width: 0;
+}

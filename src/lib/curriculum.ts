@@ -123,6 +123,13 @@ export const chapters: readonly Chapter[] = [
     title: "State Ownership and Client Data Flow",
     minutes: 90,
   },
+  {
+    id: "19.05",
+    moduleId: 19,
+    slug: "data-modeling-normalization-and-contracts",
+    title: "Data Modeling, Normalization and Contracts",
+    minutes: 90,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {

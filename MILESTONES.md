@@ -109,7 +109,7 @@ Status: in progress (issue #47). Module 19 is the current learning priority. Kee
 volume order, stable chapter IDs, study tracks and existing progress intact. The
 [system design curriculum](SYSTEM-DESIGN-CURRICULUM.md) defines 30 chapters and acceptance criteria.
 Chapters 19.01 and 19.02 were merged in PR #49; Chapter 19.03 was merged in PR #51.
-Chapter 19.04 is in review (issue #52). Remaining chapters and the final assessment are
+Chapters 19.04 and 19.05 are in review (PR #53). Remaining chapters and the final assessment are
 planned, not published.
 Close the milestone only after every chapter and module acceptance pass.
 
