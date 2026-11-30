@@ -66,7 +66,13 @@ export function CapacityEstimateLab() {
       </div>
       <StoryBeat
         person="ravi"
-        pose={input.cacheHitPercent === 100 ? "happy" : input.users > baseline.users ? "worried" : "explain"}
+        pose={
+          input.cacheHitPercent === 100
+            ? "happy"
+            : input.users > baseline.users
+              ? "worried"
+              : "explain"
+        }
         quote={
           input.cacheHitPercent === 100
             ? "The cache handles everything in this ideal model!"
@@ -342,9 +348,15 @@ export function LatencyPercentileLab() {
           ))}
         </div>
         <div className="story-grid-legend">
-          <span><i data-meets="true" /> Within target</span>
-          <span><i data-meets="false" /> Over target</span>
-          <span><i data-rank="true" /> Selected rank</span>
+          <span>
+            <i data-meets="true" /> Within target
+          </span>
+          <span>
+            <i data-meets="false" /> Over target
+          </span>
+          <span>
+            <i data-rank="true" /> Selected rank
+          </span>
         </div>
         <p>Read from left to right, top to bottom: one square per sorted observation.</p>
         <div className="lab-guide">

@@ -207,7 +207,9 @@ export function SearchStateLab() {
               </div>
             ))}
             {stale && (
-              <p className="search-demo-warning">Incorrect: the result belongs to an older query.</p>
+              <p className="search-demo-warning">
+                Incorrect: the result belongs to an older query.
+              </p>
             )}
           </div>
         </div>

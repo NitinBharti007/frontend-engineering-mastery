@@ -84,7 +84,7 @@
 }
 .learning-state-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr));
   gap: 8px;
   margin: 10px 0 0;
 }
@@ -177,7 +177,7 @@
 }
 .web-flow-actors {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 90px), 1fr));
   gap: 6px;
 }
 .web-flow-actor {
@@ -199,6 +199,7 @@
 }
 .web-flow-stage {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   padding: 16px 12px;
   background: var(--background);
@@ -211,6 +212,8 @@
   align-items: center;
   gap: 12px;
   width: min(100%, 260px);
+  min-width: 0;
+  box-sizing: border-box;
   padding: 12px;
   border: 1px solid var(--border);
   background: var(--card);
@@ -223,6 +226,8 @@
 .web-flow-endpoint span {
   display: grid;
   gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .web-flow-endpoint small {
   color: var(--muted-foreground);
@@ -233,8 +238,12 @@
   display: grid;
   place-items: center;
   width: 100%;
-  height: 100px;
-  overflow: hidden;
+  min-width: 0;
+  min-height: 100px;
+  box-sizing: border-box;
+  /* Reserve 30px of travel and 8px of clearance at both ends of any wrapped message. */
+  padding: 38px 8px;
+  grid-template-columns: minmax(0, 1fr);
 }
 .web-flow-line {
   position: absolute;
@@ -246,7 +255,9 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  max-width: 95%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   padding: 8px 10px;
   border-radius: 7px;
   background: var(--accent);
@@ -263,6 +274,11 @@
 }
 .web-flow-message svg {
   flex-shrink: 0;
+}
+.web-flow-message > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .web-flow-stage[data-error="true"] .web-flow-message {
   color: var(--destructive);
@@ -324,8 +340,8 @@
   gap: 6px;
 }
 .web-flow-timeline button {
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--input);
   border-radius: 6px;
   color: var(--muted-foreground);
@@ -782,12 +798,27 @@
 }
 .story-transfer-channel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 5px;
-  min-height: 66px;
+  min-width: 0;
   padding: 6px;
 }
+.story-parcel-lane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 24px 8px;
+}
 .story-parcel {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  text-align: center;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--card);
@@ -1035,9 +1066,6 @@
   font-size: 12px;
   color: var(--muted-foreground);
 }
-.story-transfer-channel {
-  min-height: 84px;
-}
 .traffic-branch {
   display: grid;
   gap: 8px;
@@ -1144,5 +1172,79 @@
   }
   to {
     transform: translateY(0);
+  }
+}
+
+/* Reflow at the actual available lesson width. Do not mask layout bugs with clipping. */
+.web-lab {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.web-lab .web-flow,
+.web-lab .web-flow-detail,
+.web-lab .story-beat,
+.web-lab .story-dialogue,
+.web-lab .story-details,
+.web-lab .search-demo,
+.web-lab .story-insight,
+.web-lab .story-transfer-end,
+.web-lab .traffic-branch {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.web-lab .web-flow-actor,
+.web-lab .learning-state-grid > div,
+.web-lab .story-request > span,
+.web-lab .story-product > div,
+.web-lab .capacity-controls > *,
+.web-lab .catalog-compare > div,
+.architecture-map .architecture-node,
+.architecture-map .architecture-parts > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.web-lab .fem-action {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.fem-mdx .web-lab .web-flow-detail code,
+.fem-mdx .web-lab .story-details code,
+.fem-mdx .web-lab .web-render-preview code {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.web-lab .story-action-row > button {
+  flex-shrink: 1;
+}
+.architecture-edge span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .fem-mdx .mdx-interaction.web-lab {
+    padding: 10px;
+    gap: 12px;
+  }
+  .web-lab .web-flow-stage {
+    padding: 12px 8px;
+  }
+  .web-lab .web-flow-detail,
+  .web-lab .story-experience {
+    padding: 10px;
+  }
+  .web-lab .story-split,
+  .web-lab .story-choice-grid,
+  .web-lab .traffic-branches {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .web-lab .story-action-row > .fem-action-primary {
+    flex: 1 1 100%;
+  }
+  .web-lab .story-progress {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 60px), 1fr));
   }
 }

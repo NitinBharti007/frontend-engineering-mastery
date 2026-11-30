@@ -28,9 +28,18 @@ test("late replies are ignored only when response protection is enabled", () => 
 
 test("request timeline preserves pending, received and ignored history", () => {
   const timeline = searchTimeline("out-of-order", true);
-  assert.deepEqual(timeline[2].requests.map((request) => request.status), ["pending", "pending"]);
-  assert.deepEqual(timeline[3].requests.map((request) => request.status), ["pending", "received"]);
-  assert.deepEqual(timeline[4].requests.map((request) => request.status), ["ignored", "received"]);
+  assert.deepEqual(
+    timeline[2].requests.map((request) => request.status),
+    ["pending", "pending"],
+  );
+  assert.deepEqual(
+    timeline[3].requests.map((request) => request.status),
+    ["pending", "received"],
+  );
+  assert.deepEqual(
+    timeline[4].requests.map((request) => request.status),
+    ["ignored", "received"],
+  );
   const failed = searchTimeline("unavailable", true);
   assert.equal(failed.at(-1).requests[0].status, "failed");
 });

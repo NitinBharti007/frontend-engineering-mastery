@@ -131,8 +131,10 @@ export function CatalogStrategyLab() {
     ? "The second search reuses the records already in memory."
     : "The second search needs another page from the server.";
   const transferredKB = totalBytes / 1000;
-  const transferLabel = transferredKB >= 1000 ? transferredKB / 1000 + " MB" : transferredKB + " KB";
-  const transferState = phase === 0 ? "Ready to transfer" : phase === 2 && local ? "Reused locally" : "Delivered";
+  const transferLabel =
+    transferredKB >= 1000 ? transferredKB / 1000 + " MB" : transferredKB + " KB";
+  const transferState =
+    phase === 0 ? "Ready to transfer" : phase === 2 && local ? "Reused locally" : "Delivered";
 
   return (
     <section className="core-panel mdx-interaction web-lab" aria-label="Catalogue strategy lab">
@@ -205,16 +207,18 @@ export function CatalogStrategyLab() {
             <span className="story-transfer-direction" aria-hidden="true">
               {phase === 2 && local ? "↻" : "↓"}
             </span>
-            <div
-              key={strategy + phase + records}
-              className="story-parcel"
-              data-travel={phase === 1 || (phase === 2 && !local)}
-            >
-              {phase === 0
-                ? "Not sent yet"
-                : phase === 2 && local
-                  ? "No new transfer"
-                  : firstPayload + " delivered"}
+            <div className="story-parcel-lane">
+              <div
+                key={strategy + phase + records}
+                className="story-parcel"
+                data-travel={phase === 1 || (phase === 2 && !local)}
+              >
+                {phase === 0
+                  ? "Not sent yet"
+                  : phase === 2 && local
+                    ? "No new transfer"
+                    : firstPayload + " delivered"}
+              </div>
             </div>
           </div>
           <div className="story-transfer-end">

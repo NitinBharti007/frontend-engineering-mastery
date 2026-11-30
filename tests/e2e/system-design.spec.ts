@@ -101,7 +101,9 @@ test("requirements conversation connects shopper needs to engineering decisions"
   await expect(lab.getByRole("status")).toContainText("Constraints");
 });
 
-test("learner can choose the outcome of the late reply at narrow mobile width", async ({ page }) => {
+test("learner can choose the outcome of the late reply at narrow mobile width", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 320, height: 720 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(chapter);

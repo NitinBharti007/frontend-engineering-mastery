@@ -84,6 +84,11 @@ No learner code executes on the application server. Never require real credentia
   Test at narrow mobile widths, use comfortable touch targets, prevent overflow, and keep
   visual and textual state consistent. Animate only state changes, only when the learner
   permits motion, and never block reading or controls on completion of animation.
+- Reserve the entire movement path around each request, response or illustrated delivery.
+  Allow long payloads and endpoint names to wrap without clipping. Verify sender, receiver,
+  arrow and message remain separate at the start, middle and end of each animation. Check
+  successful, failed and reversed messages at 320, 360, 390 and 768 CSS pixels, as well as
+  reduced motion and desktop. Do not hide horizontal overflow to disguise overlapping content.
 - Give learners a concrete prediction, visible result and explanation before introducing the
   next advanced idea. A control panel, numeric dashboard or animated arrow by itself is not
   a complete lesson. Show the user's perspective as well as the implementation.

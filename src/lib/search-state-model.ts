@@ -99,7 +99,9 @@ export function searchTimeline(scenario: SearchScenario, protect: boolean) {
         resultQuery: query,
         items,
         requests: state.requests.map((request) =>
-          request.id === event.id ? { ...request, status: failed ? "failed" : "received" } : request,
+          request.id === event.id
+            ? { ...request, status: failed ? "failed" : "received" }
+            : request,
         ),
         phase: failed ? "error" : items.length ? "success" : "empty",
         event: "Response " + event.id + ": " + (failed ? "503" : "200 OK"),

@@ -45,7 +45,7 @@ test("percentile selection explains the actual ranked sample", async ({ page }) 
   const lab = page.getByRole("region", { name: "Latency distribution lab" });
   await lab.getByRole("button", { name: "p99", exact: true }).click();
   await expect(lab.getByRole("status")).toContainText("Rank 99 is 4000 ms");
-  await expect(lab.locator('[data-rank="true"]')).toHaveText("99");
+  await expect(lab.locator('.latency-grid [data-rank="true"]')).toHaveText("99");
   await lab.getByRole("button", { name: "Steady requests" }).click();
   await expect(lab.getByRole("status")).toContainText("Rank 99 is 340 ms");
 });

@@ -17,7 +17,8 @@ const questions = [
     quote: "I use a slow phone. Don't leave me staring at a blank screen.",
     answer: "Non-functional requirements",
     detail: "Set measurable targets for speed and usability, including loading and failure states.",
-    example: "At least 95 of every 100 eligible searches should show correct results within 1 second.",
+    example:
+      "At least 95 of every 100 eligible searches should show correct results within 1 second.",
     decision: "Measure readiness and show loading, error and retry states.",
   },
   {
