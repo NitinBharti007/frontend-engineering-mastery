@@ -84,7 +84,7 @@
 }
 .learning-state-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr));
   gap: 8px;
   margin: 10px 0 0;
 }
@@ -177,7 +177,7 @@
 }
 .web-flow-actors {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 90px), 1fr));
   gap: 6px;
 }
 .web-flow-actor {
@@ -199,6 +199,7 @@
 }
 .web-flow-stage {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   padding: 16px 12px;
   background: var(--background);
@@ -211,6 +212,8 @@
   align-items: center;
   gap: 12px;
   width: min(100%, 260px);
+  min-width: 0;
+  box-sizing: border-box;
   padding: 12px;
   border: 1px solid var(--border);
   background: var(--card);
@@ -223,6 +226,8 @@
 .web-flow-endpoint span {
   display: grid;
   gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .web-flow-endpoint small {
   color: var(--muted-foreground);
@@ -233,8 +238,12 @@
   display: grid;
   place-items: center;
   width: 100%;
-  height: 100px;
-  overflow: hidden;
+  min-width: 0;
+  min-height: 100px;
+  box-sizing: border-box;
+  /* Reserve 30px of travel and 8px of clearance at both ends of any wrapped message. */
+  padding: 38px 8px;
+  grid-template-columns: minmax(0, 1fr);
 }
 .web-flow-line {
   position: absolute;
@@ -246,7 +255,9 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  max-width: 95%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   padding: 8px 10px;
   border-radius: 7px;
   background: var(--accent);
@@ -263,6 +274,11 @@
 }
 .web-flow-message svg {
   flex-shrink: 0;
+}
+.web-flow-message > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .web-flow-stage[data-error="true"] .web-flow-message {
   color: var(--destructive);
@@ -324,8 +340,8 @@
   gap: 6px;
 }
 .web-flow-timeline button {
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--input);
   border-radius: 6px;
   color: var(--muted-foreground);
@@ -455,4 +471,780 @@
 }
 .lesson-video-placeholder svg {
   color: var(--primary);
+}
+
+/* Architecture labs: selected choices and visible result records. */
+.web-lab .fem-action[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.catalog-preview {
+  display: grid;
+  gap: 8px;
+}
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(34px, 1fr));
+  gap: 6px;
+}
+.catalog-grid span {
+  padding: 6px 2px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--card);
+  color: var(--foreground);
+  text-align: center;
+  font: 12px var(--font-code);
+}
+
+/* Capacity and latency teaching models. */
+.capacity-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 10px;
+}
+.capacity-controls label {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+.capacity-controls select {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--foreground);
+}
+.capacity-controls select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.capacity-boundaries {
+  display: grid;
+  gap: 10px;
+}
+.capacity-boundaries > div {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.capacity-share {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--border);
+}
+.capacity-share span {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+}
+.latency-grid {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 4px;
+}
+.latency-grid span {
+  aspect-ratio: 1;
+  border: 1px dashed var(--muted-foreground);
+  border-radius: 2px;
+}
+.latency-grid span[data-meets="true"] {
+  border: 1px solid var(--primary);
+  background: var(--primary);
+}
+@media (max-width: 560px) {
+  .latency-grid {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+}
+
+/* Guided experiments: show an observable outcome and the explanation together. */
+.lab-guide {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--foreground);
+}
+.lab-guide code {
+  overflow-wrap: anywhere;
+}
+.architecture-map {
+  display: grid;
+  gap: 8px;
+  margin: 20px 0;
+}
+.architecture-node {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--card);
+}
+.architecture-node > svg {
+  color: var(--primary);
+}
+.fem-mdx .architecture-node p {
+  margin: 0;
+}
+.architecture-parts,
+.catalog-compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  gap: 8px;
+}
+.architecture-parts span,
+.catalog-compare > div,
+.catalog-result-example,
+.search-demo-input {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+  overflow-wrap: anywhere;
+}
+.architecture-edge {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 4px 8px;
+}
+.architecture-edge span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.architecture-edge svg {
+  flex-shrink: 0;
+  color: var(--primary);
+}
+.architecture-map figcaption {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.search-demo {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+}
+.search-demo-warning {
+  padding: 8px;
+  border: 1px dashed var(--destructive);
+  border-radius: 6px;
+  color: var(--foreground);
+}
+.latency-grid span {
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  line-height: 1;
+}
+.latency-grid span[data-rank="true"] {
+  outline: 2px solid var(--foreground);
+  outline-offset: 1px;
+  background: var(--card);
+  color: var(--foreground);
+}
+
+/* Character-led teaching scenes. Motion belongs to a specific action, never a decorative loop. */
+.story-beat {
+  display: grid;
+  grid-template-columns: minmax(82px, 132px) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+.story-person {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.story-dialogue {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.story-name {
+  font-weight: 700;
+  color: var(--primary);
+}
+.fem-mdx .story-dialogue p {
+  margin: 0;
+}
+.story-dialogue > strong {
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.story-arm {
+  transform-box: view-box;
+  transform-origin: 71px 85px;
+}
+.story-head {
+  transform-box: view-box;
+  transform-origin: 51px 58px;
+}
+@keyframes story-type {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(-10deg) translateY(-2px);
+  }
+}
+@keyframes story-point {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(-32deg);
+  }
+}
+@keyframes story-nod {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+}
+@keyframes story-concern {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(-8deg);
+  }
+}
+.story-chapter {
+  display: flex;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.story-experience,
+.story-question-list,
+.story-traffic,
+.story-traffic-row,
+.story-transfer {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.story-question-list button {
+  justify-content: flex-start;
+  white-space: normal;
+  text-align: left;
+}
+.story-experience {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.story-traffic-row,
+.story-transfer-end {
+  display: grid;
+  gap: 7px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+}
+.story-requests,
+.story-books {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.story-requests span {
+  width: 17px;
+  height: 21px;
+  border: 1px dashed var(--muted-foreground);
+  border-radius: 3px;
+}
+.story-requests span[data-hit="true"] {
+  border: 1px solid var(--primary);
+  background: var(--primary);
+}
+.story-books i {
+  width: 16px;
+  height: 23px;
+  border: 1px solid var(--primary);
+  border-radius: 2px 4px 4px 2px;
+  background: var(--accent);
+}
+.story-transfer-channel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 6px;
+}
+.story-parcel-lane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 24px 8px;
+}
+.story-parcel {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  text-align: center;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  padding: 7px 12px;
+  font-size: 12px;
+}
+@keyframes story-deliver {
+  from {
+    transform: translateY(-16px);
+  }
+  to {
+    transform: translateY(10px);
+  }
+}
+.story-details {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--card);
+}
+.story-details summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.story-details[open] > summary {
+  margin-bottom: 10px;
+}
+.story-details summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.story-product {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.story-product svg {
+  width: 100%;
+}
+.shop-loading {
+  display: grid;
+  gap: 7px;
+  padding: 8px 0;
+}
+.shop-loading span {
+  display: block;
+  height: 10px;
+  width: 80%;
+  border-radius: 4px;
+  background: var(--muted);
+}
+.shop-loading span + span {
+  width: 55%;
+}
+
+/* Guided story stage: responsive by available content width, not device labels. */
+.story-mission {
+  display: grid;
+  gap: 6px;
+}
+.story-mission > strong {
+  font-size: clamp(17px, 2vw, 21px);
+  line-height: 1.35;
+}
+.story-split,
+.traffic-branches,
+.story-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 236px), 1fr));
+  gap: 12px;
+  min-width: 0;
+  align-items: start;
+}
+.story-split > * {
+  min-width: 0;
+}
+.story-beat {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+}
+.story-illustration {
+  width: min(100%, 208px);
+  margin-inline: auto;
+}
+.story-dialogue {
+  gap: 8px;
+}
+.story-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+.story-dialogue > strong {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.story-progress {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 74px), 1fr));
+  gap: 5px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.fem-mdx .story-progress {
+  padding: 0;
+  margin: 0;
+}
+.story-progress li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 7px 3px;
+  border-bottom: 2px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.story-progress li[aria-current="step"] {
+  border-color: var(--primary);
+  color: var(--foreground);
+  font-weight: 600;
+}
+.story-progress li[data-complete="true"] {
+  border-color: var(--primary);
+}
+.story-progress li > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+}
+.story-progress li[aria-current="step"] > span:first-child {
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.story-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.story-action-row .fem-action-primary {
+  flex: 1 1 170px;
+}
+.story-action-row button,
+.story-question-list button,
+.story-choice-grid button {
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.web-lab .core-row[role="group"] > .fem-action {
+  min-height: 44px;
+  white-space: normal;
+}
+.story-insight {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--card);
+}
+.shop-window-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+}
+.shop-window-dots {
+  width: 8px;
+  height: 8px;
+  margin-right: 20px;
+  border-radius: 50%;
+  background: #c2755d;
+  box-shadow:
+    12px 0 #cc9b56,
+    24px 0 #70a891;
+}
+.story-split .search-demo {
+  min-height: 218px;
+  align-content: start;
+}
+.story-request-timeline {
+  display: grid;
+  gap: 7px;
+}
+.story-request {
+  display: grid;
+  grid-template-columns: 25px minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 8px;
+  align-items: center;
+  padding: 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.story-request-id {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+}
+.story-request-state {
+  font-weight: 600;
+  text-align: right;
+}
+.story-request[data-state="pending"] {
+  border-style: dashed;
+}
+.story-request[data-state="ignored"] .story-request-id {
+  border-style: dashed;
+}
+.story-request[data-state="received"] .story-request-id {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-color: var(--primary);
+}
+.story-transfer-direction {
+  font-size: 20px;
+  line-height: 1;
+  color: var(--primary);
+}
+.story-transfer-label {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.traffic-branch {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+}
+.traffic-bar,
+.story-time-track {
+  position: relative;
+  height: 10px;
+  border-radius: 6px;
+  background: var(--muted);
+  border: 1px solid var(--border);
+}
+.traffic-bar > span,
+.story-time-track > span {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--primary);
+}
+.traffic-bar[data-origin="true"] > span {
+  background: #c58a52;
+}
+.story-clock {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.story-clock > strong {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.story-time-comparison {
+  display: grid;
+  gap: 12px;
+}
+.story-time-comparison > div {
+  display: grid;
+  gap: 5px;
+}
+.story-time-track > i {
+  position: absolute;
+  top: -3px;
+  height: 14px;
+  border-left: 2px solid var(--foreground);
+  transform: translateX(-1px);
+}
+.story-grid-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  font-size: 12px;
+}
+.story-grid-legend > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.story-grid-legend i {
+  width: 13px;
+  height: 13px;
+  border: 1px dashed var(--muted-foreground);
+  border-radius: 2px;
+}
+.story-grid-legend i[data-meets="true"] {
+  background: var(--primary);
+  border: 1px solid var(--primary);
+}
+.story-grid-legend i[data-rank="true"] {
+  border: 2px solid var(--foreground);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story-person[data-pose="tap"] .story-arm {
+    animation: story-type 600ms ease-in-out 2;
+  }
+  .story-person[data-pose="explain"] .story-arm {
+    animation: story-point 800ms ease-in-out both;
+  }
+  .story-person[data-pose="happy"] .story-head {
+    animation: story-nod 600ms ease-in-out both;
+  }
+  .story-person[data-pose="worried"] .story-head {
+    animation: story-concern 650ms ease-in-out both;
+  }
+  .story-transfer[data-loaded="true"] .story-parcel[data-travel="true"] {
+    animation: story-deliver 650ms ease-out both;
+  }
+  .traffic-bar > span,
+  .story-time-track > span {
+    transition: width 300ms ease-out;
+  }
+  .story-product {
+    animation: story-result-arrive 260ms ease-out both;
+  }
+}
+@keyframes story-result-arrive {
+  from {
+    transform: translateY(5px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* Reflow at the actual available lesson width. Do not mask layout bugs with clipping. */
+.web-lab {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.web-lab .web-flow,
+.web-lab .web-flow-detail,
+.web-lab .story-beat,
+.web-lab .story-dialogue,
+.web-lab .story-details,
+.web-lab .search-demo,
+.web-lab .story-insight,
+.web-lab .story-transfer-end,
+.web-lab .traffic-branch {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.web-lab .web-flow-actor,
+.web-lab .learning-state-grid > div,
+.web-lab .story-request > span,
+.web-lab .story-product > div,
+.web-lab .capacity-controls > *,
+.web-lab .catalog-compare > div,
+.architecture-map .architecture-node,
+.architecture-map .architecture-parts > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.web-lab .fem-action {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.fem-mdx .web-lab .web-flow-detail code,
+.fem-mdx .web-lab .story-details code,
+.fem-mdx .web-lab .web-render-preview code {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.web-lab .story-action-row > button {
+  flex-shrink: 1;
+}
+.architecture-edge span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .fem-mdx .mdx-interaction.web-lab {
+    padding: 10px;
+    gap: 12px;
+  }
+  .web-lab .web-flow-stage {
+    padding: 12px 8px;
+  }
+  .web-lab .web-flow-detail,
+  .web-lab .story-experience {
+    padding: 10px;
+  }
+  .web-lab .story-split,
+  .web-lab .story-choice-grid,
+  .web-lab .traffic-branches {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .web-lab .story-action-row > .fem-action-primary {
+    flex: 1 1 100%;
+  }
+  .web-lab .story-progress {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 60px), 1fr));
+  }
 }

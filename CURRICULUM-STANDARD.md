@@ -55,6 +55,52 @@ No learner code executes on the application server. Never require real credentia
 - Detailed does not mean unnecessarily complicated: organize advanced material into clearly
   labeled sections, provide prerequisite links, and keep each explanation approachable.
 
+## Teach visually, with guided experiments
+
+- Start each major concept with a familiar task or concrete product scenario. Explain the idea
+  in plain language, then introduce its formal name and why it matters. Build from a small
+  example to production constraints. Use short sections instead of uninterrupted text walls.
+- Every lab must tell the learner what to try, what to predict, how to operate the controls,
+  what changes on screen, why it changes and what to take away. Explain the values and units
+  next to the result. Include a success and relevant failure or alternative path. Preserve
+  previous/next/reset controls for sequences and make the experiment understandable without motion.
+- Use an accurate labeled diagram, mini application, timeline or chart whenever it makes a
+  relationship, state change, request flow or comparison easier to understand. Prefer local,
+  responsive visuals that expose actual example values. Use images only for a concrete
+  teaching purpose; provide meaningful alternative text or an adjacent textual explanation,
+  creator attribution when needed, and avoid decorative stock images, external image requests
+  or motion that distracts from the concept.
+- Where a concept has a human consequence, use a short character-led 2D scene or working
+  miniature interface: give the person a goal, show their action, show the system response,
+  then let the learner change a decision and see the consequence. Use purposeful gestures,
+  poses and expressions tied to the actual state; do not add decorative looping motion.
+  Keep scenes manually controllable, responsive and readable with reduced motion. Explain
+  that the people are illustrative characters and automated services are still software.
+  Use short dialogues, concrete values and progressively disclosed technical details; avoid
+  replacing a difficult article with a difficult dashboard.
+- Give a scene one clear learning mission. Keep the learner's main action obvious, show the
+  current step, and reveal extra calculations or implementation details only when useful.
+  Prefer a decision at the moment it matters to a collection of unrelated controls.
+  Test at narrow mobile widths, use comfortable touch targets, prevent overflow, and keep
+  visual and textual state consistent. Animate only state changes, only when the learner
+  permits motion, and never block reading or controls on completion of animation.
+- Reserve the entire movement path around each request, response or illustrated delivery.
+  Allow long payloads and endpoint names to wrap without clipping. Verify sender, receiver,
+  arrow and message remain separate at the start, middle and end of each animation. Check
+  successful, failed and reversed messages at 320, 360, 390 and 768 CSS pixels, as well as
+  reduced motion and desktop. Do not hide horizontal overflow to disguise overlapping content.
+- Give learners a concrete prediction, visible result and explanation before introducing the
+  next advanced idea. A control panel, numeric dashboard or animated arrow by itself is not
+  a complete lesson. Show the user's perspective as well as the implementation.
+- Review every planned topic against its explanation, worked example and practice activity.
+  Include expected outcomes, assumptions, common misconceptions and realistic trade-offs.
+  Mark deeper implementation explicitly for a later named topic when appropriate rather than
+  claiming coverage that is not yet published. Do not skip prerequisite concepts.
+- During manual acceptance, use the lab as a learner: start from its default state, follow
+  the instructions without extra help, change an input, verify the result and explain why.
+  Check clarity, keyboard access, readable labels, mobile and dark mode. Do not approve a
+  chapter only because automated checks pass.
+
 ## Publication and reference rules
 
 - Store lessons as MDX in content/handbook/<module-slug>/<chapter-slug>.mdx.

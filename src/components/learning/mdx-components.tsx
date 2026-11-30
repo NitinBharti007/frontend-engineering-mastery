@@ -5,6 +5,10 @@ import { CodePlayground } from "./code-playground";
 import { CopyablePre } from "./copyable-pre";
 import { PracticeChallenge } from "./coding-challenge";
 import { YouTubeVideo } from "./youtube-video";
+import { CatalogStrategyLab, SystemDesignFlowLab } from "./system-design-labs";
+import { CapacityEstimateLab, LatencyPercentileLab } from "./capacity-labs";
+import { ArchitectureMap, SearchStateLab } from "./system-design-visuals";
+import { RequirementsStory } from "./requirements-story";
 import { HttpExchangeLab, HttpVersionLab, TcpHandshakeLab, TlsHandshakeLab } from "./http-labs";
 import {
   BrowserRequestLab,
@@ -25,6 +29,13 @@ function Note({ children, title = "Engineering note" }: { children: ReactNode; t
 export const handbookComponents: MDXComponents = {
   Note,
   YouTubeVideo,
+  CatalogStrategyLab,
+  SystemDesignFlowLab,
+  ArchitectureMap,
+  SearchStateLab,
+  RequirementsStory,
+  CapacityEstimateLab,
+  LatencyPercentileLab,
   RequestJourney: BrowserRequestLab,
   PacketJourneyLab,
   UrlExplorer,

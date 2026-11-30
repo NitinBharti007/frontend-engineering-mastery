@@ -177,6 +177,10 @@ internationalization, accessibility at scale, SSR/CSR/SSG trade-offs, micro-fron
 monorepos, observability, performance budgets, incident diagnosis, migrations, ADRs, API
 collaboration, scaling teams and rollout strategies. Compare solutions with explicit trade-offs.
 
+See the [30-chapter system design curriculum](SYSTEM-DESIGN-CURRICULUM.md) for the expanded
+Module 19 coverage and acceptance criteria. Module 19 is the current priority; Module 01 resumes
+after its completion.
+
 ## Volume 08 — Interviews & projects
 
 ### 20 — Senior engineer skills & interviews

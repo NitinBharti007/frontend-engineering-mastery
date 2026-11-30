@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Database, Globe, Monitor, Router, Server } from "lucide-react";
 
 type Actor = { name: string; icon: typeof Monitor };
@@ -34,10 +34,12 @@ export function MessageFlow({
   actors,
   messages,
   nextLabel = "Next message",
+  renderScene,
 }: {
   actors: Actor[];
   messages: Message[];
   nextLabel?: string;
+  renderScene?: (message: Message, index: number) => ReactNode;
 }) {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -85,6 +87,7 @@ export function MessageFlow({
           </div>
         ))}
       </div>
+      {renderScene?.(step, index)}
       {local ? (
         <div className="web-flow-stage" data-direction="local">
           <FlowEndpoint actor={source} label="Local processing" />

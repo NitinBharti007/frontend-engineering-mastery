@@ -1,0 +1,511 @@
+---
+title: Introduction to Frontend System Design
+description: Learn to turn a product requirement into an understandable frontend architecture, data model, interface and measurable trade-offs.
+---
+
+## 01. Meet Asha and Ravi
+
+Asha wants a keyboard. She opens an online shop, types "keyboard", and expects matching products
+to appear. She does not care which framework was used. She cares that the search works.
+
+Ravi is the frontend engineer building the shop. His first version has ten products and works
+fine. Then the shop grows to 100,000 products. Asha uses a slow phone. Sometimes the service
+fails. Simply adding more components will not solve these problems.
+
+**Frontend system design means deciding how the different parts of a frontend application work
+together to deliver the right experience.** It is the plan behind the screen: where information
+comes from, who owns it, how the screen changes, and what happens when something goes wrong.
+
+In this lesson, you are Ravi. We'll build the plan together, one decision at a time.
+
+### What you will learn
+
+By the end of this chapter, you can:
+
+- Explain the difference between a feature, a component, a system and an architecture.
+- Convert a vague product request into functional and non-functional requirements.
+- Identify major system boundaries and decide which layer owns each piece of data.
+- Describe high-level and low-level design using a realistic catalogue example.
+- Use the RADIO framework as a flexible design conversation, not a memorized script.
+- Compare two approaches with explicit assumptions, failure handling and trade-offs.
+
+No framework syntax is required to follow the architecture. Review the
+[Internet and Web fundamentals](/learn/web-internet-fundamentals/understanding-the-internet-and-the-web)
+and [HTTP connection lifecycle](/learn/web-internet-fundamentals/http-https-and-connection-lifecycle)
+when a network term needs more detail.
+
+## 02. What is a system?
+
+Think of a physical shop. A customer asks for a keyboard. A shop assistant looks at the
+catalogue. The stockroom contains the goods. None of these parts can do the whole job alone.
+
+A **system** is a set of parts working together toward a goal. In our online shop, the search
+box, product list, service and database cooperate to help Asha find a product.
+
+A component is one part with a specific job. An interface is the agreement between two parts:
+what you can ask for, what you get back and what you can expect if something fails.
+
+A railway reservation app is a helpful analogy. The screen collects the journey and passenger
+details. The reservation service checks available seats and confirms bookings. A database stores
+authoritative reservations. Different parts cooperate, but the screen cannot invent available
+seats. Unlike a physical railway, software components may execute in the same process or across
+a network, and their responsibilities can change through deliberate design.
+
+### Architecture, design pattern and technology
+
+Architecture is the plan of the shop: which parts exist, what each part owns and how they work
+together. A design pattern is a reusable way to solve a repeated problem. For example, separating
+the search logic from the product card prevents the card from having to fetch everything itself.
+
+A technology is the tool used to build the plan. React can help build the product card, but
+choosing React does not decide how the search behaves when the server fails. The architecture
+must answer that question.
+
+## 03. Frontend system design versus backend system design
+
+The frontend is the part of a product responsible for the user-facing experience. It can include
+browser code, server-rendered user interfaces and a service specifically shaping data for the
+interface. The backend is responsible for trusted business operations, protected resources and
+persistent data. These are responsibilities, not necessarily separate machines or repositories.
+
+For example, a browser may display a cart total, but the purchase service must verify the
+current price, stock and permission before charging the user. A browser is an untrusted
+environment: anyone can modify their local code or send a different request. Client-side
+validation is useful feedback, not a security boundary.
+
+A client is software initiating a request; a server handles it and replies. An Application
+Programming Interface (API) is an agreed interface through which software communicates.
+Hypertext Transfer Protocol (HTTP) defines the meaning of web requests and responses.
+The secure form, Hypertext Transfer Protocol Secure (HTTPS), protects communication in transit
+when correctly configured.
+
+| Responsibility  | Frontend example                                    | Backend example                                       |
+| --------------- | --------------------------------------------------- | ----------------------------------------------------- |
+| User experience | Search input, results, focus and feedback           | Provide relevant records                              |
+| Validation      | Explain invalid input immediately                   | Enforce allowed inputs and permissions                |
+| State           | Open dialog, pending request, displayed page        | Authoritative products and inventory                  |
+| Performance     | Render visible cards efficiently                    | Query and paginate the catalogue                      |
+| Security        | Avoid unsafe rendering and accidental data exposure | Authenticate and authorize every protected operation  |
+| Reliability     | Preserve input, display errors, offer safe retry    | Return meaningful failures and protect data integrity |
+
+A database is durable storage organized for retrieval and updates. Browsers also have local
+storage options, but a cached copy in a browser is not automatically the authoritative
+database. Authority means the layer whose accepted value determines the truth for a particular
+business operation.
+
+## 04. Requirements come before technology
+
+Before writing code, Ravi asks Asha what she needs. Select each question and see how her
+answer changes the design.
+
+<RequirementsStory />
+
+A functional requirement says **what** the application must do. A non-functional requirement
+says **how well** it must do it or what quality it must meet. A constraint limits the choices
+available to you. "Show matching products" is a function; "keep the search usable on a slow
+phone" is a quality goal; "do not expose private stock records" is a constraint.
+
+A requirement should be specific enough to verify.
+
+For our catalogue, agree on a first release:
+
+- Users can enter a search term, see matching products and move to the next page.
+- Products show a name, price and availability indicator.
+- Loading, empty results, errors and recovery are explicit interface states.
+- The experience supports keyboard use and mobile screens.
+- The application never receives private product administration fields.
+
+The following quality targets are hypothetical agreements for the example, not measurements:
+display at most twenty results on the first page; keep product metadata for that page near
+ten kilobytes before compression under our assumed record size; test on a representative
+low-end device and a slow connection; prevent older search responses from replacing results
+for a newer query. A kilobyte (KB) in this example equals one thousand bytes.
+
+A useful design question is whether the catalogue contains two hundred public, slowly changing
+records or one hundred thousand records with frequent price changes. Both systems can have
+the same visible search input, but the right architecture may be different.
+
+<Note title="Do not invent requirements">
+  Ask about scale, supported devices, freshness, offline needs, access rules and the actions users
+  must complete. Record assumptions when answers are unavailable. Avoid building checkout, real-time
+  updates or micro-frontends merely because they sound advanced.
+</Note>
+
+## 05. A repeatable design method: RADIO
+
+RADIO is a frontend system design interview framework described by GreatFrontEnd. It is also
+a useful way to structure a real design discussion. It is not a required software architecture
+or an Internet standard.
+
+| Step                            | Question to answer                                 | Catalogue decision                                   |
+| ------------------------------- | -------------------------------------------------- | ---------------------------------------------------- |
+| R — Requirements                | What must users do, and under what constraints?    | Search public products on desktop and mobile         |
+| A — Architecture                | Which major parts cooperate?                       | Search interface, data controller, catalogue service |
+| D — Data model                  | Which data exists, and who owns it?                | Query, selected page and server product records      |
+| I — Interface definition        | How do those parts communicate?                    | A paginated search request and response contract     |
+| O — Optimizations and deep dive | What risks or measured bottlenecks need attention? | Request ordering, payload size and error recovery    |
+
+Treat the framework as iterative. Discovering that prices must be fresh could make you revisit
+the data model and cache. Discovering that the page needs only twenty records could remove
+an unnecessary large client-side store.
+
+<YouTubeVideo
+  videoId="NEzu4FD25KM"
+  title="Front End System Design Fundamentals (All In One Comprehensive Guide)"
+  channel="Shivam Bhalla"
+  description="Watch the requirements, architecture and data-model sections first. Use the interview-oriented RADIO walkthrough to compare your own catalogue design; verify modern implementation details against current documentation and the written lesson."
+/>
+
+## 06. High-level design: the map of the system
+
+High-Level Design (HLD) describes the important parts and their relationships without getting
+lost in implementation details. Low-Level Design (LLD) describes the internal contracts,
+algorithms, component behavior and state transitions that make those parts work.
+
+Here is the design of the small shop we will use throughout this lesson. Start at the screen,
+then follow the arrows down to the data owner and back up to the result. The browser contains
+both the visible interface and its search logic; the browser does not directly query the database.
+
+<ArchitectureMap />
+
+The search form collects a query. The controller manages the current query, pending state and
+response selection. The catalogue API accepts a query and limit, validates them, applies the
+filter and returns permitted records. The database is the source of product data. The results
+view displays accepted records and meaningful feedback.
+
+A controller here means the logic coordinating a user action with application state and data
+access. It does not require a class named Controller or a particular framework.
+
+### Try it: follow one real-looking search
+
+Imagine typing "keyboard" into the shop. Before advancing, predict which part receives the
+search text first and which part actually knows the current product price.
+
+<SystemDesignFlowLab />
+
+The successful flow ends with one public product in the browser: a mechanical keyboard
+priced at 1,299 rupees. Switch to the unavailable-service scenario and advance to the reply.
+The 503 status means temporary service unavailability. Notice that a delivered error response
+is not a dropped network packet. The browser can show the error and keep the query, but it
+cannot make the service available merely by changing the screen.
+
+This demonstration is a teaching model, not a live shop or packet capture. A real system may
+include shared caches, edge servers, authentication and several backend services.
+
+## 07. Data model and ownership
+
+A data model describes the meaningful entities, fields and relationships of a system. An entity
+is an identifiable thing represented by data, such as a product. A source of truth is the
+authoritative owner of a value within a defined boundary.
+
+Consider a TypeScript model. TypeScript extends JavaScript with static type checking.
+Static means the checker can find some incorrect uses before execution. A type is a description
+of the values a variable or object may contain. You do not need to run this code yet.
+
+```ts
+type Product = {
+  id: string;
+  name: string;
+  priceInPaise: number;
+  available: boolean;
+};
+
+type SearchPage = {
+  items: Product[];
+  nextCursor: string | null;
+};
+```
+
+Read each part:
+
+- `type Product =` names a shape shared by catalogue code. Curly braces enclose its fields.
+- `id: string` is an opaque product identifier represented by text, not a list index.
+- `name: string` is the display name.
+- `priceInPaise: number` stores an integer count of the currency's smaller unit in this example. One hundred paise equals one rupee. A value of 129900 represents 1299 rupees; the production contract must also specify currency and a safe integer range.
+- `available: boolean` is true or false and represents the availability at the time of the response, not a reservation.
+- `Product[]` is a list of product objects.
+- `string | null` allows an opaque continuation cursor or no next page. The vertical bar expresses a union of types.
+
+An opaque cursor is a server-generated continuation value the client passes back unchanged.
+TypeScript types disappear at runtime; validate untrusted response data at the application boundary
+rather than assuming the response conforms to its declared type.
+
+The browser owns what the user typed, which product is focused, and whether a request is pending.
+The server owns accepted product facts and business rules. The frontend may keep a cached
+snapshot, but it must not treat that snapshot as an unlimited guarantee of price or stock.
+
+A derived value is calculated from existing values. For example, the number of displayed
+products can be calculated from the accepted list length rather than independently stored.
+Storing multiple copies of a derived value makes it easier for them to disagree.
+
+## 08. Interface definition: a contract between parts
+
+An API contract defines accepted inputs, outputs, errors and relevant guarantees. A contract
+helps frontend and backend teams work independently without guessing what the other will do.
+
+Consider a fictional paginated search endpoint (an address where a service accepts requests).
+The Uniform Resource Locator (URL) identifies the resource and its location.
+
+```http
+GET /api/products?query=keyboard&limit=20 HTTP/1.1
+Host: shop.example.com
+Accept: application/json
+```
+
+`GET` expresses retrieval. The question mark introduces URL query parameters.
+`query=keyboard` supplies the search text and `limit=20` requests at most twenty items.
+The ampersand separates parameters. A real application encodes user input safely with browser
+URL utilities rather than concatenating arbitrary text into a URL. The host identifies the
+service. JavaScript Object Notation (JSON) is a structured text format commonly used for
+data interchange.
+
+An illustrative successful response body could be:
+
+```json
+{
+  "items": [
+    {
+      "id": "p-42",
+      "name": "Mechanical keyboard",
+      "priceInPaise": 129900,
+      "available": true
+    }
+  ],
+  "nextCursor": null
+}
+```
+
+The list contains one matching product. A null cursor means this result has no continuation.
+A successful HTTP status of 200 means the retrieval succeeded; an empty list can also be a
+successful result. A 400 status can report an invalid request. A 503 status can report temporary
+unavailability. Define the exact contract with the service team, including bounds on the query
+and page size, stable ordering, cursor semantics, authorization where applicable and error fields.
+
+Never rely on a hidden interface control as permission enforcement. Avoid returning sensitive
+fields even if the frontend does not render them.
+
+## 09. Low-level design: what actually happens in the interface?
+
+Break the catalogue feature into responsibilities. The following file tree is illustrative,
+not a framework requirement.
+
+```text
+features/catalogue/
+  components/
+    SearchForm.tsx
+    ProductList.tsx
+    ProductCard.tsx
+  data/
+    searchProducts.ts
+  state/
+    searchState.ts
+  types.ts
+```
+
+The form manages input behavior, the list renders a collection, the card renders one product,
+and the data function handles the request boundary. The state module coordinates the view's
+current query, pending request and accepted response. The types describe the shared shapes.
+
+A `.tsx` file contains TypeScript with JSX, a syntax extension for describing interface elements.
+These are suggested file names, not an implementation you must install. The important decision
+is to keep independent responsibilities clear and avoid circular dependencies.
+
+A simple view state model is:
+
+- Idle: no search has been requested yet.
+- Loading: a request for the current query is pending.
+- Success: the accepted response contains matching items.
+- Empty: the accepted response contains zero items.
+- Error: the current request failed, and the user can retry.
+
+Suppose a user searches for "key" and immediately changes the query to "keyboard".
+The second request could finish before the first. The application must not replace the newer
+results with the older response. Cancellation can reduce wasted work; independently checking
+that a response belongs to the latest query prevents incorrect commits to the interface.
+
+This is a race condition: the order in which operations complete affects correctness. The
+invariant, a condition that should remain true, is that accepted search results correspond to
+the current accepted query.
+
+### Try it: see what the shopper actually sees
+
+Choose the out-of-order scenario and advance once to send "keyboard", then again to send
+"mouse". The mouse response comes back first. Predict what the screen will show when the
+keyboard response arrives last. Compare protected and unprotected response handling.
+
+<SearchStateLab />
+
+With protection, the late keyboard response is ignored; the shopper still sees mouse results.
+Without protection, the search input says mouse while a keyboard appears. That is a correctness
+bug, even when both requests return success. The small lab models request identifiers; a later
+chapter will implement request cancellation and ordering protection in real browser code.
+
+The other scenarios demonstrate loading, empty results, service errors and normal success.
+An empty result is not an error. A failed search must not silently show an empty successful list.
+
+## 10. Trade-offs: local filtering or server filtering?
+
+Scalability is the ability of a system to handle growth while meeting its required qualities.
+Maintainability is the ease of safely understanding, modifying and testing a system.
+A trade-off is a benefit achieved at a cost or with a limitation.
+
+Consider two approaches to the same catalogue. Local filtering downloads all public records
+once and filters in the browser. Server filtering requests a page for the current search
+and leaves the larger data set on the server.
+
+In the following model, each product record is assumed to occupy five hundred bytes of
+uncompressed metadata, and one page holds up to twenty records. This excludes images,
+headers, compression, application code and runtime object overhead.
+
+With two hundred records, the full metadata body is 100,000 bytes, or 100 KB.
+With one hundred thousand records, it is 50,000,000 bytes, or 50 megabytes (MB), using
+decimal units. A page of twenty records is 10 KB. A megabyte here equals one million bytes.
+
+### Try it: design the same shop at two different scales
+
+Start with 200 products and local filtering. Predict how much data must arrive before the
+browser can filter all products. Load the first page, then apply a new search.
+
+<CatalogStrategyLab />
+
+The small local catalogue transfers 100 KB once, then reuses those records. The large local
+catalogue transfers 50 MB. Server filtering transfers only 10 KB for the first page and
+another 10 KB for the next search in this model. Compare the displayed records with the records
+retained in the browser: the screen can show twenty products in every case, even though the
+amount of work is very different.
+
+Neither approach is universally best. Local filtering can be attractive for a bounded, public,
+relatively stable dataset that is affordable to transfer and retain. Server filtering fits a
+large or changing dataset and limits what the browser receives, but needs request handling,
+a reliable service and a well-designed query contract. Actual response times depend on the
+network, processing and cache, so the byte model is not a performance benchmark.
+
+## 11. Production design is more than the happy path
+
+A happy path is the expected successful sequence. A robust design also describes what happens
+when assumptions fail. Include these decisions in the design, not as a late cosmetic fix.
+
+| Risk                  | Design response                           | How to verify                                 |
+| --------------------- | ----------------------------------------- | --------------------------------------------- |
+| Slow service          | Preserve input and announce loading       | Test a delayed response                       |
+| Service unavailable   | Explain failure and allow retry           | Simulate a 503 response                       |
+| Out-of-order response | Accept only the current query             | Return the older response last                |
+| No matches            | Show a helpful empty state                | Search for a nonexistent product              |
+| Untrusted data        | Validate contracts and render text safely | Use invalid response fixtures                 |
+| Keyboard-only use     | Focus, labels and usable results          | Complete search without a mouse               |
+| Large dataset         | Limit response and rendered records       | Measure bytes, memory and interaction latency |
+
+A performance budget is a limit chosen for a measurable aspect of performance, for example
+initial transferred bytes or response latency. It must have assumptions, a measurement
+method and a target environment. Do not claim that a design meets its budget because its
+diagram looks efficient.
+
+An architecture decision record (ADR) is a short document capturing an important decision,
+its context, alternatives and consequences. For example: "Use server-side search for the
+large catalogue because returning all records exceeds our metadata budget. Accept a network
+request per changed query; revisit when offline search becomes a requirement." Record what
+evidence would cause you to change the decision.
+
+## 12. Put the design together
+
+Here is how the same shopping example connects the concepts. Requirements define the expected
+search experience; the architecture separates view, state and data access; the model describes
+a product; the interface defines a paginated response; the low-level design handles loading and
+late responses. The optimization is chosen only after comparing the actual data costs.
+
+Try explaining the design aloud without naming a framework. Then name one condition that
+would change it, such as a requirement to search offline or to show frequently changing stock.
+If you can explain the reason for a change, you are practicing system design rather than
+memorizing architecture vocabulary.
+
+## 13. Knowledge checks
+
+<KnowledgeCheck
+  activityId="quiz.19.01.requirements"
+  question="Which is a non-functional requirement?"
+  options={[
+    "Users can search by product name.",
+    "Search results are usable with a keyboard and meet a defined response budget.",
+    "Users can request another page.",
+  ]}
+  correct={1}
+  explanation="A non-functional requirement sets a quality or constraint on how a feature behaves."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.01.authority"
+  question="Which layer must verify the actual price and stock before accepting a purchase?"
+  options={["The product card alone.", "The user's browser cache.", "The trusted backend service."]}
+  correct={2}
+  explanation="The frontend can display estimates and feedback, but the trusted service enforces purchase rules."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.01.design"
+  question="What belongs primarily in high-level design?"
+  options={[
+    "The main parts of the system, responsibilities and communication boundaries.",
+    "The exact spacing of every button.",
+    "A library choice without requirements.",
+  ]}
+  correct={0}
+  explanation="High-level design explains system structure. Low-level design refines the internal behavior and contracts."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.01.tradeoffs"
+  question="A public catalogue grows from 200 to 100000 records. Which decisions are reasonable to investigate?"
+  options={[
+    "Server-side search with a bounded response size.",
+    "Memory, transfer size, response ordering and user experience.",
+    "Assume downloading every record is always the fastest design.",
+  ]}
+  correct={[0, 1]}
+  explanation="Growth changes constraints. Compare alternatives using explicit budgets and evidence rather than universal rules."
+/>
+
+## 14. Interview practice and assignment
+
+**Interview question: What is the difference between frontend system design and component
+design?**
+
+Explain that system design connects user needs, architecture, data ownership, interfaces
+and quality attributes. Component design refines a particular unit's input, output, state
+and behavior. Both are needed, but neither replaces the other.
+
+**Interview question: How would you design a searchable catalogue?**
+
+Clarify scope, record count, freshness, privacy and devices. Draw the components and request
+flow. Define the data model and paginated API. Compare local and server filtering. Explain
+loading, empty, error, stale-response and keyboard states. Name the measurements that would
+validate your decision. Do not start by listing libraries.
+
+**Hands-on assignment:** design a public searchable employee directory with either 200 or
+100000 fictional records. Do not use real employee information.
+
+1. Write three functional requirements and three measurable non-functional requirements.
+2. Draw the frontend, data access interface and authoritative storage boundaries.
+3. Define an employee record with only fields necessary for the task and a paginated response.
+4. Explain local versus server filtering with an explicit record-size assumption.
+5. Draw normal, empty, unavailable and out-of-order response flows.
+6. Record one architecture decision and the conditions under which you would revisit it.
+
+Expected result: a small architecture proposal that another engineer could implement or
+review without guessing the ownership of data, what the endpoints return, or how errors
+should appear. You have not completed a system design merely by drawing the architecture.
+
+### What comes next in Module 19
+
+[Requirements, Constraints and Capacity Estimation](/learn/system-design-architecture/requirements-constraints-and-capacity-estimation) covers the next design step in greater depth.
+Subsequent chapters cover architecture and state, data and interfaces, rendering and performance,
+production user interfaces, advanced reliability and architecture, and six end-to-end design cases.
+Find published lessons in the [system design module on the roadmap](/roadmap#module-19).
+Planned lessons are not yet published.
+
+## Further reading
+
+- [GreatFrontEnd: The RADIO framework](https://www.greatfrontend.com/front-end-system-design-playbook/framework)
+- [MDN: Client-server overview](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Server-side/First_steps/Client-Server_overview)
+- [MDN: Overview of HTTP](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview)
+- [MDN: Web performance](https://developer.mozilla.org/en-US/docs/Web/Performance)
+- [TypeScript: Everyday types](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)

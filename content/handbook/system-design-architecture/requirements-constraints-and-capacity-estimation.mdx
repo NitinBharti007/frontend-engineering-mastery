@@ -1,0 +1,515 @@
+---
+title: Requirements, Constraints and Capacity Estimation
+description: Translate user needs into measurable requirements, estimate peak traffic and browser costs, and make defensible frontend architecture decisions.
+---
+
+## 01. Start with a problem, not a library
+
+Asha's shop is about to run a big sale. The manager tells Ravi, "Make sure the website is
+fast. We expect many shoppers tomorrow." Ravi could say yes and hope for the best. Instead,
+he asks: how many shoppers, how often do they search, and how long should they wait?
+
+Think of a restaurant preparing for a festival. The chef must estimate how many orders will
+arrive and how much work each order needs. The number of people visiting in an entire day
+does not tell the chef how busy the busiest minute will be.
+
+Frontend capacity planning is the same kind of thinking, but we estimate requests, bytes and
+work on browsers and services. The restaurant is only an analogy; software requests can overlap
+and caches can answer some requests automatically.
+
+In [Introduction to Frontend System Design](/learn/system-design-architecture/introduction-to-frontend-system-design),
+we identified the browser, catalogue service and authoritative product data. In this chapter
+we will turn that design into a set of testable requirements and estimates.
+
+You will learn to:
+
+- Identify users, journeys, scope, constraints and assumptions.
+- Distinguish functional requirements from quality targets and acceptance criteria.
+- Estimate requests, peak load, concurrent work, bandwidth and client-side data size.
+- Explain averages, percentiles and service-level objectives.
+- Choose an architecture based on evidence and record what remains uncertain.
+
+Basic arithmetic is enough. All numbers in the catalogue scenario are fictional assumptions,
+not measured statistics for our platform.
+
+## 02. Discover users and their journeys
+
+A user journey is the sequence of actions a person takes to achieve a goal. A requirement is
+a capability or condition the system must satisfy. Start by identifying who uses the feature,
+why they use it and what can prevent them from completing the journey.
+
+For a public product catalogue, the shopper enters a query, waits for results, reviews names
+and prices, navigates to the next page and opens a product. A keyboard-only shopper must be
+able to complete that same journey. A shopper on a slow mobile connection needs meaningful
+feedback instead of an apparently frozen interface.
+
+Ask the product owner about the supported devices, regions, languages, number of products,
+freshness of prices, expected usage, offline needs, permissions and launch deadline. Ask
+backend colleagues about the existing data contract and its limits. Ask design colleagues
+about the interaction and accessibility requirements. Avoid silently making a business decision
+because an engineering choice seems convenient.
+
+Scope is the work included in a release. For version one, include public search, results,
+pagination and product details. Exclude checkout, private administration, recommendations
+and offline purchasing unless required. Record excluded work; it is not forgotten.
+
+## 03. Functional requirements and acceptance criteria
+
+A functional requirement specifies behavior. An acceptance criterion is an observable condition
+that shows whether a requirement has been fulfilled.
+
+Consider the search requirement. "Users can search" is too vague to test well. Specify that
+a query returns permitted products, the first page contains no more than twenty results,
+an empty successful response displays a no-results message, and an unavailable service displays
+a retry action without losing the input.
+
+A useful acceptance-test structure is Given, When, Then. Given describes the starting state,
+When identifies an action, and Then describes the expected result.
+
+- Given a valid query with matching products, when a shopper submits it, then the interface displays the accepted page of results.
+- Given no matching products, when the service returns an empty successful result, then the interface shows a helpful empty state, not a generic failure.
+- Given that an old request completes after a new request, when the old response arrives, then the current results remain unchanged.
+- Given a keyboard-only shopper, when the shopper completes a search and opens a product, then every required control is reachable and operable.
+
+Acceptance criteria should describe outcomes rather than accidentally requiring one library.
+A requirement for accurate current search results does not by itself require a particular
+state-management package.
+
+## 04. Non-functional requirements, constraints and budgets
+
+Asha says, "I want to search for a keyboard without waiting forever." Ravi now needs to
+turn that wish into something the team can test.
+
+A non-functional requirement specifies a quality or restriction. A constraint is a limit we
+cannot freely change, such as a launch deadline, privacy rule or supported browser. A performance
+budget sets a measurable limit, such as the maximum initial page size.
+
+Think of a budget like a shopping limit. If you have 1,000 rupees, you must choose what fits.
+If the page has a 10 KB metadata budget, decide which fields fit and measure their actual size.
+
+Suppose the team agrees to these example targets for its first release:
+
+- Return at most twenty product records per search page, using a metadata target of ten kilobytes before compression under the record-size assumption below.
+- Measure search-result readiness from the shopper's submission until the correct results appear. Aim for at least 95 percent of eligible searches within one second over a rolling 28-day window.
+- Support keyboard navigation, accessible labels, visible focus and announced loading or error feedback.
+- Never send restricted administration fields to public clients; enforce protected operations at the server.
+- Recover from a temporary failure without losing the query or repeatedly retrying without a limit.
+
+A measurable target needs a population, measurement method, threshold, time window and
+handling of failures. Define eligible searches as real submitted searches, excluding deliberate
+cancellation when a user replaces a query. Include timeouts and failed searches as not meeting
+the readiness target. Measure from the user interaction, not only from server execution.
+
+A budget is not a guarantee. We must test representative devices and networks, then revise
+assumptions or architecture when measurements disagree with the target.
+
+Consider two designs on a low-end phone. One returns a huge list and relies on browser
+filtering. The other sends small result pages but depends on network access. If a launch
+deadline and existing service cannot support the second design, document the risk and a
+smaller release scope rather than promising an unsupported target. The constraint, the
+estimated cost and the evidence needed for release are three different things.
+
+## 05. Capacity estimation: the engineering mental model
+
+### Start with ten shoppers
+
+Imagine ten shoppers each search three times today. That is thirty searches, not ten.
+If each response contains 20 KB of data, the shop sends 600 KB of response bodies. If
+half of those searches happen during one minute, that minute receives fifteen requests.
+
+Capacity estimation means calculating approximate work and resources before building the
+system. A back-of-the-envelope estimate is a quick calculation with clear assumptions.
+Start small enough to understand the multiplication, then scale to the real workload.
+The order of magnitude is the approximate scale, such as hundreds rather than millions.
+
+Use decimal network units consistently:
+
+- A bit is a binary digit; eight bits make one byte.
+- One kilobyte (KB) is 1,000 bytes and one megabyte (MB) is 1,000,000 bytes in this lesson.
+- One gigabyte (GB) is 1,000,000,000 bytes.
+- One kibibyte (KiB) is 1,024 bytes; one mebibyte (MiB) is 1,048,576 bytes.
+- One megabit per second (Mbit/s) is 1,000,000 bits transferred per second.
+- One day has 24 hours, 1,440 minutes or 86,400 seconds.
+
+Be explicit about whether a measurement describes bits, bytes, compressed payloads, decoded
+data or actual allocated memory. A 10 MB file does not necessarily require exactly 10 MB
+of browser memory.
+
+<YouTubeVideo
+  videoId="UC5xf8FbdJc"
+  title="Back-Of-The-Envelope Estimation / Capacity Planning"
+  channel="ByteByteGo"
+  description="Watch for the estimation method and unit conversions. Apply the general system design arithmetic to our frontend traffic, payload and browser constraints rather than treating every infrastructure assumption as a universal rule."
+/>
+
+## 06. Daily users, average traffic and peak traffic
+
+Daily Active Users (DAU) counts distinct active users during a defined day. Monthly Active
+Users (MAU) counts distinct active users over a defined month. Neither is the same as
+concurrent users, the people active at the same instant.
+
+Requests Per Second (RPS) measures request arrival rate. Queries Per Second (QPS) can be
+used for a particular kind of query; define the boundary because a single user action may
+cause several service or database queries.
+
+Assume the catalogue receives 100,000 daily active users, each submitting six searches per
+day. Assume one search request per submitted search, excluding other page resources,
+retries and background requests.
+
+```text
+Search requests per day = 100,000 × 6
+                        = 600,000
+
+Average requests per second = 600,000 ÷ 86,400
+                            ≈ 6.94 RPS
+
+Assumed peak factor = 5
+Estimated peak rate = 6.94 × 5
+                    ≈ 34.72 RPS
+```
+
+A peak factor is a planning assumption expressing how much higher a busy-period arrival
+rate is than the daily average. Five is not a universal industry constant. A sale, a launch
+or synchronized background polling can produce a different traffic shape. Use actual
+traffic distributions when available and include additional requests and retries in the
+appropriate workload.
+
+Do not size a service using only the daily average. Also do not confuse requests per
+second with simultaneous connections, browser tabs or signed-in accounts.
+
+## 07. Concurrent requests and concurrency limits
+
+Imagine Asha sends a search, and Kabir sends another before Asha's reply arrives. Both requests
+are in flight. If Asha's request ends first, only Kabir's remains.
+
+Concurrency means tasks overlap in time. Parallelism means tasks actually execute at the
+same instant. A browser can manage many concurrent network requests even though its JavaScript
+main thread runs one ordinary task at a time.
+
+Here we count unfinished requests, not the total number of people registered with the shop.
+
+For a stable observation interval, Little's Law relates average work in a system (L),
+average arrival or completion rate (lambda), and average time spent in that system (W).
+
+```text
+L = lambda × W
+
+At an estimated busy-period rate of 34.72 requests/second:
+Assume mean request time at that rate = 0.4 seconds
+
+Average in-flight requests ≈ 34.72 × 0.4
+                           ≈ 13.89
+```
+
+This suggests about fourteen requests in flight on average during that modeled busy period.
+It does not predict the maximum concurrent requests or the required number of servers.
+The approximation assumes a sufficiently stable interval and a consistent boundary, with
+mean duration including the time spent in that system. If response duration increases
+under load, recalculate. Do not substitute a tail percentile for the mean in Little's Law.
+
+Active user concurrency is different: it includes people reading, thinking and interacting
+between requests. For example, suppose 600 sessions start each hour during a stable busy period
+and the mean session lasts 10 minutes. The arrival rate is 10 sessions per minute, so the
+average number of simultaneous sessions is approximately 100. These sessions might issue
+requests only occasionally. This is not a count of unique accounts, nor a peak guarantee.
+
+## 08. Bandwidth, transfer cost and caching
+
+Throughput is an achieved rate of useful work or data delivery. Bandwidth is the available
+or allocated transfer capacity. Latency is the elapsed time for an operation.
+
+Assume the metadata body for each search response is 20 KB on the wire. This is a separate
+traffic-planning assumption from the smaller uncompressed design target: for example,
+a richer later response or different payload could reach 20 KB. Measure the actual encoded
+body for the release instead of assuming these numbers are equal.
+
+```text
+Daily response payload = 600,000 × 20,000 bytes
+                       = 12,000,000,000 bytes
+                       = 12 GB/day
+
+Peak payload rate = 34.72 × 20,000 bytes/second
+                  ≈ 694,444 bytes/second
+
+Peak payload bit rate ≈ 694,444 × 8 ÷ 1,000,000
+                      ≈ 5.56 Mbit/s
+```
+
+The calculation excludes request bodies, response headers, images, other resources, retries
+and transport overhead. These are payload estimates, not an infrastructure quote.
+
+Suppose a shared cache satisfies 60 percent of the incoming searches, and assume each
+remaining search generates one origin request. The origin is the service behind the cache.
+The cache-hit ratio is the fraction of eligible requests served by that cache.
+
+```text
+Origin peak requests/second ≈ 34.72 × (1 - 0.60)
+                            ≈ 13.89
+
+Origin response payload ≈ 12 GB × 0.40
+                        = 4.8 GB/day
+```
+
+A shared-cache hit can reduce origin work but still sends data to the browser. A browser
+cache can sometimes avoid a network transfer entirely. A cache may revalidate with the
+origin, and freshness and authorization rules can limit sharing. Never assume the same
+cache-hit ratio applies to private, personalized and public data.
+
+### Try it: a sale is coming
+
+Start at the default assumptions. You are preparing the shop for a large sale. First increase
+the shared-cache hit ratio from 60 percent to 100 percent. Predict whether the bytes sent to
+the shoppers will change. Reset, then increase the daily active users to one million.
+
+<CapacityEstimateLab />
+
+At a 100 percent shared-cache hit ratio, modeled origin traffic becomes zero but the client
+payload remains 12 GB per day. At one million daily users with the original assumptions,
+incoming peak traffic becomes approximately 347.22 requests per second, ten times the
+baseline. A cache and more users affect different boundaries. Use the worked arithmetic
+inside the lab to check the units. These are estimates, not measured service capacity.
+
+## 09. Estimate browser work separately
+
+Traffic estimates describe a service boundary. Frontend design also needs a per-device
+budget. A page that is inexpensive for the server may still be slow or unusable on a phone.
+
+Return to the assumed 500 bytes of uncompressed product metadata per record from Chapter 19.01.
+Keeping 100,000 records in a local data set represents 50 MB of serialized metadata.
+A page of twenty records represents 10 KB. Neither value measures the live JavaScript heap,
+the memory used by a running JavaScript engine.
+
+The runtime object representation, indexes, cached copies, Document Object Model (DOM)
+nodes and decoded images can use additional memory. The DOM is the browser's object
+representation of the document. A decoded image can require far more memory than its
+compressed download. Measure with browser memory tools; do not use a universal multiplier
+for object overhead.
+
+If an image is 1,000 by 1,000 pixels and a hypothetical decoded buffer uses four bytes
+per pixel, its raw buffer is about 4 MB. Real image memory depends on format, decoding,
+browser implementation, resizing, caching and other resources.
+
+A slow connection also matters. An ideal transfer of 100 KB at 1 Mbit/s takes about 0.8
+seconds for the payload alone: multiply bytes by eight, then divide by bits per second.
+Connection setup, server processing, queuing, packet loss and browser rendering can add
+time. Several transfers may overlap. Do not simply add every network timing from a waterfall.
+
+## 10. Latency distributions and percentiles
+
+Asha gets her results quickly. Kabir waits several seconds for the very same shop. Ravi's
+dashboard reports a good average. Does that mean Kabir had a good experience?
+
+An average adds all observations and divides by their count. A percentile asks a different
+question: after sorting from fastest to slowest, what value is at a particular rank? The
+95th percentile (p95) describes the latency below or equal to which at least 95 percent of
+observations fall, using the nearest-rank method in this chapter.
+
+For the nearest-rank method, sort the samples in increasing order, multiply the number
+of samples by the percentile fraction, round upward to a rank starting at one, and select
+that observation. Do not average individual users' percentiles to create a global percentile.
+
+Imagine one hundred requests: ninety are 100 milliseconds, five are 1,000 milliseconds,
+and five are 4,000 milliseconds.
+
+```text
+Mean = (90 × 100 + 5 × 1,000 + 5 × 4,000) ÷ 100
+     = 340 milliseconds
+
+p50 = sample at rank 50 = 100 milliseconds
+p95 = sample at rank 95 = 1,000 milliseconds
+p99 = sample at rank 99 = 4,000 milliseconds
+```
+
+The mean of 340 milliseconds hides a group of very slow requests. A median (p50) can hide
+them too. Tail latency describes the slow end of the distribution. Choose a percentile
+that fits the user journey and inspect sample counts, device groups and traffic patterns.
+
+### Try it: the misleading average
+
+Imagine two shops with an average response time of 340 milliseconds. Which shop would you
+choose? Switch between steady requests and a slow minority. Select p95 and p99 to locate
+the actual observations on the ordered grid.
+
+<LatencyPercentileLab />
+
+With steady requests, every sample takes 340 milliseconds. With a slow minority, 95
+observations meet a one-second target and five take four seconds. Lower the target to
+200 milliseconds: the steady shop has no samples meeting it, while the uneven shop has 90. That is why the desired user experience and the distribution matter more than a
+single average. The two fictional distributions are not measured production traffic.
+
+## 11. Service-level indicators, objectives and agreements
+
+A Service Level Indicator (SLI) is a measured quantity representing a quality of service.
+A Service Level Objective (SLO) is a target for that quantity over a specified window.
+A Service Level Agreement (SLA) is an agreement between parties about service commitments
+and potentially consequences when they are not met.
+
+For the catalogue, define the readiness indicator as eligible searches that successfully
+render the correct results within one second divided by all eligible searches. An empty
+successful result counts as a valid rendered result. Errors and timeouts do not count
+as successful readiness.
+
+An example objective is 95 percent over 28 days. An error budget is the allowed fraction
+or count of events that do not meet the defined objective. If there were 600,000 eligible
+searches in the measurement window, a 95 percent target permits 30,000 non-meeting events.
+This is arithmetic, not a recommendation to accept that many failed searches. A team
+may need a separate stricter correctness or availability objective.
+
+### Worked reliability example
+
+Suppose 100 searches are eligible: 92 return correct results within one second, five return
+correct results after one second, and three fail. The readiness indicator is 92 divided by 100,
+or 92 percent. A 95 percent objective permits five non-meeting searches per hundred, but eight
+did not meet it. The example misses its objective even though 97 requests eventually succeeded.
+
+Do not calculate the indicator using only successful requests; that would hide failures.
+Use an objective that matches the product and consequences of failure. A checkout service
+can have different reliability requirements from optional recommendations.
+
+## 12. Frontend experience metrics and verification
+
+Core Web Vitals measure important dimensions of real-user web experience. The current good
+thresholds are Largest Contentful Paint (LCP) at most 2.5 seconds, Interaction to Next Paint
+(INP) at most 200 milliseconds, and Cumulative Layout Shift (CLS) at most 0.1, assessed at
+the 75th percentile of page experiences for the relevant device groups.
+
+LCP approximates when the largest eligible visible content element is rendered. INP
+evaluates interaction responsiveness over a visit. CLS quantifies unexpected visual movement
+and is unitless. These metrics complement the catalogue-specific search readiness indicator;
+they do not directly measure whether the backend returned the correct data.
+
+Real-user monitoring measures experiences in actual visits. Laboratory tests measure
+controlled scenarios and are valuable for repeatability and regression detection. Neither
+replaces the other. Automated checks can enforce payload and timing budgets under a defined
+test environment. Field measurements help confirm whether the target is achieved in use.
+
+### Try a real browser investigation
+
+Open the browser's Developer Tools (DevTools), navigate to a public page and open Network.
+Reload the page, inspect resource sizes and timing, then compare a repeat visit. Restore any
+network throttling or cache settings after the exercise.
+
+In the Console, run this read-only JavaScript snippet on a page you are permitted to inspect:
+
+```js
+const resources = performance.getEntriesByType("resource");
+const sizes = resources.map((resource) => ({
+  type: resource.initiatorType,
+  bytes: resource.transferSize,
+}));
+console.table(sizes);
+```
+
+The first line declares a constant named resources and calls the browser's performance
+interface. The string "resource" selects resource timing entries. The map method transforms
+each entry without modifying the original list. The arrow function receives one resource,
+returns an object with its initiating category and reported transfer size in bytes, and
+produces a new array named sizes. The final line displays the array in a console table.
+
+For example, a row with type img and bytes 12000 indicates an image resource with 12,000
+reported transferred bytes. Each row describes a resource timing entry, not a user or a
+service request-rate measurement.
+
+The reported transfer size is not an exact packet count. Cached resources and cross-origin
+timing restrictions may yield zero. An entry buffer may not include every historical request.
+Use the Network panel for context, and do not publish resource URLs or private request data.
+
+## 13. Turn estimates into decisions
+
+Suppose the catalogue grows from 200 records to 100,000 records, and the product team requires
+fresh results with a small first-page payload. Server filtering with bounded pagination is
+a sensible candidate. A small local catalogue could be an alternative when the data is public,
+stable and affordable to transfer. If users must search offline, a different local-data and
+synchronization design may be needed.
+
+Use the calculations to explain why a decision fits the stated constraints. Identify uncertainty:
+traffic peaks, cache effectiveness, actual body sizes, slow device behavior and service capacity.
+Plan a measured experiment instead of treating rough estimates as benchmark results.
+
+An Architecture Decision Record (ADR) can capture the context, decision, alternatives,
+consequences and review trigger. For example, choose bounded server search for the large
+catalogue, then revisit if measured search readiness misses the objective or offline search
+becomes essential.
+
+## 14. Knowledge checks
+
+<KnowledgeCheck
+  activityId="quiz.19.02.requirements"
+  question="Which statement is an observable functional acceptance criterion?"
+  options={[
+    "Use a particular JavaScript library.",
+    "An empty successful search shows a no-results state.",
+    "Make the system infinitely scalable.",
+  ]}
+  correct={1}
+  explanation="Acceptance criteria describe observable behavior rather than choosing a tool or an impossible target."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.02.traffic"
+  question="86400 users each make two searches per day. What is the average rate?"
+  options={["1 request/second", "2 requests/second", "20 requests/second"]}
+  correct={1}
+  explanation="Multiply users by two searches, then divide 172800 requests by 86400 seconds."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.02.cache"
+  question="A shared cache hits for 60% of incoming searches. What follows in our simplified model?"
+  options={[
+    "Origin requests fall to 40% of incoming requests.",
+    "The browser downloads zero data for every shared-cache hit.",
+    "Cache hits guarantee fresh data forever.",
+  ]}
+  correct={0}
+  explanation="A shared cache can respond to the browser without forwarding a request to the origin."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.02.percentile"
+  question="Which measurements can reveal a slow minority of users?"
+  options={[
+    "Only the mean of all requests.",
+    "High percentiles and distributions segmented by relevant device or network groups.",
+    "Only the number of registered accounts.",
+  ]}
+  correct={1}
+  explanation="Tail measurements reveal experiences that a single average can hide."
+/>
+
+## 15. Interview practice and hands-on assignment
+
+An interviewer says, "Design a product search page for one million users." Ask whether
+that means daily active users, monthly users or concurrent users; clarify usage, data size,
+peak events, network conditions, latency, freshness, privacy and what is in scope.
+
+Explain your calculation with units and assumptions. Separate total service traffic, cache
+and origin traffic, and resource use on each client device. Estimate request rates and
+transfer costs, but avoid claiming a server count without capacity measurements.
+
+For practice, design a fictional course catalogue with 50,000 daily users, eight searches
+per user per day, a four-times peak factor, a 25 KB encoded response body, a 50 percent
+shared-cache hit ratio and a mean origin-request duration of 300 milliseconds.
+
+1. Identify three functional requirements and three quality targets.
+2. Calculate daily searches, average and peak incoming request rates, origin peak rate, daily client and origin response payload, and average in-flight origin requests at the modeled peak.
+3. Compare retaining 50,000 records at 500 bytes each with fetching twenty records at a time.
+4. Explain a concrete failure path, measurement plan, and cache assumption that may be wrong.
+
+Check your model against the following expected results: 400,000 searches/day, about 4.63
+average requests/second, about 18.52 peak incoming requests/second, about 9.26 peak origin
+requests/second, 10 GB/day client response payload, 5 GB/day origin response payload, and
+about 2.78 average in-flight origin requests at that modeled peak. The full metadata model
+is 25 MB, compared with 10 KB for twenty records.
+
+Before continuing, be able to explain the difference between a requirement, constraint,
+assumption, budget and measured result. Be able to justify a design choice without relying
+on memorized scale numbers.
+
+## Further reading
+
+- [Google Site Reliability Engineering: Service Level Objectives](https://sre.google/sre-book/service-level-objectives/)
+- [Web.dev: Web Vitals](https://web.dev/articles/vitals)
+- [Web.dev: Defining Core Web Vitals thresholds](https://web.dev/articles/defining-core-web-vitals-thresholds)
+- [MDN: Resource Timing](https://developer.mozilla.org/en-US/docs/Web/API/Performance_API/Resource_timing)
+- [MDN: Resource transfer size](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/transferSize)
