@@ -116,6 +116,13 @@ export const chapters: readonly Chapter[] = [
     title: "Application Architecture, Boundaries and Patterns",
     minutes: 100,
   },
+  {
+    id: "19.04",
+    moduleId: 19,
+    slug: "state-ownership-and-client-data-flow",
+    title: "State Ownership and Client Data Flow",
+    minutes: 90,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {

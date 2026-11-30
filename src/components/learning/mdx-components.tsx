@@ -9,6 +9,7 @@ import { CatalogStrategyLab, SystemDesignFlowLab } from "./system-design-labs";
 import { CapacityEstimateLab, LatencyPercentileLab } from "./capacity-labs";
 import { ArchitectureMap, SearchStateLab } from "./system-design-visuals";
 import { RequirementsStory } from "./requirements-story";
+import { CartOwnershipLab, CheckoutMachineLab, StateHomeLab } from "./state-labs";
 import {
   ArchitectureImpactLab,
   BoundaryWorkshop,
@@ -40,6 +41,9 @@ export const handbookComponents: MDXComponents = {
   ArchitectureMap,
   SearchStateLab,
   RequirementsStory,
+  CartOwnershipLab,
+  CheckoutMachineLab,
+  StateHomeLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,

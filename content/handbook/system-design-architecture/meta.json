@@ -3,6 +3,7 @@
   "pages": [
     "introduction-to-frontend-system-design",
     "requirements-constraints-and-capacity-estimation",
-    "application-architecture-boundaries-and-patterns"
+    "application-architecture-boundaries-and-patterns",
+    "state-ownership-and-client-data-flow"
   ]
 }

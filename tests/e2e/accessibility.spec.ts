@@ -55,6 +55,7 @@ for (const route of [
   "/learn/system-design-architecture/introduction-to-frontend-system-design",
   "/learn/system-design-architecture/requirements-constraints-and-capacity-estimation",
   "/learn/system-design-architecture/application-architecture-boundaries-and-patterns",
+  "/learn/system-design-architecture/state-ownership-and-client-data-flow",
 ]) {
   test("mobile WCAG scan: " + route, async ({ page }, info) => {
     await page.setViewportSize({ width: 390, height: 844 });
