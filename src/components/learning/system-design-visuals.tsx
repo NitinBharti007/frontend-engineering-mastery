@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Database, Monitor, Server } from "lucide-react";
 import { searchTimeline, type SearchScenario } from "@/lib/search-state-model";
-import { StoryBeat, type StoryPose } from "./learning-story";
+import { StoryBeat, StoryProgress, type StoryPose } from "./learning-story";
 
 export function ArchitectureMap() {
   return (
@@ -90,6 +90,11 @@ export function SearchStateLab() {
     pose = "worried";
     quote = "The shop couldn't load. At least my search is still here.";
   }
+  const canDecide = scenario === "out-of-order" && step === timeline.length - 2;
+  const labels =
+    scenario === "out-of-order"
+      ? ["Ready", "Keyboard", "Mouse", "First reply", "Late reply"]
+      : ["Ready", "Search", "Reply"];
   const nextSnapshot = timeline[step + 1];
   const nextAction = nextSnapshot?.event.startsWith("Request")
     ? "Send " + nextSnapshot.query + " search"
@@ -97,8 +102,11 @@ export function SearchStateLab() {
 
   return (
     <section className="core-panel mdx-interaction web-lab" aria-label="Search state lab">
-      <strong>Help Asha find the right product</strong>
-      <p>Try the late response story. Change the protection setting and replay to spot the bug.</p>
+      <div className="story-mission">
+        <span className="eyebrow">Mission · Debug the shop</span>
+        <strong>Help Asha find the right product</strong>
+        <p>Follow her search, then decide what to do when an older reply arrives.</p>
+      </div>
       <div className="core-row core-wrap" role="group" aria-label="Search scenario">
         {scenarios.map((item) => (
           <button
@@ -146,55 +154,78 @@ export function SearchStateLab() {
           <span>Scene {step + 1}</span>
           <span>of {timeline.length}</span>
         </div>
-        <StoryBeat person="asha" pose={pose} quote={quote} />
-        <div className="search-demo">
-          <span className="eyebrow">Shop preview</span>
-          <div className="search-demo-input">
-            <span>Search input</span>
-            <strong>{snapshot.query || "(empty)"}</strong>
-          </div>
-          <p>{screen}</p>
-          {phase === "loading" && (
-            <div className="shop-loading" aria-hidden="true">
-              <span />
-              <span />
+        <StoryProgress current={step} labels={labels} />
+        <div className="story-split">
+          <StoryBeat person="asha" pose={pose} quote={quote} />
+          <div className="search-demo" data-phase={phase}>
+            <div className="shop-window-header">
+              <span className="shop-window-dots" aria-hidden="true" />
+              <span>Tech Shop</span>
             </div>
-          )}
-          {snapshot.items.map((item) => (
-            <div className="catalog-result-example story-product" key={item.name}>
-              <svg viewBox="0 0 84 60" aria-hidden="true">
-                {item.name === "Wireless mouse" ? (
-                  <>
-                    <rect x="23" y="4" width="38" height="52" rx="19" fill="#526779" />
-                    <path d="M42 5V24M23 25H61" stroke="#d4e4ed" strokeWidth="2" />
-                    <rect x="39" y="12" width="6" height="10" rx="3" fill="#92cbbd" />
-                  </>
-                ) : (
-                  <>
-                    <rect x="3" y="12" width="78" height="36" rx="5" fill="#526779" />
-                    {Array.from({ length: 24 }, (_, index) => (
-                      <rect
-                        key={index}
-                        x={8 + (index % 8) * 9}
-                        y={17 + Math.floor(index / 8) * 9}
-                        width="6"
-                        height="6"
-                        rx="1"
-                        fill="#d4e4ed"
-                      />
-                    ))}
-                  </>
-                )}
-              </svg>
-              <div>
-                <strong>{item.name}</strong>
-                <p>{item.price}</p>
+            <span className="eyebrow">What Asha sees</span>
+            <div className="search-demo-input">
+              <span>Search input</span>
+              <strong>{snapshot.query || "(empty)"}</strong>
+            </div>
+            <p>{screen}</p>
+            {phase === "loading" && (
+              <div className="shop-loading" aria-hidden="true">
+                <span />
+                <span />
               </div>
+            )}
+            {snapshot.items.map((item) => (
+              <div className="catalog-result-example story-product" key={item.name}>
+                <svg viewBox="0 0 84 60" aria-hidden="true">
+                  {item.name === "Wireless mouse" ? (
+                    <>
+                      <rect x="23" y="4" width="38" height="52" rx="19" fill="#526779" />
+                      <path d="M42 5V24M23 25H61" stroke="#d4e4ed" strokeWidth="2" />
+                      <rect x="39" y="12" width="6" height="10" rx="3" fill="#92cbbd" />
+                    </>
+                  ) : (
+                    <>
+                      <rect x="3" y="12" width="78" height="36" rx="5" fill="#526779" />
+                      {Array.from({ length: 24 }, (_, index) => (
+                        <rect
+                          key={index}
+                          x={8 + (index % 8) * 9}
+                          y={17 + Math.floor(index / 8) * 9}
+                          width="6"
+                          height="6"
+                          rx="1"
+                          fill="#d4e4ed"
+                        />
+                      ))}
+                    </>
+                  )}
+                </svg>
+                <div>
+                  <strong>{item.name}</strong>
+                  <p>{item.price}</p>
+                </div>
+              </div>
+            ))}
+            {stale && (
+              <p className="search-demo-warning">Incorrect: the result belongs to an older query.</p>
+            )}
+          </div>
+        </div>
+        <div className="story-request-timeline">
+          <strong>Behind the screen</strong>
+          {snapshot.requests.length === 0 && <p>No search requests yet.</p>}
+          {snapshot.requests.map((request) => (
+            <div className="story-request" key={request.id} data-state={request.status}>
+              <span className="story-request-id">{request.id}</span>
+              <span>{request.query}</span>
+              <span className="story-request-state">
+                {request.status === "pending" && "Waiting for reply"}
+                {request.status === "received" && "Reply received"}
+                {request.status === "ignored" && "Late reply ignored"}
+                {request.status === "failed" && "Service error"}
+              </span>
             </div>
           ))}
-          {stale && (
-            <p className="search-demo-warning">Incorrect: the result belongs to an older query.</p>
-          )}
         </div>
         <div className="lab-guide">
           <strong>{snapshot.event}</strong>
@@ -206,7 +237,45 @@ export function SearchStateLab() {
           </details>
         </div>
       </div>
-      <div className="core-row core-wrap">
+      {canDecide && (
+        <div className="story-insight">
+          <strong>The keyboard reply is about to arrive. You're in control.</strong>
+          <p>Asha wants a mouse now. Which result should the browser keep?</p>
+          <div className="story-choice-grid">
+            <button
+              type="button"
+              className="fem-action core-smallbtn"
+              onClick={() => {
+                setProtect(true);
+                setStep(step + 1);
+              }}
+            >
+              Keep the mouse
+            </button>
+            <button
+              type="button"
+              className="fem-action core-smallbtn"
+              onClick={() => {
+                setProtect(false);
+                setStep(step + 1);
+              }}
+            >
+              Show the keyboard
+            </button>
+          </div>
+        </div>
+      )}
+      {step === timeline.length - 1 && scenario === "out-of-order" && (
+        <div className="story-insight">
+          <strong>{stale ? "You reproduced the bug!" : "You protected the latest search."}</strong>
+          <p>
+            {stale
+              ? "Replay and keep only the latest request to fix the wrong product."
+              : "The request identifier prevents an older reply from overwriting the current result."}
+          </p>
+        </div>
+      )}
+      <div className="story-action-row">
         <button
           type="button"
           className="fem-action core-smallbtn"

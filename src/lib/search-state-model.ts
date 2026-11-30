@@ -35,12 +35,19 @@ function eventsFor(scenario: SearchScenario): Event[] {
   return [first, response];
 }
 
+type RequestState = {
+  id: number;
+  query: string;
+  status: "pending" | "received" | "ignored" | "failed";
+};
+
 type Snapshot = {
   query: string;
   resultQuery: string;
   requestId: number;
   phase: "idle" | "loading" | "success" | "empty" | "error";
   items: Product[];
+  requests: RequestState[];
   event: string;
   explanation: string;
 };
@@ -52,6 +59,7 @@ export function searchTimeline(scenario: SearchScenario, protect: boolean) {
     requestId: 0,
     phase: "idle",
     items: [],
+    requests: [],
     event: "Ready to search",
     explanation: "No request has been submitted yet.",
   };
@@ -66,12 +74,16 @@ export function searchTimeline(scenario: SearchScenario, protect: boolean) {
         requestId: event.id,
         phase: "loading",
         items: [],
+        requests: [...state.requests, { id: event.id, query: event.query, status: "pending" }],
         event: "Request " + event.id + " sent: " + event.query,
         explanation: "The screen keeps the query and shows loading while waiting for a reply.",
       };
     } else if (protect && state.requestId !== event.id) {
       state = {
         ...state,
+        requests: state.requests.map((request) =>
+          request.id === event.id ? { ...request, status: "ignored" } : request,
+        ),
         event: "Late response " + event.id + " ignored",
         explanation: "Its request ID differs from the latest request. Keep the current results.",
       };
@@ -86,6 +98,9 @@ export function searchTimeline(scenario: SearchScenario, protect: boolean) {
         ...state,
         resultQuery: query,
         items,
+        requests: state.requests.map((request) =>
+          request.id === event.id ? { ...request, status: failed ? "failed" : "received" } : request,
+        ),
         phase: failed ? "error" : items.length ? "success" : "empty",
         event: "Response " + event.id + ": " + (failed ? "503" : "200 OK"),
         explanation,

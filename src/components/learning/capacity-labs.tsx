@@ -59,14 +59,20 @@ export function CapacityEstimateLab() {
 
   return (
     <section className="core-panel mdx-interaction web-lab" aria-label="Capacity estimate lab">
-      <strong>Ravi's big sale challenge</strong>
+      <div className="story-mission">
+        <span className="eyebrow">Mission · Prepare for the sale</span>
+        <strong>Ravi's big sale challenge</strong>
+        <p>Choose a scenario. Watch how much work reaches the shop service.</p>
+      </div>
       <StoryBeat
         person="ravi"
-        pose={input.users > baseline.users ? "worried" : "explain"}
+        pose={input.cacheHitPercent === 100 ? "happy" : input.users > baseline.users ? "worried" : "explain"}
         quote={
-          input.users > baseline.users
-            ? "Ten times the usual shoppers! Can our service keep up?"
-            : "A sale is coming. Let's plan before we release."
+          input.cacheHitPercent === 100
+            ? "The cache handles everything in this ideal model!"
+            : input.users > baseline.users
+              ? "Ten times the usual shoppers! Can our service keep up?"
+              : "A sale is coming. Let's plan before we release."
         }
       >
         <p>Choose a situation first. Watch the workload change before looking at the maths.</p>
@@ -94,72 +100,55 @@ export function CapacityEstimateLab() {
           All searches cached
         </button>
       </div>
-      <details className="story-details" open>
-        <summary>Change the assumptions</summary>
-        <div className="capacity-controls">
-        {controls.map(({ key, label, values }) => (
-          <label key={key}>
-            <span>{label}</span>
-            <select
-              value={input[key]}
-              onChange={(event) => {
-                setInput({ ...input, [key]: Number(event.target.value) });
-              }}
-            >
-              {values.map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </select>
-          </label>
-        ))}
-        </div>
-      </details>
       <div className="web-flow-detail" role="status">
         <div className="story-traffic">
           <div className="story-traffic-row">
             <strong>Shoppers send searches</strong>
-            <span>{decimal(result.peak)} per second at peak</span>
+            <p>{decimal(result.peak)} incoming requests/second at modeled peak</p>
             <div className="story-requests" aria-hidden="true">
               {Array.from({ length: 20 }, (_, index) => (
                 <span key={index} data-hit={index < input.cacheHitPercent / 5} />
               ))}
             </div>
-            <p>Each square is one of 20 illustrative searches.</p>
+            <p>These 20 symbols illustrate the proportion of searches, not the actual rate.</p>
           </div>
-          <div className="story-traffic-row">
-            <strong>Cache answers {input.cacheHitPercent}%</strong>
-            <p>These searches do not need to reach the origin in this model.</p>
+          <div className="traffic-branches">
+            <div className="traffic-branch">
+              <span className="eyebrow">Cache hit</span>
+              <strong>{input.cacheHitPercent}% answered here</strong>
+              <div className="traffic-bar" aria-hidden="true">
+                <span style={{ width: input.cacheHitPercent + "%" }} />
+              </div>
+              <p>Already stored results can return directly to the shopper.</p>
+            </div>
+            <div className="traffic-branch">
+              <span className="eyebrow">Cache miss</span>
+              <strong>{100 - input.cacheHitPercent}% forwarded</strong>
+              <div className="traffic-bar" data-origin="true" aria-hidden="true">
+                <span style={{ width: 100 - input.cacheHitPercent + "%" }} />
+              </div>
+              <p>{decimal(result.originPeak)} origin requests/second at modeled peak</p>
+            </div>
           </div>
-          <div className="story-traffic-row">
-            <strong>Origin handles the rest</strong>
-            <span>{decimal(result.originPeak)} per second</span>
-            <p>Even cached results still travel back to shoppers.</p>
+          <div className="story-insight">
+            <strong>Every shopper still gets a response.</strong>
+            <p>
+              Client response payload: {decimal(result.clientGB)} GB/day. A shared cache reduces
+              origin work, not the response body bytes reaching clients.
+            </p>
           </div>
         </div>
-        <dl className="learning-state-grid">
-          {metrics.map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="capacity-boundaries">
-          <div>
-            <strong>Browser to shared cache</strong>
-            <p>{decimal(result.peak)} incoming requests/second at modeled peak</p>
-          </div>
-          <div>
-            <strong>Cache to origin</strong>
-            <p>{decimal(result.originPeak)} origin requests/second at modeled peak</p>
-            <div className="capacity-share" aria-hidden="true">
-              <span style={{ width: 100 - input.cacheHitPercent + "%" }} />
-            </div>
-            <p>Origin share: {100 - input.cacheHitPercent}% of requests</p>
-          </div>
-        </div>
+        <details className="story-details">
+          <summary>See all eight estimates</summary>
+          <dl className="learning-state-grid">
+            {metrics.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
         <details className="story-details">
           <summary>Follow the maths step by step</summary>
           <p>Daily searches: users × searches per user.</p>
@@ -179,6 +168,28 @@ export function CapacityEstimateLab() {
           <p>Shared-cache hits reduce origin traffic, not the response bytes sent to shoppers.</p>
         </details>
       </div>
+      <details className="story-details">
+        <summary>Change the assumptions</summary>
+        <div className="capacity-controls">
+          {controls.map(({ key, label, values }) => (
+            <label key={key}>
+              <span>{label}</span>
+              <select
+                value={input[key]}
+                onChange={(event) => {
+                  setInput({ ...input, [key]: Number(event.target.value) });
+                }}
+              >
+                {values.map((value) => (
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </div>
+      </details>
       <button type="button" className="fem-action core-smallbtn" onClick={() => setInput(baseline)}>
         Reset
       </button>
@@ -210,11 +221,16 @@ export function LatencyPercentileLab() {
   const fastReady = elapsed >= fastTime;
   const slowReady = elapsed >= slowTime;
   const finished = elapsed >= slowTime;
+  const clockPosition = (elapsed / slowTime) * 100;
+  const fastPosition = (fastTime / slowTime) * 100;
 
   return (
     <section className="core-panel mdx-interaction web-lab" aria-label="Latency distribution lab">
-      <strong>Two shoppers. Same shop. Different experiences.</strong>
-      <p>Choose a case and advance the story. Asha has a fast sample; Kabir has a slow sample.</p>
+      <div className="story-mission">
+        <span className="eyebrow">Mission · Find the hidden slow experience</span>
+        <strong>Two shoppers. Same shop. Different experiences.</strong>
+        <p>Advance the clock to see each result arrive. Both cases average 340 milliseconds.</p>
+      </div>
       <div className="core-row core-wrap" role="group" aria-label="Latency scenario">
         <button
           type="button"
@@ -240,24 +256,46 @@ export function LatencyPercentileLab() {
         </button>
       </div>
       <section className="story-experience" aria-label="Shopper experience" aria-live="polite">
-        <span className="eyebrow">Example clock: {elapsed} ms</span>
-        <StoryBeat
-          person="asha"
-          pose={fastReady ? "happy" : "tap"}
-          quote={fastReady ? "My results are here!" : "I'm searching for a keyboard."}
-        >
-          <p>{fastReady ? "Results ready after " + fastTime + " ms." : "Waiting for results."}</p>
-        </StoryBeat>
-        <StoryBeat
-          person="kabir"
-          pose={slowReady ? "happy" : moment === 0 ? "tap" : "worried"}
-          quote={slowReady ? "Finally, my results!" : "I'm still waiting."}
-        >
-          <p>{slowReady ? "Results ready after " + slowTime + " ms." : "Waiting for results."}</p>
-        </StoryBeat>
+        <div className="story-clock">
+          <span className="eyebrow">Example clock</span>
+          <strong>{elapsed} ms</strong>
+        </div>
+        <div className="story-split">
+          <StoryBeat
+            person="asha"
+            pose={fastReady ? "happy" : "tap"}
+            quote={fastReady ? "My results are here!" : "I'm searching for a keyboard."}
+          >
+            <p>{fastReady ? "Results ready after " + fastTime + " ms." : "Waiting for results."}</p>
+          </StoryBeat>
+          <StoryBeat
+            person="kabir"
+            pose={slowReady ? "happy" : moment === 0 ? "tap" : "worried"}
+            quote={slowReady ? "Finally, my results!" : "I'm still waiting."}
+          >
+            <p>{slowReady ? "Results ready after " + slowTime + " ms." : "Waiting for results."}</p>
+          </StoryBeat>
+        </div>
+        <div className="story-time-comparison">
+          <div>
+            <span>Asha · {fastTime} ms</span>
+            <div className="story-time-track" aria-hidden="true">
+              <span style={{ width: Math.min(clockPosition, fastPosition) + "%" }} />
+              <i style={{ left: fastPosition + "%" }} />
+            </div>
+          </div>
+          <div>
+            <span>Kabir · {slowTime} ms</span>
+            <div className="story-time-track" aria-hidden="true">
+              <span style={{ width: clockPosition + "%" }} />
+              <i style={{ left: "100%" }} />
+            </div>
+          </div>
+          <p>Both timelines use the same scale. The marker shows when each reply arrives.</p>
+        </div>
         <p>The two shoppers illustrate actual values from the selected fictional distribution.</p>
       </section>
-      <div className="core-row core-wrap">
+      <div className="story-action-row">
         <button
           type="button"
           className="fem-action fem-action-primary core-smallbtn"
@@ -303,7 +341,12 @@ export function LatencyPercentileLab() {
             </span>
           ))}
         </div>
-        <p>One square per ordered observation. Filled squares meet the target.</p>
+        <div className="story-grid-legend">
+          <span><i data-meets="true" /> Within target</span>
+          <span><i data-meets="false" /> Over target</span>
+          <span><i data-rank="true" /> Selected rank</span>
+        </div>
+        <p>Read from left to right, top to bottom: one square per sorted observation.</p>
         <div className="lab-guide">
           <strong>Read the selected rank</strong>
           <p>

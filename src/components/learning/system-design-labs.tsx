@@ -92,12 +92,16 @@ export function SystemDesignFlowLab() {
             return <StoryBeat person="asha" pose="tap" quote="I need a keyboard. Let me search." />;
           }
           if (message.to === 0) {
-            const quote = failed ? "Oh! The shop could not load my results." : "Found it! Rs. 1,299.";
+            const quote = failed
+              ? "Oh! The shop could not load my results."
+              : "Found it! Rs. 1,299.";
             return <StoryBeat person="asha" pose={failed ? "worried" : "happy"} quote={quote} />;
           }
           return (
             <StoryBeat person="ravi" pose="explain" quote="The service checks the product records.">
-              <p>The code does this automatically. Ravi is explaining it, not handling each request.</p>
+              <p>
+                The code does this automatically. Ravi is explaining it, not handling each request.
+              </p>
             </StoryBeat>
           );
         }}
@@ -126,10 +130,17 @@ export function CatalogStrategyLab() {
   const searchEffect = local
     ? "The second search reuses the records already in memory."
     : "The second search needs another page from the server.";
+  const transferredKB = totalBytes / 1000;
+  const transferLabel = transferredKB >= 1000 ? transferredKB / 1000 + " MB" : transferredKB + " KB";
+  const transferState = phase === 0 ? "Ready to transfer" : phase === 2 && local ? "Reused locally" : "Delivered";
 
   return (
     <section className="core-panel mdx-interaction web-lab" aria-label="Catalogue strategy lab">
-      <strong>Can Asha's phone carry the whole catalogue?</strong>
+      <div className="story-mission">
+        <span className="eyebrow">Mission · Choose a data strategy</span>
+        <strong>Can Asha's phone carry the whole catalogue?</strong>
+        <p>Try both designs. Compare what arrives, not just what the screen shows.</p>
+      </div>
       <StoryBeat
         person="asha"
         pose={phase === 0 ? "think" : "happy"}
@@ -191,18 +202,25 @@ export function CatalogStrategyLab() {
             <span>{records} products</span>
           </div>
           <div className="story-transfer-channel">
-            <span aria-hidden="true">↓</span>
+            <span className="story-transfer-direction" aria-hidden="true">
+              {phase === 2 && local ? "↻" : "↓"}
+            </span>
             <div
               key={strategy + phase + records}
               className="story-parcel"
               data-travel={phase === 1 || (phase === 2 && !local)}
             >
-              {phase === 2 && local ? "No new transfer" : local ? "Whole catalogue" : "20 matches"}
+              {phase === 0
+                ? "Not sent yet"
+                : phase === 2 && local
+                  ? "No new transfer"
+                  : firstPayload + " delivered"}
             </div>
           </div>
           <div className="story-transfer-end">
             <strong>Asha's device</strong>
             <span>{retained} records currently retained</span>
+            <span className="story-transfer-label">{transferState}</span>
           </div>
         </div>
         <div className="catalog-compare">
@@ -214,6 +232,11 @@ export function CatalogStrategyLab() {
             <span>Server filtering · first load</span>
             <strong>10 KB</strong>
           </div>
+        </div>
+        <div className="story-insight">
+          <span className="eyebrow">What changed?</span>
+          <strong>{transferLabel} transferred so far</strong>
+          <p>{phase === 2 ? searchEffect : "The visible result limit stays at 20 products."}</p>
         </div>
         <dl className="learning-state-grid">
           <div>
@@ -255,12 +278,12 @@ export function CatalogStrategyLab() {
                   <span key={index}>{index + 1}</span>
                 ))}
               </div>
-              <p>These numbered cells represent the rest of the example result page.</p>
+              <p>The grid represents all 20 visible records, including the illustrated product.</p>
             </>
           )}
         </div>
       </div>
-      <div className="core-row core-wrap">
+      <div className="story-action-row">
         <button
           type="button"
           className="fem-action fem-action-primary core-smallbtn"

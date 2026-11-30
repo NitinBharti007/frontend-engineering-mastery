@@ -89,7 +89,9 @@ test("shop preview distinguishes correct and stale search results", async ({ pag
   await expect(status).toContainText("Your search is preserved");
 });
 
-test("requirements conversation connects shopper needs to engineering decisions", async ({ page }) => {
+test("requirements conversation connects shopper needs to engineering decisions", async ({
+  page,
+}) => {
   await page.goto(chapter);
   const lab = page.getByRole("region", { name: "Requirements conversation" });
   await expect(lab.getByRole("status")).toContainText("Functional requirements");
@@ -97,4 +99,24 @@ test("requirements conversation connects shopper needs to engineering decisions"
   await expect(lab.getByRole("status")).toContainText("Non-functional requirements");
   await lab.getByRole("button", { name: "What limits our design?" }).click();
   await expect(lab.getByRole("status")).toContainText("Constraints");
+});
+
+test("learner can choose the outcome of the late reply at narrow mobile width", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(chapter);
+  const lab = page.getByRole("region", { name: "Search state lab" });
+  const next = lab.getByRole("button", { name: "Next event" });
+  for (let index = 0; index < 3; index++) await next.click();
+  await expect(lab.getByText("Waiting for reply", { exact: true })).toBeVisible();
+  await lab.getByRole("button", { name: "Show the keyboard" }).click();
+  await expect(lab.getByText("You reproduced the bug!")).toBeVisible();
+  await expect(lab.getByRole("status")).toContainText("Incorrect:");
+  await lab.getByRole("button", { name: "Previous event" }).click();
+  await lab.getByRole("button", { name: "Keep the mouse" }).click();
+  await expect(lab.getByText("You protected the latest search.")).toBeVisible();
+  await expect(lab.getByText("Late reply ignored", { exact: true })).toBeVisible();
+  expect(await lab.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(
+    true,
+  );
 });

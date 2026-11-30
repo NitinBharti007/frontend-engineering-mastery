@@ -9,7 +9,8 @@ test("capacity lab recomputes origin load and retains client delivery", async ({
   const status = lab.getByRole("status");
   await expect(status).toContainText("34.72");
   await expect(status).toContainText("13.89");
-  await expect(status).toContainText("12.00");
+  await expect(status).toContainText("Client response payload: 12.00 GB/day");
+  await lab.getByText("Change the assumptions", { exact: true }).click();
   await lab.getByLabel("Shared-cache hits (%)").selectOption("100");
   await expect(status).toContainText("0.00 origin requests/second");
   await expect(status).toContainText("12.00");
@@ -69,6 +70,9 @@ test("sale and latency stories expose meaningful choices", async ({ page }) => {
   await expect(story.getByText("Results ready after 340 ms.", { exact: true })).toHaveCount(2);
   await expect(latency.getByRole("button", { name: "Receive remaining result" })).toBeDisabled();
   expect(
-    await story.locator(".story-head").first().evaluate((el) => getComputedStyle(el).animationName),
+    await story
+      .locator(".story-head")
+      .first()
+      .evaluate((el) => getComputedStyle(el).animationName),
   ).toBe("none");
 });

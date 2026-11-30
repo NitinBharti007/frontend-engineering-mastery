@@ -78,6 +78,12 @@ No learner code executes on the application server. Never require real credentia
   that the people are illustrative characters and automated services are still software.
   Use short dialogues, concrete values and progressively disclosed technical details; avoid
   replacing a difficult article with a difficult dashboard.
+- Give a scene one clear learning mission. Keep the learner's main action obvious, show the
+  current step, and reveal extra calculations or implementation details only when useful.
+  Prefer a decision at the moment it matters to a collection of unrelated controls.
+  Test at narrow mobile widths, use comfortable touch targets, prevent overflow, and keep
+  visual and textual state consistent. Animate only state changes, only when the learner
+  permits motion, and never block reading or controls on completion of animation.
 - Give learners a concrete prediction, visible result and explanation before introducing the
   next advanced idea. A control panel, numeric dashboard or animated arrow by itself is not
   a complete lesson. Show the user's perspective as well as the implementation.
