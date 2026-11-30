@@ -7,6 +7,7 @@ import { PracticeChallenge } from "./coding-challenge";
 import { YouTubeVideo } from "./youtube-video";
 import { CatalogStrategyLab, SystemDesignFlowLab } from "./system-design-labs";
 import { CapacityEstimateLab, LatencyPercentileLab } from "./capacity-labs";
+import { ArchitectureMap, SearchStateLab } from "./system-design-visuals";
 import { HttpExchangeLab, HttpVersionLab, TcpHandshakeLab, TlsHandshakeLab } from "./http-labs";
 import {
   BrowserRequestLab,
@@ -29,6 +30,8 @@ export const handbookComponents: MDXComponents = {
   YouTubeVideo,
   CatalogStrategyLab,
   SystemDesignFlowLab,
+  ArchitectureMap,
+  SearchStateLab,
   CapacityEstimateLab,
   LatencyPercentileLab,
   RequestJourney: BrowserRequestLab,

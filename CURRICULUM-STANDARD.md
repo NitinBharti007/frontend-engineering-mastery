@@ -55,6 +55,33 @@ No learner code executes on the application server. Never require real credentia
 - Detailed does not mean unnecessarily complicated: organize advanced material into clearly
   labeled sections, provide prerequisite links, and keep each explanation approachable.
 
+## Teach visually, with guided experiments
+
+- Start each major concept with a familiar task or concrete product scenario. Explain the idea
+  in plain language, then introduce its formal name and why it matters. Build from a small
+  example to production constraints. Use short sections instead of uninterrupted text walls.
+- Every lab must tell the learner what to try, what to predict, how to operate the controls,
+  what changes on screen, why it changes and what to take away. Explain the values and units
+  next to the result. Include a success and relevant failure or alternative path. Preserve
+  previous/next/reset controls for sequences and make the experiment understandable without motion.
+- Use an accurate labeled diagram, mini application, timeline or chart whenever it makes a
+  relationship, state change, request flow or comparison easier to understand. Prefer local,
+  responsive visuals that expose actual example values. Use images only for a concrete
+  teaching purpose; provide meaningful alternative text or an adjacent textual explanation,
+  creator attribution when needed, and avoid decorative stock images, external image requests
+  or motion that distracts from the concept.
+- Give learners a concrete prediction, visible result and explanation before introducing the
+  next advanced idea. A control panel, numeric dashboard or animated arrow by itself is not
+  a complete lesson. Show the user's perspective as well as the implementation.
+- Review every planned topic against its explanation, worked example and practice activity.
+  Include expected outcomes, assumptions, common misconceptions and realistic trade-offs.
+  Mark deeper implementation explicitly for a later named topic when appropriate rather than
+  claiming coverage that is not yet published. Do not skip prerequisite concepts.
+- During manual acceptance, use the lab as a learner: start from its default state, follow
+  the instructions without extra help, change an input, verify the result and explain why.
+  Check clarity, keyboard access, readable labels, mobile and dark mode. Do not approve a
+  chapter only because automated checks pass.
+
 ## Publication and reference rules
 
 - Store lessons as MDX in content/handbook/<module-slug>/<chapter-slug>.mdx.

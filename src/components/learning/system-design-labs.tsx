@@ -64,6 +64,11 @@ export function SystemDesignFlowLab() {
     >
       <strong>Trace the system boundaries</strong>
       <p>Follow a product search through the browser, service and database.</p>
+      <div className="lab-guide">
+        <strong>Try this first</strong>
+        <p>Start with the normal response. Click Next message and follow each sender and receiver.</p>
+        <p>Then select Service unavailable. Can the browser still receive an error response?</p>
+      </div>
       <div className="core-row core-wrap" role="group" aria-label="Response scenario">
         <button
           type="button"
@@ -100,11 +105,23 @@ export function CatalogStrategyLab() {
     ? "Local filtering reuses the downloaded catalogue."
     : "Server filtering requests a bounded result page for each new search.";
   const display = phase === 0 ? 0 : estimate.displayed;
+  const allKB = (records * 500) / 1000;
+  const allPayload = allKB >= 1000 ? allKB / 1000 + " MB" : allKB + " KB";
+  const perRequest = estimate.bytes / 1000;
+  const firstPayload = perRequest >= 1000 ? perRequest / 1000 + " MB" : perRequest + " KB";
+  const searchEffect = local
+    ? "The second search reuses the records already in memory."
+    : "The second search needs another page from the server.";
 
   return (
     <section className="core-panel mdx-interaction web-lab" aria-label="Catalogue strategy lab">
       <strong>Choose a search architecture</strong>
       <p>Assume 500 bytes per record and up to 20 displayed records per search.</p>
+      <div className="lab-guide">
+        <strong>Predict before you click</strong>
+        <p>Choose 200 products and Local filtering. Load first page, then Apply new search.</p>
+        <p>Repeat for 100,000 products with Server filtering. Compare the transferred data.</p>
+      </div>
       <div className="core-row core-wrap" role="group" aria-label="Catalogue size">
         {[200, 100000].map((size) => (
           <button
@@ -147,6 +164,16 @@ export function CatalogStrategyLab() {
       </div>
       <div className="web-flow-detail" role="status">
         <strong>{summary}</strong>
+        <div className="catalog-compare">
+          <div>
+            <span>Local filtering · first load</span>
+            <strong>{allPayload}</strong>
+          </div>
+          <div>
+            <span>Server filtering · first load</span>
+            <strong>10 KB</strong>
+          </div>
+        </div>
         <dl className="learning-state-grid">
           <div>
             <dt>Metadata transferred</dt>
@@ -165,12 +192,23 @@ export function CatalogStrategyLab() {
             <dd>{display}</dd>
           </div>
         </dl>
+        <div className="lab-guide">
+          <strong>Why these numbers?</strong>
+          <p>One request transfers {estimate.transferred} records at 500 bytes each.</p>
+          <p>First-load estimate: {firstPayload}.</p>
+          <p>{searchEffect}</p>
+          <p>Visible records and retained records are different quantities.</p>
+        </div>
         <div className="catalog-preview">
           {phase === 0 ? (
             <p>No results loaded yet.</p>
           ) : (
             <>
               <p>{phase === 1 ? "First search: keyboard" : "Second search: mouse"}</p>
+              <div className="catalog-result-example">
+                <strong>{phase === 1 ? "Mechanical keyboard" : "Wireless mouse"}</strong>
+                <span>{phase === 1 ? "Rs. 1,299" : "Rs. 799"} · fictional result</span>
+              </div>
               <div className="catalog-grid" aria-hidden="true">
                 {Array.from({ length: display }, (_, index) => (
                   <span key={index}>{index + 1}</span>

@@ -57,7 +57,34 @@ test("system design is discoverable without crossing unfinished module navigatio
   );
   const nav = page.getByRole("navigation", { name: "Chapter navigation" });
   await expect(nav.getByText("Beginning of the handbook")).toBeVisible();
-  await nav.getByRole("link", { name: /Requirements, Constraints and Capacity Estimation/ }).click();
+  await nav
+    .getByRole("link", { name: /Requirements, Constraints and Capacity Estimation/ })
+    .click();
   await expect(page).toHaveURL(/requirements-constraints-and-capacity-estimation$/);
-  await expect(nav.getByRole("link", { name: /Introduction to Frontend System Design/ })).toBeVisible();
+  await expect(
+    nav.getByRole("link", { name: /Introduction to Frontend System Design/ }),
+  ).toBeVisible();
+});
+
+test("shop preview distinguishes correct and stale search results", async ({ page }) => {
+  await page.goto(chapter);
+  const lab = page.getByRole("region", { name: "Search state lab" });
+  const status = lab.getByRole("status");
+  const next = lab.getByRole("button", { name: "Next event" });
+  for (let index = 0; index < 4; index++) await next.click();
+  await expect(status).toContainText("Late response 1 ignored");
+  await expect(status).toContainText("Wireless mouse");
+  await expect(status).not.toContainText("Incorrect:");
+  await lab.getByRole("button", { name: "Accept every response" }).click();
+  for (let index = 0; index < 4; index++) await next.click();
+  await expect(status).toContainText("Mechanical keyboard");
+  await expect(status).toContainText("Incorrect:");
+  await lab.getByRole("button", { name: "No results" }).click();
+  await next.click();
+  await next.click();
+  await expect(status).toContainText("No matching products");
+  await lab.getByRole("button", { name: "Service failure" }).click();
+  await next.click();
+  await next.click();
+  await expect(status).toContainText("Your search is preserved");
 });

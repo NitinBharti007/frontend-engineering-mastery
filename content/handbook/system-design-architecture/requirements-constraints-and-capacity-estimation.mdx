@@ -90,6 +90,12 @@ the readiness target. Measure from the user interaction, not only from server ex
 A budget is not a guarantee. We must test representative devices and networks, then revise
 assumptions or architecture when measurements disagree with the target.
 
+Consider two designs on a low-end phone. One returns a huge list and relies on browser
+filtering. The other sends small result pages but depends on network access. If a launch
+deadline and existing service cannot support the second design, document the risk and a
+smaller release scope rather than promising an unsupported target. The constraint, the
+estimated cost and the evidence needed for release are three different things.
+
 ## 05. Capacity estimation: the engineering mental model
 
 Capacity estimation means approximating the resources needed to support an expected workload.
@@ -178,7 +184,10 @@ mean duration including the time spent in that system. If response duration incr
 under load, recalculate. Do not substitute a tail percentile for the mean in Little's Law.
 
 Active user concurrency is different: it includes people reading, thinking and interacting
-between requests. Estimating it requires session-arrival and session-duration assumptions.
+between requests. For example, suppose 600 sessions start each hour during a stable busy period
+and the mean session lasts 10 minutes. The arrival rate is 10 sessions per minute, so the
+average number of simultaneous sessions is approximately 100. These sessions might issue
+requests only occasionally. This is not a count of unique accounts, nor a peak guarantee.
 
 ## 08. Bandwidth, transfer cost and caching
 
@@ -222,12 +231,19 @@ cache can sometimes avoid a network transfer entirely. A cache may revalidate wi
 origin, and freshness and authorization rules can limit sharing. Never assume the same
 cache-hit ratio applies to private, personalized and public data.
 
+### Try it: a sale is coming
+
+Start at the default assumptions. You are preparing the shop for a large sale. First increase
+the shared-cache hit ratio from 60 percent to 100 percent. Predict whether the bytes sent to
+the shoppers will change. Reset, then increase the daily active users to one million.
+
 <CapacityEstimateLab />
 
-Vary the daily users, searches per user, peak factor, payload size, cache-hit ratio and
-mean origin request duration. Watch how incoming traffic, origin traffic and client-delivered
-payload differ. The values are calculated, not measured. Change one assumption at a time
-and explain which resource becomes more important.
+At a 100 percent shared-cache hit ratio, modeled origin traffic becomes zero but the client
+payload remains 12 GB per day. At one million daily users with the original assumptions,
+incoming peak traffic becomes approximately 347.22 requests per second, ten times the
+baseline. A cache and more users affect different boundaries. Use the worked arithmetic
+inside the lab to check the units. These are estimates, not measured service capacity.
 
 ## 09. Estimate browser work separately
 
@@ -281,11 +297,19 @@ The mean of 340 milliseconds hides a group of very slow requests. A median (p50)
 them too. Tail latency describes the slow end of the distribution. Choose a percentile
 that fits the user journey and inspect sample counts, device groups and traffic patterns.
 
+### Try it: the misleading average
+
+Imagine two shops with an average response time of 340 milliseconds. Which shop would you
+choose? Switch between steady requests and a slow minority. Select p95 and p99 to locate
+the actual observations on the ordered grid.
+
 <LatencyPercentileLab />
 
-Switch between two fictional distributions with the same mean. Observe the sorted samples
-and percentile ranks. Change the readiness target and compare the percentage meeting it.
-This is a finite teaching dataset, not a prediction of your real application.
+With steady requests, every sample takes 340 milliseconds. With a slow minority, 95
+observations meet a one-second target and five take four seconds. Lower the target to
+200 milliseconds: the steady shop has no samples meeting it, while the uneven shop has
+90. That is why the desired user experience and the distribution matter more than a
+single average. The two fictional distributions are not measured production traffic.
 
 ## 11. Service-level indicators, objectives and agreements
 
@@ -305,8 +329,16 @@ searches in the measurement window, a 95 percent target permits 30,000 non-meeti
 This is arithmetic, not a recommendation to accept that many failed searches. A team
 may need a separate stricter correctness or availability objective.
 
-Use an objective that matches the product and the consequences of failure. A checkout
-service can have different reliability requirements from optional recommendations.
+### Worked reliability example
+
+Suppose 100 searches are eligible: 92 return correct results within one second, five return
+correct results after one second, and three fail. The readiness indicator is 92 divided by 100,
+or 92 percent. A 95 percent objective permits five non-meeting searches per hundred, but eight
+did not meet it. The example misses its objective even though 97 requests eventually succeeded.
+
+Do not calculate the indicator using only successful requests; that would hide failures.
+Use an objective that matches the product and consequences of failure. A checkout service
+can have different reliability requirements from optional recommendations.
 
 ## 12. Frontend experience metrics and verification
 
@@ -342,10 +374,15 @@ const sizes = resources.map((resource) => ({
 console.table(sizes);
 ```
 
-The first line reads recorded resource timing entries. The next lines transform each entry
-into a small object with its initiating resource category and reported transferred size.
-The final line displays these objects as a table. Each row describes a resource timing entry,
-not a user or a service request-rate measurement.
+The first line declares a constant named resources and calls the browser's performance
+interface. The string "resource" selects resource timing entries. The map method transforms
+each entry without modifying the original list. The arrow function receives one resource,
+returns an object with its initiating category and reported transfer size in bytes, and
+produces a new array named sizes. The final line displays the array in a console table.
+
+For example, a row with type img and bytes 12000 indicates an image resource with 12,000
+reported transferred bytes. Each row describes a resource timing entry, not a user or a
+service request-rate measurement.
 
 The reported transfer size is not an exact packet count. Cached resources and cross-origin
 timing restrictions may yield zero. An entry buffer may not include every historical request.

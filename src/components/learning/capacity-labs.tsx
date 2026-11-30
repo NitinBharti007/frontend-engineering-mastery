@@ -37,6 +37,14 @@ function decimal(value: number) {
 export function CapacityEstimateLab() {
   const [input, setInput] = useState(baseline);
   const result = capacityEstimate(input);
+  const originFormula = [
+    decimal(result.peak),
+    "×",
+    decimal(1 - input.cacheHitPercent / 100),
+    "≈",
+    decimal(result.originPeak),
+    "requests/sec",
+  ].join(" ");
   const metrics = [
     ["Daily search requests", String(result.daily)],
     ["Average incoming RPS", decimal(result.average)],
@@ -52,6 +60,11 @@ export function CapacityEstimateLab() {
     <section className="core-panel mdx-interaction web-lab" aria-label="Capacity estimate lab">
       <strong>Explore the workload model</strong>
       <p>Change an assumption and compare the calculated traffic and payload at each boundary.</p>
+      <div className="lab-guide">
+        <strong>Your mission: prepare for a sale</strong>
+        <p>Try 100% shared-cache hits. Will the bytes delivered to shoppers decrease?</p>
+        <p>Reset, then choose 1,000,000 daily users. See how peak traffic changes.</p>
+      </div>
       <div className="capacity-controls">
         {controls.map(({ key, label, values }) => (
           <label key={key}>
@@ -94,6 +107,24 @@ export function CapacityEstimateLab() {
             <p>Origin share: {100 - input.cacheHitPercent}% of requests</p>
           </div>
         </div>
+        <div className="lab-guide">
+          <strong>How the numbers are calculated</strong>
+          <p>Daily searches: users × searches per user.</p>
+          <code>
+            {input.users} × {input.searches} = {result.daily}
+          </code>
+          <p>Daily searches divided by 86,400 seconds gives the average rate.</p>
+          <code>
+            {result.daily} ÷ 86400 = {decimal(result.average)} requests/sec
+          </code>
+          <p>Multiply the unrounded average by the peak multiplier.</p>
+          <p>Peak origin requests equal peak incoming requests × the cache-miss fraction.</p>
+          <code>{originFormula}</code>
+          <p>Daily client payload = daily searches × response KB ÷ 1,000,000.</p>
+          <p>Peak bit rate = peak requests × response KB × 8 ÷ 1,000.</p>
+          <p>Mean in-flight origin requests = origin rate × mean duration in seconds.</p>
+          <p>Shared-cache hits reduce origin traffic, not the response bytes sent to shoppers.</p>
+        </div>
       </div>
       <button type="button" className="fem-action core-smallbtn" onClick={() => setInput(baseline)}>
         Reset
@@ -117,13 +148,17 @@ export function LatencyPercentileLab() {
     ["p99", result.p99],
   ];
   const scenario =
-    distribution === "steady"
-      ? "All 100 samples: 340 ms"
-      : "90 × 100 ms; 5 × 1000 ms; 5 × 4000 ms";
+    distribution === "steady" ? "All 100 samples: 340 ms" : "90 × 100 ms; 5 × 1000 ms; 5 × 4000 ms";
+  const [rank, setRank] = useState(95);
 
   return (
     <section className="core-panel mdx-interaction web-lab" aria-label="Latency distribution lab">
       <strong>Same mean, different experience</strong>
+      <div className="lab-guide">
+        <strong>Which shop feels faster?</strong>
+        <p>Compare the steady and uneven cases. Both average 340 milliseconds.</p>
+        <p>Choose a percentile, find its numbered square, then change the target.</p>
+      </div>
       <div className="core-row core-wrap" role="group" aria-label="Latency scenario">
         <button
           type="button"
@@ -152,14 +187,37 @@ export function LatencyPercentileLab() {
           ))}
         </select>
       </label>
+      <div className="core-row core-wrap" role="group" aria-label="Inspect percentile rank">
+        {[50, 95, 99].map((value) => (
+          <button
+            key={value}
+            type="button"
+            className="fem-action core-smallbtn"
+            aria-pressed={rank === value}
+            onClick={() => setRank(value)}
+          >
+            {"p" + value}
+          </button>
+        ))}
+      </div>
       <div className="web-flow-detail" role="status">
         <p>{scenario}</p>
         <div className="latency-grid" aria-hidden="true">
           {samples.map((value, index) => (
-            <span key={index} data-meets={value <= target} />
+            <span key={index} data-meets={value <= target} data-rank={index + 1 === rank}>
+              {index + 1 === rank ? rank : ""}
+            </span>
           ))}
         </div>
         <p>One square per ordered observation. Filled squares meet the target.</p>
+        <div className="lab-guide">
+          <strong>Read the selected rank</strong>
+          <p>
+            Rank {rank} is {samples[rank - 1]} ms in this sorted set of 100 observations.
+          </p>
+          <p>{result.within} out of 100 observations meet the selected target.</p>
+          <p>The mean alone cannot tell you how long a slow minority waited.</p>
+        </div>
         <dl className="learning-state-grid">
           {metrics.map(([label, value]) => (
             <div key={label}>
@@ -180,6 +238,7 @@ export function LatencyPercentileLab() {
         onClick={() => {
           setDistribution("uneven");
           setTarget(1000);
+          setRank(95);
         }}
       >
         Reset

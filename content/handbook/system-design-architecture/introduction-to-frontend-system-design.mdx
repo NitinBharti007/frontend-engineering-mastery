@@ -141,22 +141,11 @@ High-Level Design (HLD) describes the important parts and their relationships wi
 lost in implementation details. Low-Level Design (LLD) describes the internal contracts,
 algorithms, component behavior and state transitions that make those parts work.
 
-Here is a simplified high-level design for a large, public catalogue. An arrow represents
-communication or dependency, not necessarily a separate physical service.
+Here is the design of the small shop we will use throughout this lesson. Start at the screen,
+then follow the arrows down to the data owner and back up to the result. The browser contains
+both the visible interface and its search logic; the browser does not directly query the database.
 
-```text
-Browser / user interface
-    Search form -> Results view
-          |          ^
-          v          |
-    Search controller / query state
-          |          ^
-          v          |
-    Catalogue API over HTTPS
-          |          ^
-          v          |
-    Authoritative product database
-```
+<ArchitectureMap />
 
 The search form collects a query. The controller manages the current query, pending state and
 response selection. The catalogue API accepts a query and limit, validates them, applies the
@@ -166,13 +155,18 @@ view displays accepted records and meaningful feedback.
 A controller here means the logic coordinating a user action with application state and data
 access. It does not require a class named Controller or a particular framework.
 
+### Try it: follow one real-looking search
+
+Imagine typing "keyboard" into the shop. Before advancing, predict which part receives the
+search text first and which part actually knows the current product price.
+
 <SystemDesignFlowLab />
 
-Start with the normal response scenario. Advance each message and identify the sender,
-receiver, request and returned data. Switch to the unavailable-service scenario. The browser
-receives a 503 status, which indicates temporary service unavailability. A delivered HTTP
-error response is not the same as a dropped network packet. The interface must preserve the
-search term, explain the problem and permit a safe retry.
+The successful flow ends with one public product in the browser: a mechanical keyboard
+priced at 1,299 rupees. Switch to the unavailable-service scenario and advance to the reply.
+The 503 status means temporary service unavailability. Notice that a delivered error response
+is not a dropped network packet. The browser can show the error and keep the query, but it
+cannot make the service available merely by changing the screen.
 
 This demonstration is a teaching model, not a live shop or packet capture. A real system may
 include shared caches, edge servers, authentication and several backend services.
@@ -308,10 +302,25 @@ The second request could finish before the first. The application must not repla
 results with the older response. Cancellation can reduce wasted work; independently checking
 that a response belongs to the latest query prevents incorrect commits to the interface.
 
-This is a race condition: the order in which operations complete affects correctness. A later
-chapter will implement cancellation and response-order protection. For now, specify the invariant,
-a condition that should remain true: visible accepted search results must correspond to the current
-accepted query.
+This is a race condition: the order in which operations complete affects correctness. The
+invariant, a condition that should remain true, is that accepted search results correspond to
+the current accepted query.
+
+### Try it: see what the shopper actually sees
+
+Choose the out-of-order scenario and advance once to send "keyboard", then again to send
+"mouse". The mouse response comes back first. Predict what the screen will show when the
+keyboard response arrives last. Compare protected and unprotected response handling.
+
+<SearchStateLab />
+
+With protection, the late keyboard response is ignored; the shopper still sees mouse results.
+Without protection, the search input says mouse while a keyboard appears. That is a correctness
+bug, even when both requests return success. The small lab models request identifiers; a later
+chapter will implement request cancellation and ordering protection in real browser code.
+
+The other scenarios demonstrate loading, empty results, service errors and normal success.
+An empty result is not an error. A failed search must not silently show an empty successful list.
 
 ## 10. Trade-offs: local filtering or server filtering?
 
@@ -331,12 +340,18 @@ With two hundred records, the full metadata body is 100,000 bytes, or 100 KB.
 With one hundred thousand records, it is 50,000,000 bytes, or 50 megabytes (MB), using
 decimal units. A page of twenty records is 10 KB. A megabyte here equals one million bytes.
 
+### Try it: design the same shop at two different scales
+
+Start with 200 products and local filtering. Predict how much data must arrive before the
+browser can filter all products. Load the first page, then apply a new search.
+
 <CatalogStrategyLab />
 
-Choose the small catalogue and local filtering. Load the first page and apply another search.
-Notice that this model does not need a new request for a local filter. Then choose the large
-catalogue. Compare the amount of metadata and the number of records retained. Select server
-filtering and observe the additional request needed for a different query.
+The small local catalogue transfers 100 KB once, then reuses those records. The large local
+catalogue transfers 50 MB. Server filtering transfers only 10 KB for the first page and
+another 10 KB for the next search in this model. Compare the displayed records with the records
+retained in the browser: the screen can show twenty products in every case, even though the
+amount of work is very different.
 
 Neither approach is universally best. Local filtering can be attractive for a bounded, public,
 relatively stable dataset that is affordable to transfer and retain. Server filtering fits a
@@ -370,7 +385,19 @@ large catalogue because returning all records exceeds our metadata budget. Accep
 request per changed query; revisit when offline search becomes a requirement." Record what
 evidence would cause you to change the decision.
 
-## 12. Knowledge checks
+## 12. Put the design together
+
+Here is how the same shopping example connects the concepts. Requirements define the expected
+search experience; the architecture separates view, state and data access; the model describes
+a product; the interface defines a paginated response; the low-level design handles loading and
+late responses. The optimization is chosen only after comparing the actual data costs.
+
+Try explaining the design aloud without naming a framework. Then name one condition that
+would change it, such as a requirement to search offline or to show frequently changing stock.
+If you can explain the reason for a change, you are practicing system design rather than
+memorizing architecture vocabulary.
+
+## 13. Knowledge checks
 
 <KnowledgeCheck
   activityId="quiz.19.01.requirements"
@@ -416,7 +443,7 @@ evidence would cause you to change the decision.
   explanation="Growth changes constraints. Compare alternatives using explicit budgets and evidence rather than universal rules."
 />
 
-## 13. Interview practice and assignment
+## 14. Interview practice and assignment
 
 **Interview question: What is the difference between frontend system design and component
 design?**

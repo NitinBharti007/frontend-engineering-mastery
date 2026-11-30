@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-const chapter = "/learn/system-design-architecture/requirements-constraints-and-capacity-estimation";
+const chapter =
+  "/learn/system-design-architecture/requirements-constraints-and-capacity-estimation";
 
 test("capacity lab recomputes origin load and retains client delivery", async ({ page }) => {
   await page.goto(chapter);
@@ -36,4 +37,14 @@ test("latency lab reveals a slow minority with the same average", async ({ page 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
     true,
   );
+});
+
+test("percentile selection explains the actual ranked sample", async ({ page }) => {
+  await page.goto(chapter);
+  const lab = page.getByRole("region", { name: "Latency distribution lab" });
+  await lab.getByRole("button", { name: "p99", exact: true }).click();
+  await expect(lab.getByRole("status")).toContainText("Rank 99 is 4000 ms");
+  await expect(lab.locator('[data-rank="true"]')).toHaveText("99");
+  await lab.getByRole("button", { name: "Steady requests" }).click();
+  await expect(lab.getByRole("status")).toContainText("Rank 99 is 340 ms");
 });
