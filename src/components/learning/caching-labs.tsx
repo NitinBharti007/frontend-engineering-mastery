@@ -107,9 +107,9 @@ export function HttpCacheLab() {
         <span className="eyebrow">Mission · Reopen the keyboard product</span>
         <strong>Will Asha see the new price or reuse the saved response?</strong>
         <p>
-          Open the product twice, change the origin price, and open it again before and after
-          30 seconds. Switch policies to reset the experiment. All times and network outcomes
-          are simulated; this does not change your browser's real cache.
+          Open the product twice, change the origin price, and open it again before and after 30
+          seconds. Switch policies to reset the experiment. All times and network outcomes are
+          simulated; this does not change your browser cache.
         </p>
       </div>
       <Choices
@@ -231,9 +231,9 @@ export function StaleRefreshLab() {
         <span className="eyebrow">TaskSpace · Checkpoint 3</span>
         <strong>Let Ravi read the task while an update is being checked</strong>
         <p>
-          Step through the first visit, a return at 20 seconds, and background refresh. Choose
-          the failure path to see why keeping old data forever is unsafe. Our application uses
-          a 10-second freshness window and a 45-second maximum display age.
+          Step through the first visit, a return at 20 seconds, and background refresh. Choose the
+          failure path to see why keeping old data forever is unsafe. Our application uses a
+          10-second freshness window and a 45-second maximum display age.
         </p>
       </div>
       <Choices
@@ -308,9 +308,9 @@ export function CacheKeyLab() {
         <span className="eyebrow">Mission · Prevent cross-workspace data reuse</span>
         <strong>Two workspaces both have a task called t-1</strong>
         <p>
-          Open Alpha, then Beta with the resource-only key. Predict whether Beta receives its
-          own task. Choose the scoped key and repeat. These are fictional records in an isolated
-          local simulation, not real user or tenant data.
+          Open Alpha, then Beta with the resource-only key. Predict whether Beta receives its own
+          task. Choose the scoped key and repeat. These are fictional records in an isolated local
+          simulation, not real user or tenant data.
         </p>
       </div>
       <Choices
@@ -376,7 +376,11 @@ export function CacheKeyLab() {
         <p>Workspace scoping is necessary here, but never replaces server authorization.</p>
       </div>
       <div className="story-action-row">
-        <button type="button" className={secondary} onClick={() => setState(initialWorkspaceCache())}>
+        <button
+          type="button"
+          className={secondary}
+          onClick={() => setState(initialWorkspaceCache())}
+        >
           Reset
         </button>
       </div>
@@ -401,8 +405,8 @@ export function CacheInvalidationLab() {
         <strong>Move Design task API to Done without leaving a contradictory board</strong>
         <p>
           Step through an accepted write, mark cached queries invalid, and refetch them. First
-          invalidate only the details; then compare every affected query. Members are unrelated
-          and should not be reloaded.
+          invalidate only the details; then compare every affected query. Members are unrelated and
+          should not be reloaded.
         </p>
       </div>
       <Choices
@@ -470,9 +474,9 @@ export function CacheEvictionLab() {
         <span className="eyebrow">Mission · Keep memory bounded</span>
         <strong>Only two task previews fit in our cache</strong>
         <p>
-          Open A, B, A, then C. Predict which preview gets evicted. The slots are ordered from
-          least recently used to most recently used. These are two simulated entries, not a
-          measurement of browser memory.
+          Open A, B, A, then C. Predict which preview gets evicted. The slots are ordered from least
+          recently used to most recently used. These are two simulated entries, not a measurement of
+          browser memory.
         </p>
       </div>
       <div className="story-choice-grid" role="group" aria-label="Open a task preview">
@@ -505,7 +509,9 @@ export function CacheEvictionLab() {
       </div>
       <div className="story-insight" role="status">
         <strong>
-          {state.last ? (state.hit ? "Cache hit" : "Cache miss") + " · Task " + state.last : "Ready"}
+          {state.last
+            ? (state.hit ? "Cache hit" : "Cache miss") + " · Task " + state.last
+            : "Ready"}
         </strong>
         <p>
           Hits: {state.hits} · Misses: {state.misses}

@@ -91,13 +91,13 @@ design decisions.
 Caching is not one feature in a frontend framework. Different layers own
 different copies. Learn what each layer stores and which operation bypasses it.
 
-| Layer                   | Example                       | Primary owner              |
-| ----------------------- | ----------------------------- | -------------------------- |
-| Application memory      | Parsed task list              | JavaScript application     |
-| Browser HTTP cache      | Stylesheet or product response | Browser                     |
-| Service-worker Cache API | Offline document response     | Application service worker |
-| Shared edge cache       | Public catalogue image         | Delivery infrastructure     |
-| Origin-side cache       | Computed catalogue result      | Backend service             |
+| Layer                    | Example                        | Primary owner              |
+| ------------------------ | ------------------------------ | -------------------------- |
+| Application memory       | Parsed task list               | JavaScript application     |
+| Browser HTTP cache       | Stylesheet or product response | Browser                    |
+| Service-worker Cache API | Offline document response      | Application service worker |
+| Shared edge cache        | Public catalogue image         | Delivery infrastructure    |
+| Origin-side cache        | Computed catalogue result      | Backend service            |
 
 A read may stop at the application cache before calling fetch. If fetch is
 called, a controlling service worker can intercept it and choose its own response
@@ -120,7 +120,8 @@ policy, even if both resources are delivered through the same network.
   steps={[
     {
       title: "Application lookup",
-      description: "The product view checks its memory cache for p-42. An eligible result can satisfy the view without starting fetch.",
+      description:
+        "The product view checks its memory cache for p-42. An eligible result can satisfy the view without starting fetch.",
       state: [
         { label: "Application key", value: "product / p-42" },
         { label: "Result", value: "Miss in this example" },
@@ -128,7 +129,8 @@ policy, even if both resources are delivered through the same network.
     },
     {
       title: "Service worker decision",
-      description: "If a service worker controls this page, it may inspect its own stored responses. This example chooses a network fetch.",
+      description:
+        "If a service worker controls this page, it may inspect its own stored responses. This example chooses a network fetch.",
       state: [
         { label: "Worker decision", value: "Forward fetch" },
         { label: "Cache API", value: "Not used" },
@@ -136,17 +138,20 @@ policy, even if both resources are delivered through the same network.
     },
     {
       title: "Browser HTTP lookup",
-      description: "The browser evaluates its own stored response using HTTP cache rules. Here no usable copy exists.",
+      description:
+        "The browser evaluates its own stored response using HTTP cache rules. Here no usable copy exists.",
       state: [{ label: "Browser result", value: "Miss" }],
     },
     {
       title: "Shared edge lookup",
-      description: "A CDN edge checks whether a public representation is reusable for this request. Here it forwards a miss to the origin.",
+      description:
+        "A CDN edge checks whether a public representation is reusable for this request. Here it forwards a miss to the origin.",
       state: [{ label: "Edge result", value: "Miss" }],
     },
     {
       title: "Origin and return",
-      description: "The origin returns the product. Eligible layers may store it according to their policies; the application renders the validated representation.",
+      description:
+        "The origin returns the product. Eligible layers may store it according to their policies; the application renders the validated representation.",
       state: [
         { label: "Representation", value: "Keyboard / INR 1299" },
         { label: "Future reads", value: "May reuse a copy" },
@@ -202,15 +207,15 @@ in paise, one hundredth of an Indian rupee. Cache-Control says this private
 representation may be fresh for 30 seconds. ETag identifies the selected
 representation version for future validation.
 
-| Directive                 | Meaning for a response                                              |
-| ------------------------- | ------------------------------------------------------------------- |
-| max-age=30                | Freshness lifetime of 30 seconds                                   |
-| no-cache                  | May store; validate before reuse                                   |
-| no-store                  | Do not store this response in an HTTP cache                        |
-| private                   | Do not store in a shared cache; private caching can be allowed      |
-| public                    | Explicitly permits shared storage when the other rules allow it     |
-| s-maxage=60               | Shared-cache lifetime override; stale reuse requires revalidation   |
-| must-revalidate           | Once stale, do not reuse without successful validation              |
+| Directive                 | Meaning for a response                                               |
+| ------------------------- | -------------------------------------------------------------------- |
+| max-age=30                | Freshness lifetime of 30 seconds                                     |
+| no-cache                  | May store; validate before reuse                                     |
+| no-store                  | Do not store this response in an HTTP cache                          |
+| private                   | Do not store in a shared cache; private caching can be allowed       |
+| public                    | Explicitly permits shared storage when the other rules allow it      |
+| s-maxage=60               | Shared-cache lifetime override; stale reuse requires revalidation    |
+| must-revalidate           | Once stale, do not reuse without successful validation               |
 | stale-while-revalidate=20 | May reuse stale during the stated revalidation window                |
 | stale-if-error=60         | Allows eligible stale reuse for specified failures within the window |
 
@@ -341,7 +346,7 @@ Vary: Accept-Language
 A response selected for English must not automatically satisfy a request that
 selects Hindi. Vary identifies the request header field that affected the
 response selection. Accept-Encoding is another common variant dimension.
-Vary: * prevents normal cache reuse by matching a future request to this
+Vary: \* prevents normal cache reuse by matching a future request to this
 stored response. Unnecessary Vary dimensions can reduce reuse, and missing
 dimensions can produce incorrect responses.
 
@@ -768,7 +773,7 @@ ordinary user visits.
 
 For Fetch API calls, cache options such as default, no-store, reload,
 no-cache, force-cache and only-if-cached alter request behavior. For example,
-fetch(url, { cache: "no-cache" }) requests validation of a stored response
+`fetch(url, { cache: "no-cache" })` requests validation of a stored response
 before reuse rather than simply forbidding storage. only-if-cached has
 request-mode restrictions. Read the browser's documentation and verify
 behavior before depending on a mode. These options do not automatically
@@ -817,7 +822,11 @@ caches have the same lifetime, identity, or invalidation API.
 <KnowledgeCheck
   activityId="quiz.19.08.freshness"
   question="A product response is fresh for 30 seconds. Does that prove the origin price has not changed?"
-  options={["Yes, the server cannot change it", "No, reuse is permitted within the policy", "Only when it is stored in memory"]}
+  options={[
+    "Yes, the server cannot change it",
+    "No, reuse is permitted within the policy",
+    "Only when it is stored in memory",
+  ]}
   correct={1}
   explanation="Freshness is a reuse decision, not a guarantee that the authoritative state has stayed unchanged."
 />
@@ -837,7 +846,11 @@ caches have the same lifetime, identity, or invalidation API.
 <KnowledgeCheck
   activityId="quiz.19.08.validator"
   question="An eligible conditional GET receives 304 Not Modified. What is reused?"
-  options={["The saved representation body with updated metadata", "A newly transferred full body", "An empty successful product"]}
+  options={[
+    "The saved representation body with updated metadata",
+    "A newly transferred full body",
+    "An empty successful product",
+  ]}
   correct={0}
   explanation="The 304 response carries no representation body; the cache uses the corresponding saved body."
 />
@@ -845,7 +858,11 @@ caches have the same lifetime, identity, or invalidation API.
 <KnowledgeCheck
   activityId="quiz.19.08.scope"
   question="Alpha and Beta both contain task t-1. Which key design prevents this collision?"
-  options={["Task identifier alone", "Task identifier plus a random color", "The resource identity plus relevant workspace and authorization scope"]}
+  options={[
+    "Task identifier alone",
+    "Task identifier plus a random color",
+    "The resource identity plus relevant workspace and authorization scope",
+  ]}
   correct={2}
   explanation="The key must identify the representation and its scope. Server authorization is still required."
 />
@@ -853,7 +870,11 @@ caches have the same lifetime, identity, or invalidation API.
 <KnowledgeCheck
   activityId="quiz.19.08.stale-error"
   question="A background refresh fails. Should the old successful fetch timestamp be reset?"
-  options={["Yes, a failed attempt makes old data fresh", "No, retain its true age and apply the display policy", "Always remove all other cached queries"]}
+  options={[
+    "Yes, a failed attempt makes old data fresh",
+    "No, retain its true age and apply the display policy",
+    "Always remove all other cached queries",
+  ]}
   correct={1}
   explanation="A failed read does not validate the old result. Preserve its actual age and communicate the failure."
 />
@@ -861,7 +882,11 @@ caches have the same lifetime, identity, or invalidation API.
 <KnowledgeCheck
   activityId="quiz.19.08.invalidation"
   question="A task moves from To Do to Done. Which cached representations may change?"
-  options={["Only its detail page", "Only the To Do list", "Details, both columns and affected search results"]}
+  options={[
+    "Only its detail page",
+    "Only the To Do list",
+    "Details, both columns and affected search results",
+  ]}
   correct={2}
   explanation="A change can affect query membership even for a list that did not previously contain the task."
 />
@@ -877,7 +902,11 @@ caches have the same lifetime, identity, or invalidation API.
 <KnowledgeCheck
   activityId="quiz.19.08.worker"
   question="Does storing a response in the service-worker Cache API automatically enforce HTTP expiration?"
-  options={["Yes, every stored response expires automatically", "No, the application must implement its storage and freshness policy", "Only if the response contains JSON"]}
+  options={[
+    "Yes, every stored response expires automatically",
+    "No, the application must implement its storage and freshness policy",
+    "Only if the response contains JSON",
+  ]}
   correct={1}
   explanation="The Cache API stores explicit request and response pairs. Its lifetime behavior is controlled by application code."
 />

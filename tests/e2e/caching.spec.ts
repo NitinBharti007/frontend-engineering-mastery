@@ -101,7 +101,9 @@ for (const width of [320, 360, 390, 480, 768, 1024, 1280, 1920, 2560]) {
     await invalidation.getByRole("button", { name: "Invalidate all affected queries" }).click();
     await advance(invalidation, 3);
     await expect(invalidation.getByRole("status")).toContainText("0 outdated cached view(s)");
-    await expect(invalidation.getByRole("status")).toContainText("Additional reads after invalidation: 4");
+    await expect(invalidation.getByRole("status")).toContainText(
+      "Additional reads after invalidation: 4",
+    );
     await expectControlsFit(invalidation);
 
     const eviction = page.getByRole("region", { name: "Cache eviction lab" });

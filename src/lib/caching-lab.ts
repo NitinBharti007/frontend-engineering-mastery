@@ -50,8 +50,7 @@ export function readHttpProduct(state: HttpCacheState, policy: HttpPolicy): Http
   const unchanged = cached?.revision === state.revision;
   return {
     ...state,
-    cached:
-      policy === "no-store" ? null : { revision: state.revision, validatedAt: state.clock },
+    cached: policy === "no-store" ? null : { revision: state.revision, validatedAt: state.clock },
     displayed: state.revision,
     requests: state.requests + 1,
     bodies: state.bodies + (unchanged ? 0 : 1),
