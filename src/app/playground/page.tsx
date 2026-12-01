@@ -1,5 +1,5 @@
 import { publicMetadata } from "@/lib/site-metadata";
-import { Breadcrumb, CoreFooter, CoreHeading } from "@/components/learning/core-ui";
+import { Breadcrumb, CoreFooter } from "@/components/learning/core-ui";
 import { CodingChallenge } from "@/components/learning/coding-challenge";
 import { CodePlayground } from "@/components/learning/code-playground";
 import { PredictOutput, StepVisualizer } from "@/components/learning/mdx-interactions";
@@ -13,18 +13,26 @@ export const metadata = publicMetadata(
 
 export default function PlaygroundPage() {
   return (
-    <>
+    <div className="doc-study-page doc-practice-page">
       <Breadcrumb area="Practice" title="Coding lab" />
-      <CoreHeading
-        eyebrow="Learn by doing / JavaScript"
-        title="Make it work. Then make it better."
-        description="Build an implementation, test the edge cases and understand the engineering trade-offs. Choose a challenge, trace a program or experiment with your own JavaScript."
-      />
+      <header className="doc-study-header">
+        <h1>Coding playground</h1>
+        <p>
+          Solve JavaScript challenges, test your implementation and trace how programs execute.
+        </p>
+        <nav className="doc-practice-index" aria-label="Practice sections">
+          <a href="#arrays">Coding challenges</a>
+          <a href="#experiments">Trace and experiment</a>
+        </nav>
+      </header>
       <CodingChallenge />
       <section className="learning-lab-section" id="experiments">
-        <div className="core-section-title">
+        <div className="doc-section-heading">
           <h2>Trace and experiment</h2>
         </div>
+        <p className="doc-practice-intro">
+          Follow the closure example step by step, predict its output and then run your own code.
+        </p>
         <StepVisualizer
           title="Closure execution trace"
           steps={[
@@ -85,6 +93,6 @@ export default function PlaygroundPage() {
         href="/interviews"
         label="Practice interviews"
       />
-    </>
+    </div>
   );
 }

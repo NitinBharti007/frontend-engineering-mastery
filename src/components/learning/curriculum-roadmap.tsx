@@ -121,7 +121,11 @@ export function CurriculumRoadmap() {
                                   <span>{chapter.id}</span>
                                   <span>{chapter.title}</span>
                                   {progress.chapters.includes(chapter.id) ? (
-                                    <Check size={14} className="text-success" aria-label="Completed" />
+                                    <Check
+                                      size={14}
+                                      className="text-success"
+                                      aria-label="Completed"
+                                    />
                                   ) : (
                                     <ArrowRight size={14} aria-hidden="true" />
                                   )}

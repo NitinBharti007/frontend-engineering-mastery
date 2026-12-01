@@ -26,9 +26,9 @@ for (const width of [320, 768, 1440]) {
     const module = roadmap.locator("#module-01");
     await module.getByRole("button").click();
     await expect(module.getByRole("button")).toHaveAttribute("aria-pressed", "true");
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
-    ).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+      true,
+    );
     if (width !== 768) {
       await info.attach("roadmap-light-" + width, {
         body: await page.screenshot({ fullPage: true, animations: "disabled" }),
@@ -48,9 +48,9 @@ for (const width of [320, 768, 1440]) {
     await expect(progress.locator(".doc-completed-modules li")).toHaveCount(1);
     await expect(progress.locator(".core-progress-ring")).toHaveCount(0);
     await expect(progress.locator(".doc-progress-columns > .core-panel")).toHaveCount(0);
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
-    ).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+      true,
+    );
     if (width !== 768) {
       await page.locator(".fem-appearance > summary").click();
       await page

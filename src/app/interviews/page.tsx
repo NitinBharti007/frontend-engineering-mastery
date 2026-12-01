@@ -1,5 +1,5 @@
 import { publicMetadata } from "@/lib/site-metadata";
-import { Breadcrumb, CoreFooter, CoreHeading } from "@/components/learning/core-ui";
+import { Breadcrumb, CoreFooter } from "@/components/learning/core-ui";
 import { InterviewQuestions } from "@/components/learning/interview-questions";
 
 export const metadata = publicMetadata(
@@ -10,19 +10,21 @@ export const metadata = publicMetadata(
 
 export default function InterviewsPage() {
   return (
-    <>
+    <div className="doc-study-page doc-interview-page">
       <Breadcrumb area="Practice" title="Interview prep" />
-      <CoreHeading
-        eyebrow="From concepts to decisions"
-        title="Explain your thinking."
-        description="Practice answering clearly before revealing the reference explanation. Questions progress from fundamentals to realistic engineering decisions."
-      />
+      <header className="doc-study-header">
+        <h1>Interview preparation</h1>
+        <p>
+          Answer each question in your own words, compare it with the reference explanation and
+          record what you have reviewed.
+        </p>
+      </header>
       <InterviewQuestions />
       <CoreFooter
         note="Sample question bank · 6 questions, full bank planned"
         href="/playground"
         label="Try coding challenges"
       />
-    </>
+    </div>
   );
 }

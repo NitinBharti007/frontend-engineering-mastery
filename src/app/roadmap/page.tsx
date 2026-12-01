@@ -15,8 +15,8 @@ export default function RoadmapPage() {
       <header className="doc-study-header">
         <h1>Learning roadmap</h1>
         <p>
-          Follow the complete curriculum from web fundamentals to senior engineering. Choose a
-          study schedule that fits your time.
+          Follow the complete curriculum from web fundamentals to senior engineering. Choose a study
+          schedule that fits your time.
         </p>
       </header>
       <CurriculumRoadmap />

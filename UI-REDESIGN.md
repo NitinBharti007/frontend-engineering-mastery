@@ -112,6 +112,20 @@ our existing reader without importing or copying Telusko's code, assets, brandin
 - Add narrow and wide viewport tests for track persistence, chapter links, module completion,
   separate chapter counts, reset cancellation/confirmation and compact layout screenshots.
 
+## Phase 14.7 — coding and interview practice
+
+- Use compact page headings, a quiet challenge selector and a problem/editor split on
+  desktop. Stack the problem and editor on narrow screens. Replace the boxed prompt with
+  example rows and native disclosures for hints and reference solutions.
+- The practice editor uses the shared light/dark documentation palette, a compact toolbar,
+  a primary run action and distinct output and test-result states. Keep the underlying
+  browser-worker execution, stop/reset behavior, trusted case data and activity IDs.
+- Present interview questions as a single readable list with topic filters, optional
+  reference answers and explicit review actions. Keep the original question bank and saved
+  review records. Use compact separators rather than nested cards.
+- Regression tests cover challenge switching, execution and result persistence, solution
+  loading, interview filtering, disclosure, review persistence and responsive dark mode.
+
 ## Later batches
 
 1. Verify Fumadocs UI against the actual installed Fumadocs Core/MDX, Next.js and React versions,
