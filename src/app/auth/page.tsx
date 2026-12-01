@@ -16,8 +16,8 @@ export default function AuthPage() {
           <header className="auth-intro">
             <h1 id="auth-unavailable-title">Accounts not configured</h1>
             <p>
-              Account access is unavailable. You can still read the handbook and save your
-              learning progress on this device.
+              Account access is unavailable. You can still read the handbook and save your learning
+              progress on this device.
             </p>
           </header>
           <Link href="/learn" className="fem-action fem-action-primary auth-primary-link">

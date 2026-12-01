@@ -2,7 +2,6 @@ import { publicMetadata } from "@/lib/site-metadata";
 import Link from "next/link";
 import { CoreFooter, CoreHeading } from "@/components/learning/core-ui";
 import { ChapterIndex } from "@/components/learning/chapter-index";
-import { ClosureLesson } from "@/components/learning/closure-lesson";
 
 export const metadata = publicMetadata(
   "/learn",
@@ -30,13 +29,14 @@ export default function LearnPage() {
             View all planned modules in the roadmap →
           </Link>
         </div>
-        <div className="doc-library-sample">
-          <p className="doc-kicker">Interactive sample · Advanced JavaScript</p>
-          <ClosureLesson />
+        <div id="closures" className="doc-library-more">
+          <Link href="/playground#closures" className="doc-inline-link">
+            Practice JavaScript closures in the coding lab →
+          </Link>
         </div>
       </div>
       <CoreFooter
-        note="Published chapters plus the original interactive closure sample"
+        note="The handbook contains published chapters only."
         href="/roadmap"
         label="Back to roadmap"
       />

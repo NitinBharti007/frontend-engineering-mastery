@@ -6,7 +6,15 @@ for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
     await page.goto("/playground");
-    await expect(page.getByText("Guest · this device").first()).toBeVisible();
+    if (width === 320) {
+      await page.getByRole("button", { name: "Open navigation" }).click();
+      const drawer = page.getByRole("dialog", { name: "Navigation" });
+      await expect(drawer.getByRole("status")).toHaveText("Guest · this device");
+      await page.keyboard.press("Escape");
+      await expect(drawer).not.toBeVisible();
+    } else {
+      await expect(page.getByText("Guest · this device").first()).toBeVisible();
+    }
     const picker = page.getByRole("group", { name: "Coding challenges" });
     const editor = page.getByRole("region", { name: "Challenge editor" });
     const input = editor.getByRole("textbox");
@@ -62,7 +70,15 @@ for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
     await page.goto("/interviews");
-    await expect(page.getByText("Guest · this device").first()).toBeVisible();
+    if (width === 320) {
+      await page.getByRole("button", { name: "Open navigation" }).click();
+      const drawer = page.getByRole("dialog", { name: "Navigation" });
+      await expect(drawer.getByRole("status")).toHaveText("Guest · this device");
+      await page.keyboard.press("Escape");
+      await expect(drawer).not.toBeVisible();
+    } else {
+      await expect(page.getByText("Guest · this device").first()).toBeVisible();
+    }
     const list = page.getByRole("region", { name: "Interview questions" });
     const filters = list.getByRole("group", { name: "Filter interview questions" });
     await expect(list.locator(".doc-interview-question")).toHaveCount(6);
@@ -76,14 +92,14 @@ for (const width of [320, 1440]) {
     await expect(answer).toHaveJSProperty("open", true);
     await expect(answer.locator("p")).toBeVisible();
     await question.getByRole("button", { name: /^Mark reviewed:/ }).click();
-    await expect(question.getByRole("button", { name: /^Undo review:/ })).toHaveAttribute(
+    await expect(question.getByRole("button", { name: /^Reviewed — undo review:/ })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
     await expect(list.getByRole("status")).toHaveText("2 questions · 1/6 reviewed");
     await page.reload();
     await filters.getByRole("button", { name: "React", exact: true }).click();
-    await expect(question.getByRole("button", { name: /^Undo review:/ })).toHaveAttribute(
+    await expect(question.getByRole("button", { name: /^Reviewed — undo review:/ })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -106,7 +122,7 @@ for (const width of [320, 1440]) {
       body: await page.screenshot({ fullPage: true, animations: "disabled" }),
       contentType: "image/png",
     });
-    await question.getByRole("button", { name: /^Undo review:/ }).click();
+    await question.getByRole("button", { name: /^Reviewed — undo review:/ }).click();
     await expect(list.getByRole("status")).toHaveText("2 questions · 0/6 reviewed");
   });
 }

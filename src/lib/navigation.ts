@@ -9,9 +9,8 @@ export const workspaceLinks = [
 ] as const;
 
 export const quickLinks = [
-  { href: "/learn#closures", label: "Closures", icon: "code", badge: "05.04" },
+  { href: "/playground#closures", label: "JavaScript closures practice", icon: "code" },
   { href: "/playground#arrays", label: "Array challenges", icon: "flask" },
-  { href: "/design-system", label: "Design system", icon: "palette" },
 ] as const;
 
 export const headerLinks = [

@@ -7,7 +7,6 @@ import {
   House,
   Map,
   MessageSquareText,
-  Palette,
   SquareTerminal,
   X,
 } from "lucide-react";
@@ -24,12 +23,7 @@ const icons = {
   terminal: SquareTerminal,
   message: MessageSquareText,
   chart: ChartNoAxesColumnIncreasing,
-  palette: Palette,
 };
-const destinations = [
-  ...workspaceLinks,
-  { href: "/design-system", label: "Design system", icon: "palette" },
-] as const;
 
 export function Sidebar({
   onNavigate,
@@ -59,7 +53,7 @@ export function Sidebar({
         ) : (
           <p className="eyebrow">Workspace</p>
         )}
-        {destinations.map(({ href, label, icon }) => {
+        {workspaceLinks.map(({ href, label, icon }) => {
           const Icon = icons[icon];
           return (
             <Link

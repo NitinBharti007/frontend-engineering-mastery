@@ -1,7 +1,7 @@
 import { publicMetadata } from "@/lib/site-metadata";
 import { Breadcrumb, CoreFooter } from "@/components/learning/core-ui";
 import { CodingChallenge } from "@/components/learning/coding-challenge";
-import { CodePlayground } from "@/components/learning/code-playground";
+import { ClosureLesson } from "@/components/learning/closure-lesson";
 import { PredictOutput, StepVisualizer } from "@/components/learning/mdx-interactions";
 import { lessonCode } from "@/lib/preview-runner";
 
@@ -80,11 +80,7 @@ export default function PlaygroundPage() {
           correct={1}
           explanation="Both calls update the same retained count binding."
         />
-        <CodePlayground
-          initialCode={lessonCode}
-          filename="counter.js"
-          title="Run and modify the program"
-        />
+        <ClosureLesson />
       </section>
       <CoreFooter
         note="Local synchronous JavaScript only · practice evaluator, not a secure grader"

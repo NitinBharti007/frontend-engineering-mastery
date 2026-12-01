@@ -37,16 +37,21 @@ export function ChapterContentsProvider({
       element: document.getElementById(anchorId(item.url)),
     }));
     const header = document.querySelector(".fem-header");
-    const mobile = document.querySelector(".mdx-mobile-toc");
+    const mobile = document.querySelector<HTMLDetailsElement>(".mdx-mobile-toc");
     const reader = document.querySelector(".mdx-layout .fem-mdx");
 
     function measure() {
       frame = undefined;
+      // The open overlay has its own scroll position. Keep the reader location stable
+      // while the learner is choosing a section, then resume tracking on close.
+      if (mobile?.open) return;
       const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
       const padding = Number.parseFloat(
         getComputedStyle(document.documentElement).scrollPaddingTop,
       );
-      const mobileHeight = mobile?.getClientRects().length ? 44 : 0;
+      const mobileHeight = mobile?.getClientRects().length
+        ? (mobile.querySelector("summary")?.getBoundingClientRect().height ?? 44)
+        : 0;
       const readingLine = Math.max(headerBottom, padding || 0) + mobileHeight + 12;
       let next: string | undefined = headings[0]?.url;
 
@@ -78,6 +83,7 @@ export function ChapterContentsProvider({
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     window.addEventListener("hashchange", schedule);
+    mobile?.addEventListener("toggle", schedule);
     schedule();
 
     return () => {
@@ -85,6 +91,7 @@ export function ChapterContentsProvider({
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       window.removeEventListener("hashchange", schedule);
+      mobile?.removeEventListener("toggle", schedule);
       if (frame !== undefined) window.cancelAnimationFrame(frame);
     };
   }, [items]);
@@ -223,15 +230,27 @@ export function ChapterTocMobile() {
     trigger.current?.focus({ preventScroll: true });
   }
 
+  function toggle() {
+    const panel = details.current;
+    if (!panel) return;
+    const readingPosition = window.scrollY;
+    panel.open = !panel.open;
+    // Opening the contents is not navigation. Prevent disclosure focus/layout
+    // adjustments from moving the document to the original summary location.
+    if (window.scrollY !== readingPosition) {
+      window.scrollTo({ top: readingPosition, behavior: "instant" });
+    }
+  }
+
   function navigate(url: string) {
     if (details.current) details.current.open = false;
     const target = document.getElementById(anchorId(url));
     if (!target) return;
-    if (location.hash !== url) history.pushState(null, "", url);
+    if (anchorId(location.hash) !== anchorId(url)) history.pushState(history.state, "", url);
     target.tabIndex = -1;
     target.focus({ preventScroll: true });
     // Close the disclosure before calculating the final anchor position.
-    target.scrollIntoView({ block: "start", behavior: "auto" });
+    target.scrollIntoView({ block: "start", behavior: "instant" });
   }
 
   return (
@@ -250,7 +269,13 @@ export function ChapterTocMobile() {
         }
       }}
     >
-      <summary ref={trigger}>
+      <summary
+        ref={trigger}
+        onClick={(event) => {
+          event.preventDefault();
+          toggle();
+        }}
+      >
         <svg className="mdx-toc-progress" viewBox="0 0 20 20" aria-hidden="true">
           <circle cx="10" cy="10" r="7" className="mdx-toc-progress-track" />
           <circle

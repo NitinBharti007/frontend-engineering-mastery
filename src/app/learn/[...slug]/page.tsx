@@ -83,12 +83,10 @@ async function ChapterContent({ params }: Props) {
               description={page.data.description ?? ""}
             >
               <div className="core-row core-wrap mt-4">
-                <span className="core-tag core-green">Beginner</span>
-                <span className="core-tag">
+                <span className="doc-quiet-label core-row">
                   <Clock size={13} aria-hidden="true" />
                   {chapter.minutes} min
                 </span>
-                <span className="core-tag">Published chapter</span>
               </div>
             </CoreHeading>
             <ChapterTocMobile />
@@ -97,9 +95,6 @@ async function ChapterContent({ params }: Props) {
             </div>
             <div className="core-lesson-bottom">
               <ChapterCompletion id={chapter.id} />
-              <Link href="/learn" className="fem-action">
-                All chapters
-              </Link>
             </div>
             <nav className="mdx-chapter-nav" aria-label="Chapter navigation">
               {previous ? (
@@ -132,7 +127,7 @@ async function ChapterContent({ params }: Props) {
         </div>
       </ChapterContentsProvider>
       <CoreFooter
-        note="Frontend Engineering Mastery · Git-backed MDX handbook"
+        note="Frontend Engineering Mastery · Learning handbook"
         href="/roadmap"
         label="Back to roadmap"
       />

@@ -38,8 +38,8 @@ export default function Home() {
       <HomeLearning />
       <CoreFooter
         note="Frontend Engineering Mastery · Learning handbook"
-        href="/design-system"
-        label="Design system"
+        href="/learn"
+        label="Read the handbook"
       />
     </div>
   );

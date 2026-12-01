@@ -28,7 +28,7 @@ export function ProgressDashboard() {
   const practice = [
     ["Published chapters", chapterCount, chapters.length, "/learn"],
     ["Knowledge checks & predictions", assessmentCount, assessmentIds.length, "/learn"],
-    ["Sample lesson", Number(progress.lesson), 1, "/learn#closures"],
+    ["Closure practice", Number(progress.lesson), 1, "/playground#closures"],
     ["Coding challenges", challengeCount, challengeModes.length, "/playground"],
     ["Today's study tasks", progress.tasks.length, studyTasks.length, "/"],
     ["Interview questions reviewed", progress.reviewed.length, questions.length, "/interviews"],
@@ -104,7 +104,7 @@ export function ProgressDashboard() {
                 </dt>
                 <dd className={done === total ? "text-success" : ""}>
                   {done === total && <Check size={14} aria-hidden="true" />}
-                  {label === "Sample lesson"
+                  {label === "Closure practice"
                     ? done
                       ? "Completed"
                       : "Not completed"

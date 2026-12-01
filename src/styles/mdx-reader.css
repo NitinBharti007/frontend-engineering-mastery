@@ -260,13 +260,15 @@
 }
 .mdx-chapter-nav > a {
   display: grid;
-  gap: 7px;
-  padding: 14px;
-  background: transparent;
-  border-radius: 7px;
+  gap: 5px;
+  padding: 12px;
+  border: 0;
+  background: var(--card);
+  box-shadow: none;
+  border-radius: 6px;
 }
 .mdx-chapter-nav > a:hover {
-  border-color: var(--primary);
+  background: var(--muted);
 }
 .mdx-chapter-nav > a > span {
   color: var(--muted-foreground);
@@ -376,11 +378,13 @@
   top: var(--fem-header);
   z-index: 12;
   overflow-anchor: none;
+  block-size: 45px;
   background: var(--background);
   border-block-end: 1px solid var(--border);
 }
 .mdx-mobile-toc > summary {
   min-width: 0;
+  height: 44px;
   min-height: 44px;
   gap: 9px;
   padding-inline: 4px;

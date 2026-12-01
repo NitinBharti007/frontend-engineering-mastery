@@ -463,3 +463,29 @@
     transition: none;
   }
 }
+
+/* The original closure exercise is now part of the real practice page. */
+.doc-closure-practice {
+  max-width: none;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.doc-closure-practice .core-page-heading h2 {
+  font: 650 21px/1.3 var(--font-interface);
+  letter-spacing: -0.025em;
+  margin: 6px 0 8px;
+}
+.doc-closure-practice .core-lesson-section h3 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.doc-closure-practice .core-diagram,
+.doc-closure-practice .core-note {
+  border: 0;
+  box-shadow: none;
+  background: var(--card);
+}
+.doc-closure-practice .core-lesson-section {
+  margin-top: 16px;
+}

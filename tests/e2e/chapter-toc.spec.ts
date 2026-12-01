@@ -45,13 +45,18 @@ for (const width of [360, 390, 1024]) {
       const heading = page.getByRole("heading", { name: /11\. Data Transfer Objects/ });
       await expect(heading).toBeInViewport();
       await expect(heading).toBeFocused();
+      const readingPosition = await page.evaluate(() => scrollY);
       await trigger.click();
       await expect(link).toHaveAttribute("aria-current", "location");
+      expect(Math.abs((await page.evaluate(() => scrollY)) - readingPosition)).toBeLessThan(3);
       const target = await link.getAttribute("href");
       await expect.poll(() => page.evaluate(() => location.hash)).toBe(target);
       await trigger.press("Escape");
       await expect(mobile).toHaveJSProperty("open", false);
       await expect(trigger).toBeFocused();
+      const later = page.getByRole("heading", { name: /12\./ }).first();
+      await later.evaluate((element) => element.scrollIntoView({ block: "start" }));
+      await expect(mobile.locator(".mdx-toc-mobile-current")).toContainText("12.");
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
       ).toBe(true);

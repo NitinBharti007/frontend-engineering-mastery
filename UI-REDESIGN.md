@@ -143,17 +143,16 @@ our existing reader without importing or copying Telusko's code, assets, brandin
   fixtures cannot prove live provider email delivery; retain the installed SDK PKCE and
   runtime security checks and require live email-flow acceptance before release.
 
-## Later batches
+## Phase 14.9 — release cleanup
 
-1. Verify Fumadocs UI against the actual installed Fumadocs Core/MDX, Next.js and React versions,
-   generate the lockfile with pnpm and run the full build. Decide whether to adopt the upstream
-   layout and TOC directly or retain an equivalent scoped adapter.
-2. Redesign documentation navigation, nested module/chapter sidebar, mobile navigation, header
-   and search. Maintain accessible account and progress entry points.
-3. Unify code blocks, tables, accordions, tabs, callouts, dropdowns, file trees, steps and buttons.
-4. Restyle interactive labs and animations while retaining correct scenarios and reduced motion.
-5. Align the remaining pages with the new design system.
-6. Complete visual comparison, full regression tests and production acceptance.
+- Keep Fumadocs Core and MDX with the scoped documentation adapter already implemented. Do not
+  introduce an unverified UI dependency or rewrite the learning routes at release time.
+- Remove prototype galleries and obsolete layout components from learner navigation. Keep the
+  design-system route as a compact maintainer reference for compatibility.
+- Move the original closure lesson into the coding playground, keep the old library fragment
+  pointing to a link to that exercise, and preserve all activity and completion identifiers.
+- Address mobile contents selection, review button accessibility and mobile test navigation.
+- Release remains gated on CI, preview inspection and live authentication acceptance.
 
 ## Acceptance
 

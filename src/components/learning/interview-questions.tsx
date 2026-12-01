@@ -65,7 +65,7 @@ export function InterviewQuestions() {
                   <button
                     className="doc-review-button"
                     aria-pressed={reviewed}
-                    aria-label={(reviewed ? "Undo review: " : "Mark reviewed: ") + q.q}
+                    aria-label={(reviewed ? "Reviewed — undo review: " : "Mark reviewed: ") + q.q}
                     type="button"
                     onClick={() => learningProgress.toggleReviewed(q.id)}
                   >

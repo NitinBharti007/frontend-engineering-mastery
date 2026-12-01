@@ -2,49 +2,26 @@ import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 for (const width of [320, 1440]) {
-  test("documentation primitives remain accessible at " + width + "px", async ({ page }) => {
+  test("maintainer reference has no prototype widgets at " + width + "px", async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/design-system");
-    const demo = page.getByRole("region", { name: "Documentation components" });
-    const tabs = demo.getByRole("tablist", { name: "Request examples" });
-    const js = tabs.getByRole("tab", { name: "JavaScript" });
-    const ts = tabs.getByRole("tab", { name: "TypeScript" });
-    await expect(js).toHaveAttribute("aria-selected", "true");
-    await js.focus();
-    await js.press("ArrowRight");
-    await expect(ts).toBeFocused();
-    await expect(ts).toHaveAttribute("aria-selected", "true");
-    await expect(demo.getByRole("tabpanel")).toContainText("type Task");
-    await ts.press("Home");
-    await expect(js).toBeFocused();
-    await expect(demo.getByRole("tabpanel")).toContainText("const response");
-
-    const accordion = demo.locator("summary").filter({ hasText: "Why use a contract?" });
-    await accordion.focus();
-    await accordion.press("Enter");
-    await expect(demo.getByText(/The client and service agree/)).toBeVisible();
-    await accordion.press("Space");
-    await expect(demo.getByText(/The client and service agree/)).toBeHidden();
-
-    await demo.locator("summary").filter({ hasText: "services" }).click();
-    await expect(demo.getByText("tasks.ts", { exact: true })).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
-      true,
-    );
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { name: "Theme tokens" })).toBeVisible();
+    await expect(main.getByRole("textbox")).toHaveCount(0);
+    await expect(main.getByRole("progressbar")).toHaveCount(0);
+    await expect(main.getByRole("link", { name: "Browse published lessons" })).toBeVisible();
     await page.locator(".fem-appearance > summary").click();
     await page
       .getByRole("group", { name: "Choose appearance" })
       .getByRole("button", { name: "Dark", exact: true })
       .click();
-    await expect(page.locator("html")).toHaveClass(/dark/);
     const results = await new AxeBuilder({ page })
-      .include('[aria-label="Documentation components"]')
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
-    expect(
-      results.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((n) => n.target) })),
-    ).toEqual([]);
+    expect(results.violations.map((item) => item.id)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+      true,
+    );
   });
 }
 
