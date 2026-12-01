@@ -72,6 +72,11 @@ export function CurriculumRoadmap() {
                 <div className="min-w-0">
                   <strong>{item.title}</strong>
                   <p>{item.description}</p>
+                  {id === 19 && (
+                    <p className="core-small core-muted">
+                      {published.length} of 38 chapters published · {38 - published.length} planned
+                    </p>
+                  )}
                   {published.map((chapter) => (
                     <Link
                       className="core-small text-primary block mt-1"

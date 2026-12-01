@@ -1,0 +1,824 @@
+---
+title: API Design and Client–Server Integration
+description: Understand HTTP requests, design stable resource and intent contracts, compare integration styles, and build a resilient client boundary.
+---
+
+## 01. Why a beautiful interface is not enough
+
+Asha opens a shopping catalogue. The card looks perfect, but the price is missing.
+The browser cannot invent the price. It needs an agreement with the service that
+owns product information. Ravi, our frontend engineer, has to design that agreement.
+
+We will retain the catalogue from previous chapters and begin TaskSpace, an original
+collaborative workspace exercise. At this checkpoint we need only two tasks, a read
+operation and a move operation. Later chapters will add concurrency, caching,
+optimistic updates and collaboration. Do not introduce a distributed architecture
+before there is a requirement for it.
+
+Prerequisites: basic functions, objects and asynchronous JavaScript. Review
+[HTTP, HTTPS and the Connection Lifecycle](/learn/web-internet-fundamentals/http-https-and-connection-lifecycle)
+and [Data Modeling, Normalization and Contracts](/learn/system-design-architecture/data-modeling-normalization-and-contracts).
+You will learn to read requests, choose a suitable interface, handle failures,
+validate data and explain the cost and security of different designs.
+
+## 02. The agreement between two programs
+
+An Application Programming Interface (API) is an agreed way for one program to
+interact with another. A function can be an API; it does not require the internet.
+A web API exposes operations through a network interface.
+
+Think of a restaurant menu: a customer can order a listed dish without knowing
+the kitchen layout. The menu describes permitted orders, not every internal
+operation. The analogy is limited: software contracts also define precise types,
+errors, authority and compatibility.
+
+A client initiates an interaction. A server receives it and provides a service.
+A protocol defines how messages are exchanged. An endpoint is an address and
+operation through which the service is accessed. A contract describes accepted
+inputs, outputs, their meaning and failure behavior.
+
+For TaskSpace, GET /tasks/t-1 means read the task whose identifier is t-1.
+The interface does not expose the underlying database. The server can reorganize
+storage while retaining the contract. The frontend can change its card design
+without changing the task service.
+
+High-Level Design (HLD) describes the browser, API boundary and service dependencies.
+Low-Level Design (LLD) defines the request type, response parser, service function
+and rendering states. Both matter: a diagram without contracts is incomplete.
+
+## 03. Follow a Hypertext Transfer Protocol request
+
+Hypertext Transfer Protocol (HTTP) defines the semantics of requests and responses.
+A request specifies an operation, target and metadata, sometimes with a body.
+A response includes a status, metadata and, where permitted, a body. Transport
+details differ between HTTP versions; the following is a readable HTTP/1.1-style
+illustration, not literal HTTP/2 or HTTP/3 wire bytes.
+
+```http
+GET /tasks/t-1 HTTP/1.1
+Host: workspace.example
+Accept: application/json
+```
+
+GET asks for a representation. The path identifies the task. Host identifies the
+target host in this illustration. Accept describes response media types the client
+can consume. A blank line separates headers from any body. The server authenticates
+and authorizes the caller, resolves the task and serializes a response.
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"id":"t-1","title":"Design task API","status":"todo","revision":1}
+```
+
+200 signals success for this operation. Content-Type identifies the representation.
+The body is a textual JavaScript Object Notation (JSON) object, not yet a JavaScript
+object in the receiving program. The client decodes and validates it before rendering.
+
+A failure can occur before a response arrives (for example, a connection fails),
+while processing a valid HTTP response (404), or while decoding a successful
+response (malformed JSON). These are different failure states.
+
+<ApiExchangeLab />
+
+## 04. Addresses, parameters and headers
+
+A Uniform Resource Locator (URL) identifies a resource location. In
+https://workspace.example/tasks/t-1?include=assignee, https is the scheme,
+workspace.example is the host, /tasks/t-1 is the path, and include=assignee is a
+query parameter. A fragment beginning with a hash is interpreted by the browser
+and is not included in an HTTP request target.
+
+Use a path identifier for a particular resource and query parameters for list
+filters or optional representation choices. Avoid building query strings by
+concatenating raw user input.
+
+```js
+const url = new URL("https://workspace.example/tasks");
+url.searchParams.set("q", "design & review");
+url.searchParams.set("limit", "20");
+console.log(url.search);
+```
+
+The constructor creates a structured URL. The two set calls add encoded parameter
+values; a literal ampersand inside the search text does not become a separator.
+The last line prints ?q=design+%26+review&limit=20. Run it in the browser console;
+it does not send a network request.
+
+Headers carry metadata. Accept asks for a representation; Content-Type labels the
+body; Authorization may carry an access credential; a request identifier can help
+correlate logs. Never log secrets or put credentials in a query string, where
+history and intermediaries may retain them. Caching headers are covered in 19.08.
+
+## 05. Choose methods according to their meaning
+
+An HTTP method describes the intended semantics of a request. Safe means the
+client is not requesting a change to the resource. Idempotent means repeating
+the same request has the same intended effect as executing it once; individual
+responses and incidental logging may differ.
+
+| Method | Example | Meaning |
+| --- | --- | --- |
+| GET | /tasks/t-1 | Read a representation; safe and idempotent |
+| HEAD | /tasks/t-1 | GET-like metadata without a response body; safe and idempotent |
+| POST | /tasks | Submit data for processing, often create; not inherently idempotent |
+| PUT | /tasks/t-1 | Create or replace the target representation; idempotent |
+| PATCH | /tasks/t-1 | Apply a partial modification; not inherently idempotent |
+| DELETE | /tasks/t-1 | Remove the target association; idempotent |
+| OPTIONS | /tasks | Ask about communication options; safe and idempotent |
+
+A second DELETE may return 404 even if the first returned 204. Both leave the
+task absent. Conversely, a POST that charges a customer twice is not safe to
+retry merely because the first request timed out.
+
+Do not implement state-changing actions with GET: link previews and prefetchers
+can follow safe links. PUT does not mean update one field by convention; define
+replacement semantics. PATCH needs a defined patch format and validation.
+
+The workshop below intentionally supports a small subset, not the entire HTTP
+protocol. For instance, its DELETE request is denied with 405 because deletion
+is outside this checkpoint's requirements.
+
+## 06. Status codes are part of the contract
+
+A status code reports the outcome of an HTTP exchange, not every business fact.
+For example, a 200 list response with an empty items array can be a normal result.
+
+| Code | Example | Client action |
+| --- | --- | --- |
+| 200 | Task returned | Validate and render |
+| 201 | Task created | Read the created representation or Location header |
+| 202 | Export accepted for later processing | Show pending and follow the job contract |
+| 204 | Successful deletion with no content | Do not parse a JSON body |
+| 304 | Cached representation still valid | Use the validated cached representation |
+| 400 | Invalid request | Show actionable input feedback |
+| 401 | Missing or invalid authentication | Offer sign-in or supported renewal |
+| 403 | Caller not permitted | Explain denial; do not retry blindly |
+| 404 | Missing or deliberately undisclosed resource | Show not found |
+| 405 | Unsupported method for target | Fix the client contract; server provides Allow |
+| 409 | Conflict with current state | Read current state and resolve |
+| 412 | Failed precondition, such as If-Match | Refresh or resolve conflict |
+| 422 | Valid syntax but unprocessable content | Show semantic validation errors |
+| 429 | Too many requests | Respect the service retry policy |
+| 500 | Unexpected server failure | Show controlled error and report safely |
+| 503 | Temporarily unavailable | Allow bounded recovery when safe |
+
+Status classes group outcomes: 1xx informational, 2xx successful, 3xx redirection
+or other representation handling, 4xx client-error class, and 5xx server-error
+class. A 4xx response does not necessarily mean the human made a mistake.
+A service should define consistent semantics and not return 200 for every failure.
+
+The actual HTTP status controls protocol handling. A body field named status is
+supplementary and should not contradict it.
+
+## 07. Serialization and decoding
+
+Serialization converts an in-memory value into a transferable representation.
+Deserialization parses it back into a value. JSON supports objects, arrays,
+strings, numbers, booleans and null. It does not represent arbitrary JavaScript
+types: a Date typically becomes a string, undefined object fields are omitted,
+and BigInt is not directly serializable by JSON.stringify.
+
+```js
+const draft = { title: "Review API", status: "todo" };
+const wire = JSON.stringify(draft);
+const decoded = JSON.parse(wire);
+console.log(typeof wire, decoded.title);
+```
+
+The first line creates an object. stringify creates a string. parse interprets
+that string as JSON. The last line prints string Review API. A malformed string
+throws during parsing. Valid syntax is not proof of a valid contract:
+{"revision":"1"} is valid JSON but the revision is text, not a number.
+
+Specify units (integer paise rather than unspecified price), timestamps with a
+defined time zone and numeric precision. Do not silently coerce an invalid amount
+to zero. For binary file transfers use appropriate media types rather than
+automatically embedding large files as encoded JSON strings.
+
+## 08. Fetch from a browser without framework magic
+
+The Fetch Application Programming Interface is exposed through the browser's
+fetch function. It returns a Promise, a value representing a future result.
+Await pauses the surrounding async function until the promise settles; it does
+not block the entire browser.
+
+A common broken implementation:
+
+```js
+async function readTask() {
+  const response = await fetch("/api/tasks/t-1");
+  return response.json();
+}
+```
+
+This treats a JSON error response as a task. Fetch does not normally reject just
+because the server returns 404 or 500. It can reject on network failures, aborted
+requests or blocked access. Parsing can independently fail. Checking only whether
+a promise fulfilled is not enough.
+
+A minimal improvement for an endpoint that promises a successful JSON task:
+
+```js
+async function readTask(id, signal) {
+  const response = await fetch("/api/tasks/" + encodeURIComponent(id), {
+    headers: { Accept: "application/json" },
+    signal,
+  });
+  if (!response.ok) {
+    throw new Error("Task request failed: " + response.status);
+  }
+  return response.json();
+}
+```
+
+encodeURIComponent keeps a single identifier within a path segment. The options
+set a response preference and allow cancellation through an AbortSignal.
+Response.ok checks the 200–299 status range. Throw stops the success path.
+Response.json asynchronously parses the body. A production caller must also validate
+the decoded shape and distinguish network, HTTP, decoding and validation errors.
+The function expects JSON on successful reads, not on 204 responses.
+
+This snippet is a client contract example for a hypothetical server, not an
+available public TaskSpace route. Use the local workshop to observe equivalent
+success and error cases without connecting to a real service. In a real application
+inspect the Network tab in Developer Tools: URL, method, status, request payload,
+response, initiator and timing. Do not paste real authorization headers into logs.
+
+## 09. Resource-oriented contracts and REST
+
+Representational State Transfer (REST) is an architectural style, not simply
+JSON over HTTP. Its constraints include client/server separation, stateless
+interactions, cacheability, a uniform interface and layered components. Code on
+demand is optional. Many practical resource-oriented HTTP APIs implement only
+part of that style.
+
+A resource is a conceptual thing the service exposes. A representation is data
+describing it, not necessarily a database row. Example:
+
+- GET /tasks?status=todo lists matching tasks.
+- GET /tasks/t-1 retrieves a particular task.
+- POST /tasks submits a creation request.
+- PATCH /tasks/t-1 changes permitted fields.
+- DELETE /tasks/t-1 removes a task if policy permits.
+
+Stateless interaction means each request carries sufficient context for the
+server to understand it, not that servers cannot store data. Do not expose every
+database field just because a resource exists. Permissions and validation apply
+to individual operations.
+
+Advantages: clear HTTP semantics and familiar browser tools. Trade-offs:
+different screens may require different representations, and designing resource
+boundaries and relationships takes care.
+
+## 10. Intent-based contracts
+
+An intent expresses what a user wants to accomplish, rather than instructing a
+service to write arbitrary fields. Moving a task might check membership, workflow
+rules, current revision and activity logging. A generic patch can implement those
+rules correctly, but a broad field-update endpoint makes the business action less
+obvious and can accidentally permit forbidden fields.
+
+Compare PATCH /tasks/t-1 with a body containing status and revision, against
+POST /tasks/t-1/move with an explicitly defined move request:
+
+```json
+{
+  "status": "done",
+  "expectedRevision": 1
+}
+```
+
+The destination is done. ExpectedRevision tells the service which version the
+user saw. The server checks the authenticated caller, allowed transition and
+revision, writes atomically, then returns its authoritative new representation.
+It never accepts a caller-supplied owner or role as authority. A conflict does
+not mean the client should blindly resubmit with an incremented number.
+
+The first TaskSpace checkpoint implements this simplified intent locally.
+An editor can move a task; a viewer can read but cannot move it; a signed-out
+visitor receives 401. Revision 1 becomes revision 2 after an accepted move.
+A repeated request with revision 1 receives 409 and does not change the board.
+In this fixture any listed status is permitted; a real workflow can restrict
+transitions and must make its authorization and update atomic.
+
+<ApiWorkspaceLab />
+
+The workshop supports a fixed set of paths, parses actual JSON, changes an
+in-memory task array and returns structured outcomes. It is not a real server,
+security boundary, persistence layer or complete HTTP implementation. In a real
+405 response an Allow header describes the permitted methods, and a 401 response
+includes the applicable authentication challenge.
+
+## 11. Data Transfer Objects and contract validation
+
+A Data Transfer Object (DTO) is a shape used to carry data across a boundary.
+It does not have to be the internal domain model or the view model. For example,
+a task service might store audit information and private membership policy; its
+public response contains only the permitted task fields. A card view may add
+a formatted status label.
+
+```ts
+type TaskDto = {
+  id: string;
+  title: string;
+  status: "todo" | "in-progress" | "done";
+  revision: number;
+};
+```
+
+The union of three literal strings constrains the static TypeScript status.
+The annotation helps developers catch mistakes before running the code. It
+cannot check bytes arriving from a remote service. Treat unknown external
+data as unknown, not as a trusted TaskDto.
+
+A type assertion, such as value as TaskDto, does not transform or validate a
+value. A boundary parser checks that required properties have the right types,
+are in permitted ranges and satisfy contract invariants. Reuse the parser before
+feeding data into a view or a shared client cache.
+
+In the lab, an extra field is ignored, but a missing title or text revision is
+rejected. The parser accepts only a nonempty identifier and title, an allowed
+status and a positive safe integer revision. This is intentional field selection,
+not a replacement for server-side data filtering.
+
+<ApiContractLab />
+
+## 12. Collection contracts: search, filters, sorting and pages
+
+A collection contract defines which items belong in a result and how they are
+ordered. A catalogue search can request
+GET /products?q=keyboard&sort=price-asc&limit=20. The server must validate allowable
+filters, bound the limit and apply authorization before returning results.
+
+A cursor is an opaque continuation value supplied by the service. An offset is
+a numerical position in a result set. If results change between requests, offset
+paging may skip or duplicate entries; cursor paging needs a stable ordering and
+does not magically guarantee a snapshot.
+
+```json
+{
+  "items": [{ "id": "t-1", "title": "Design task API", "status": "todo", "revision": 1 }],
+  "nextCursor": null
+}
+```
+
+The ordered items array represents one query. Null nextCursor means no next page
+under this contract. The client should not construct a cursor from guesses.
+Include the filter and sort in a query identity. Reset continuation when the
+query changes. Detailed concurrency and large datasets are taught in 19.07
+and 19.13.
+
+## 13. Over-fetching and under-fetching
+
+Over-fetching means receiving fields or records that the current operation does
+not need. Under-fetching means missing necessary data, often requiring an
+additional request. Both are relative to a particular task, not inherent flaws
+in a protocol.
+
+Asha's product card needs an identifier, name and price. Downloading dimensions,
+description and tags wastes transfer and parsing if the card never uses them.
+Returning only an identifier and name forces another request for price.
+
+<ApiPayloadLab />
+
+The lab calculates actual uncompressed body bytes using UTF-8 (Unicode
+Transformation Format, 8-bit encoding). It does not measure latency, headers,
+compression or server query cost. Predict which response has fewer requests
+and which has fewer body bytes; these metrics do not always agree.
+
+A broader response can be useful when it prevents later requests for a likely
+next action. Do not fetch private fields for convenience. Use purpose-shaped
+representations, field selection or an aggregation layer as appropriate, and
+measure the critical journey before optimizing.
+
+## 14. GraphQL: ask for a shape
+
+GraphQL is the name of a query language and execution model for APIs. The schema
+defines types and available operations. Clients select fields, and server-side
+resolvers obtain their values. A query reads data; a mutation requests a change;
+subscriptions can deliver updates when the transport supports them.
+
+```graphql
+query TaskCard($id: ID!) {
+  task(id: $id) {
+    id
+    title
+    status
+  }
+}
+```
+
+TaskCard names the operation. The variable id has the non-null identifier type.
+The task field receives the variable. The nested selection asks for three fields.
+The client sends variables separately, such as {"id":"t-1"}. The service validates
+the query against its schema and returns a matching data shape.
+
+A mutation could be moveTask with a task identifier, destination and expected
+revision, returning the updated task. It still needs server-side permission and
+conflict checks.
+
+GraphQL responses can contain both data and errors. Inspect both; a successful
+HTTP status is not proof that every field resolved. Select fields deliberately.
+GraphQL can avoid unnecessary browser round trips but cannot guarantee efficient
+backend access. Bound query depth and complexity, batch resolver work where needed,
+and implement authorization at the appropriate data boundary. Consider cache
+identity, tooling, schema governance and observability.
+
+## 15. Remote Procedure Calls, gRPC-Web and webhooks
+
+A Remote Procedure Call (RPC) lets a client invoke a named operation on a
+remote service. A call such as moveTask(input) expresses an action directly.
+Although a generated client can make the syntax resemble a local function, it
+can fail, time out or be executed after the client stops waiting.
+
+gRPC is a remote procedure call framework commonly using Protocol Buffers,
+a schema-based binary serialization format. Native gRPC uses HTTP/2 features
+that ordinary browser applications cannot directly control. gRPC-Web provides
+a web-compatible protocol, typically translated through a proxy or compatible
+server. Streaming capabilities depend on client and transport; do not assume
+native bidirectional streaming works in the browser. Generated clients improve
+contract consistency but still require authentication, compatibility and failure
+handling.
+
+A webhook is an HTTP callback sent from one service to another after an event,
+such as a task being completed. A browser page is not normally a reliable
+public webhook receiver. Receive and verify webhook signatures on a trusted
+server, deduplicate deliveries and notify connected clients using polling,
+Server-Sent Events or WebSockets when required.
+
+| Style | Typical fit | Important cost |
+| --- | --- | --- |
+| Resource-oriented HTTP | Products, task lists and public resources | Shape and relationship design |
+| GraphQL | Multiple clients with different data requirements | Schema, execution and cache complexity |
+| RPC | Explicit business operations or strongly typed service calls | Coupling to operation contracts |
+| gRPC-Web | Existing gRPC services with browser-compatible integration | Proxy, tooling and streaming constraints |
+| Webhook | Server-to-server event delivery | Signature verification, retries and deduplication |
+
+No style replaces authorization or a well-defined failure contract.
+
+## 16. Backend for Frontend architecture
+
+A Backend for Frontend (BFF) is a server layer designed around the requirements
+of a particular client experience. A browser may otherwise call tasks, members
+and permissions separately and coordinate their failures. A BFF can aggregate
+permitted results, map service formats to a board representation and keep
+service credentials away from the browser.
+
+```text
+Browser -> Board API (BFF) -> Task service
+                          -> Member service
+```
+
+This is a dependency diagram, not a measured timing diagram. The server still
+makes upstream calls. It can parallelize independent requests, impose deadlines
+and define how optional partial results are represented.
+
+<ApiIntegrationLab />
+
+The example deliberately treats member names as optional display data. A 200
+partial board means tasks are available but member information is unavailable.
+If the missing information is required for authorization, the BFF must not
+return protected tasks on that assumption. Fail closed.
+
+A BFF can reduce browser coordination, hide internal topology and centralize
+client-specific transformations. It adds an operational dependency, a possible
+bottleneck and another failure boundary. Do not duplicate core business policy
+in every client-specific BFF. Prefer a simple service or direct access if it
+already supports the client's requirements.
+
+In a Next.js application a server route handler can implement such a boundary,
+while the browser calls a same-origin route. The service must authenticate,
+authorize and validate on the server; moving code to a server file does not
+automatically make it secure. Avoid arbitrary user-controlled upstream URLs:
+that can introduce Server-Side Request Forgery (SSRF). Keep secrets server-only.
+
+## 17. OpenAPI and generated clients
+
+OpenAPI is a machine-readable description format for HTTP APIs. A specification
+describes paths, operations, input parameters, request bodies, response schemas
+and security requirements. OpenAPI is a name rather than an acronym.
+
+Here is a small, valid-in-structure OpenAPI 3.1.1 example for a hypothetical task
+read operation. It describes only one success response and one error; a real
+specification must describe the actual supported contract.
+
+```yaml
+openapi: 3.1.1
+info:
+  title: TaskSpace API
+  version: 1.0.0
+paths:
+  /tasks/{id}:
+    get:
+      operationId: readTask
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Task found
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, title, status, revision]
+                properties:
+                  id: { type: string }
+                  title: { type: string }
+                  status:
+                    type: string
+                    enum: [todo, in-progress, done]
+                  revision: { type: integer, minimum: 1 }
+        "404":
+          description: Task not found
+```
+
+The openapi field identifies the specification version; info.version identifies
+the API's described version. Paths declare resource addresses; get describes
+the operation. The id path parameter is required. The responses map describes
+status-specific representations. Required properties distinguish mandatory
+fields from optional fields. This teaching snippet is intentionally narrower
+than a full production contract with error bodies and security schemes.
+
+A code generator can produce a typed readTask function and models from such a
+specification. Pin the generator version, review generated changes and run
+contract tests in Continuous Integration (CI). Do not manually change generated
+files without a reproducible generation strategy. Generated TypeScript types
+alone are not runtime validation. A contract document can also drift from the
+deployed service; test real representative responses.
+
+## 18. Evolve contracts without breaking deployed clients
+
+Adding an optional field can be compatible when old clients ignore unknown fields.
+Changing a field from a number to a string, renaming it, making an optional field
+mandatory, or changing the units can break clients. Adding a new enum member
+can also break an exhaustive client switch.
+
+For example, instead of immediately replacing priceInPaise with price, add the
+new representation with explicit meaning, support both during migration and
+measure old-client usage before removal. Coordinate release windows, deprecation
+notices and version policies. Path versions, header versions or explicit schema
+evolution can all work when governed consistently.
+
+TypeScript builds help only with the code being built now. A cached application
+bundle or long-lived mobile client may still be using yesterday's contract.
+Test compatibility between old and new fixtures.
+
+## 19. Structured errors and user experience
+
+Request for Comments (RFC) 9457 defines a Problem Details format for HTTP APIs.
+A response can use application/problem+json and a structured body such as:
+
+```json
+{
+  "type": "https://workspace.example/problems/task-conflict",
+  "title": "Task changed",
+  "status": 409,
+  "detail": "Read the current task before moving it.",
+  "instance": "/problems/example-42"
+}
+```
+
+Type identifies the problem category; title summarizes it; status accompanies
+the actual HTTP status; detail describes this occurrence; instance can identify
+the occurrence. Fields are not all mandatory, and extensions can carry structured
+field errors. Do not leak stack traces, credentials or internal database queries.
+
+Separate a stable machine-readable error category from localized user messages.
+Show a useful next action: correct input for validation, sign in when needed,
+request permission on denial, refresh on conflict, or retry a safe operation
+after temporary failure. Announce changed errors to assistive technology and
+keep focus near the affected control.
+
+## 20. Authentication, authorization and browser boundaries
+
+Authentication establishes identity. Authorization decides whether that identity
+may perform a specific operation on a resource. A visible Move button is not
+authorization. The service must check workspace membership, role, target task
+and requested action on every protected request.
+
+The browser's same-origin policy limits how a document reads cross-origin
+resources. An origin is a combination of scheme, host and port. Cross-Origin
+Resource Sharing (CORS) is an HTTP mechanism through which a server grants
+permitted browser cross-origin access. Some requests require an OPTIONS
+preflight; the browser checks the response before sending the actual request.
+
+For example, a page on https://app.example fetching JSON from https://api.example
+may need a server response that permits the application origin. Credentialed
+requests require compatible credential settings and a specific allowed origin,
+not a wildcard. CORS is not authentication, and non-browser clients are not
+restricted by browser CORS enforcement.
+
+Cookie-based authentication may require Cross-Site Request Forgery (CSRF)
+defenses for state-changing operations. Use Hypertext Transfer Protocol Secure
+(HTTPS) for transport encryption, restrict exposure of tokens, and avoid
+sensitive logs. The complete security architecture belongs in Chapter 19.17.
+
+## 21. Repeated requests, conflicts and safe retries
+
+A request can reach the server and succeed even if the response is lost. The
+client cannot infer from a timeout that the write did not happen. Retrying a
+non-idempotent action may create duplicate effects.
+
+An idempotency key is a client-supplied operation identity under an explicit
+server contract. The server scopes it to the authorized caller and operation,
+stores the accepted result for a defined period and checks that a repeated
+key represents the same operation. It must handle simultaneous duplicates
+atomically. Do not invent this behavior for an API that does not support it.
+
+Version checks solve a different problem: rejecting a write based on outdated
+state. The TaskSpace lab's expectedRevision detects a second move using the old
+revision; it does not replay the earlier success response. A service can also
+use an Entity Tag (ETag) and If-Match for conditional writes, with 412 on failed
+preconditions.
+
+Retry reads with bounded backoff where appropriate. Follow Retry-After when
+supported. Do not automatically retry authentication denials, validation
+errors or arbitrary writes. Aborting a browser request does not necessarily
+cancel server work. Chapters 19.07–19.09 explore timeouts, request identity,
+caching, optimistic updates and reconciliation in depth.
+
+## 22. Organize integration code by responsibility
+
+Keep protocol work outside presentation components. A reasonable small feature
+has a transport function, contract parser, task service and UI state owner.
+Do not introduce an abstraction solely because a project is large.
+
+```text
+Task card -> Feature state -> Task service -> HTTP transport
+                                  |
+                                  -> Runtime response parser
+```
+
+A pure parser validates incoming data. A transport adapter sends a request and
+classifies the network or HTTP outcome. A feature service describes business-facing
+operations. The component chooses loading, success, empty and failure views.
+Remote facts still belong to the service, not to copied component state.
+
+In React, a component can receive a task through props and a callback for an
+intent. The feature layer calls the service, updates the authoritative client
+snapshot after success, and announces errors. Avoid unmanaged duplicate effects
+for the same request. Introduce request cancellation, query caches and optimistic
+mutations when their dedicated chapters explain the necessary guarantees.
+
+For Next.js, a server-side adapter can safely access private services, whereas
+a browser component must not import server credentials. Use the existing
+framework's server/client boundary and validate inputs on each exposed operation.
+The learning simulator intentionally requires no server credentials.
+
+## 23. Debug, test and measure the contract
+
+When a request fails, reproduce the smallest complete journey. Check:
+
+1. Was the expected URL and method used?
+2. Was the request accepted by browser security rules?
+3. Is the actual status successful, and does the operation have a body?
+4. Does its media type and decoded shape match the contract?
+5. Does the authenticated identity have permission?
+6. Did the UI show the correct loading, empty, success or error state?
+
+A deterministic fixture returns the same output for the same starting state and
+input. Our lab uses an in-memory handler with explicit role and revision inputs;
+it cannot establish real browser transport behavior. For actual Fetch integration,
+Mock Service Worker (MSW) can intercept supported requests in a controlled
+development or test environment. Test network errors, latency, malformed bodies
+and denied requests. Keep fixtures free of credentials and distinguish mock results
+from production measurements.
+
+Measure request count, payload bytes, latency percentiles and user-visible
+completion under realistic network conditions. Record assumptions. A 200 response
+that arrives after the user has left is not proof of a usable experience. Later
+chapters teach request orchestration and production telemetry.
+
+## 24. Knowledge checks
+
+<KnowledgeCheck
+  activityId="quiz.19.06.fetch"
+  question="A Fetch request returns HTTP 404 with a valid JSON error body. What happens?"
+  options={[
+    "Fetch always rejects before returning a response.",
+    "Check the HTTP status before treating the JSON as a task.",
+    "A valid JSON body proves the task exists.",
+  ]}
+  correct={1}
+  explanation="Fetch normally fulfills with the HTTP response even when its status is an error."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.06.intent"
+  question="Who must enforce the permission to move a task?"
+  options={["The server", "The hidden button", "The TypeScript type"]}
+  correct={0}
+  explanation="The service must authenticate and authorize the operation independently of the interface."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.06.conflict"
+  question="A task is already at revision 2. What should a write expecting revision 1 do?"
+  options={[
+    "Overwrite the task regardless.",
+    "Silently increment the expected revision.",
+    "Reject the stale write and let the caller resolve the conflict.",
+  ]}
+  correct={2}
+  explanation="A revision check prevents the user from unknowingly overwriting a newer state."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.06.bff"
+  question="A BFF makes two upstream requests behind one browser request. How many upstream operations remain?"
+  options={["Zero", "One", "Two"]}
+  correct={2}
+  explanation="Aggregation simplifies browser coordination but does not erase upstream work."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.06.contract"
+  question="Why validate a generated TypeScript API client's response?"
+  options={[
+    "Generated static types cannot prove the runtime response shape.",
+    "JSON cannot contain strings.",
+    "Every HTTP 200 response must contain a Task.",
+  ]}
+  correct={0}
+  explanation="Runtime data may be malformed or incompatible with the client's expected schema."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.06.webhooks"
+  question="Where should an authenticated payment or task webhook normally be received?"
+  options={["A trusted server endpoint", "A React button", "A browser tab that may be closed"]}
+  correct={0}
+  explanation="Webhooks are service-to-service callbacks, not a reliable direct browser push mechanism."
+/>
+
+## 25. Interview questions with reasoning
+
+**Why can an HTTP 200 response still cause an error?** It describes the HTTP
+outcome, not a proof of correct data. Parsing can fail or validation can reject
+the representation; a GraphQL response can also include field errors.
+
+**Would you always use GraphQL to solve over-fetching?** No. A small
+resource-oriented API with purpose-shaped responses may be simpler. Compare
+client requirements, network cost, schema governance and backend execution.
+
+**Can a BFF remove every network waterfall?** No. It can move orchestration to
+a server and parallelize independent operations, but dependencies, upstream
+latency and resource contention remain.
+
+**Is a timed-out write safe to retry?** Not necessarily. The write may already
+have succeeded. Use a defined idempotency contract or reconcile the state before
+retrying. A version precondition has a different purpose.
+
+**Why is a client-side permission check insufficient?** A user can construct
+requests independently of the interface. Only a trusted server can enforce
+resource-level policy.
+
+**How would you migrate a response without breaking cached clients?** Add
+compatible fields, keep existing semantics, test old and new contracts, measure
+adoption and deprecate using an explicit policy.
+
+## 26. Practical assignment and expected results
+
+Design a minimal TaskSpace task service without building the entire application.
+Write down its requirements: an editor can move a task, a viewer can read it,
+a missing task is not found and a stale revision cannot overwrite current data.
+
+Define a read contract and an explicit move contract. Include the response DTO,
+server-owned authorization, revision checks and error format. Draw the browser,
+feature service, API and data store boundaries. Choose between direct integration
+and a BFF and defend that decision.
+
+Use the TaskSpace workshop to perform this acceptance sequence:
+
+1. Read /tasks and verify two initial tasks.
+2. Read /tasks/t-99 and observe 404.
+3. Move t-1 to done as editor with expectedRevision 1; observe 200 and revision 2.
+4. Repeat the same request; observe 409 and an unchanged board.
+5. Change the identity to viewer, attempt a move and observe 403.
+6. Reset, use malformed JSON as editor and observe 400 with no change.
+7. Switch to a signed-out visitor and observe 401.
+8. Reject a response with a string revision in the contract lab.
+
+Write a client-side parser test, a service policy test and a browser-level test
+for the loading/error/permission experience. In a real implementation verify
+workspace isolation and atomic writes against a test server; the fixture cannot
+establish those guarantees.
+
+Completion means you can explain the request, status, representation, validation,
+authority and recovery path, and compare alternatives without relying on framework
+magic. Keep the lesson complete without watching an external video.
+
+## Further reading
+
+- [RFC 9110: HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110)
+- [MDN: Using the Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch)
+- [RFC 9457: Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457)
+- [OpenAPI Specification 3.1.1](https://spec.openapis.org/oas/v3.1.1.html)
+- [GraphQL: Queries](https://graphql.org/learn/queries/)
+- [gRPC-Web project documentation](https://github.com/grpc/grpc-web)
