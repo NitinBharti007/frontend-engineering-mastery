@@ -194,36 +194,32 @@ export function ApiWorkspaceLab() {
         <div className="architecture-provider-node">
           <strong>Request composer</strong>
           <div className="api-request-fields">
-            <label className="lesson-field">
-              <span>Operation</span>
-              <LessonSelect
-                value={operation}
-                onChange={(event) => {
-                  setOperation(event.target.value);
-                  setResponse(undefined);
-                }}
-              >
-                <option>GET /tasks</option>
-                <option>GET /tasks/t-1</option>
-                <option>GET /tasks/t-99</option>
-                <option>POST /tasks/t-1/move</option>
-                <option>DELETE /tasks/t-1</option>
-              </LessonSelect>
-            </label>
-            <label className="lesson-field">
-              <span>Simulated identity</span>
-              <LessonSelect
-                value={role}
-                onChange={(event) => {
-                  setRole(event.target.value as Role);
-                  setResponse(undefined);
-                }}
-              >
-                <option value="editor">Editor</option>
-                <option value="viewer">Viewer</option>
-                <option value="guest">Signed-out visitor</option>
-              </LessonSelect>
-            </label>
+            <LessonSelect
+              label="Operation"
+              value={operation}
+              onChange={(event) => {
+                setOperation(event.target.value);
+                setResponse(undefined);
+              }}
+            >
+              <option>GET /tasks</option>
+              <option>GET /tasks/t-1</option>
+              <option>GET /tasks/t-99</option>
+              <option>POST /tasks/t-1/move</option>
+              <option>DELETE /tasks/t-1</option>
+            </LessonSelect>
+            <LessonSelect
+              label="Simulated identity"
+              value={role}
+              onChange={(event) => {
+                setRole(event.target.value as Role);
+                setResponse(undefined);
+              }}
+            >
+              <option value="editor">Editor</option>
+              <option value="viewer">Viewer</option>
+              <option value="guest">Signed-out visitor</option>
+            </LessonSelect>
           </div>
           {method === "POST" && (
             <label className="lesson-field">

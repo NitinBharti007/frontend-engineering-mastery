@@ -28,6 +28,10 @@ for (const width of [320, 768]) {
     const workshop = page.getByRole("region", { name: "TaskSpace API workshop" });
     const operation = workshop.getByLabel("Operation", { exact: true });
     await expect(operation).toHaveClass("lesson-select-control");
+    await expect(operation).toHaveAccessibleName("Operation");
+    await expect(workshop.getByLabel("Simulated identity", { exact: true })).toHaveAccessibleName(
+      "Simulated identity",
+    );
     await operation.focus();
     await expect(operation).toBeFocused();
     await operation.selectOption("POST /tasks/t-1/move");
@@ -52,7 +56,8 @@ test("shared select and disclosure work in dark mode without hiding keyboard foc
   const assumptions = lab.locator("summary").filter({ hasText: "Change the assumptions" });
   await assumptions.focus();
   await assumptions.press("Enter");
-  const select = lab.getByLabel("Shared-cache hits (%)");
+  const select = lab.getByLabel("Shared-cache hits (%)", { exact: true });
+  await expect(select).toHaveAccessibleName("Shared-cache hits (%)");
   await expect(select).toHaveClass("lesson-select-control");
   await select.selectOption("100");
   await expect(lab.getByRole("status")).toContainText("0.00 origin requests/second");
@@ -62,9 +67,9 @@ test("shared select and disclosure work in dark mode without hiding keyboard foc
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
-  expect(results.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((n) => n.target) }))).toEqual(
-    [],
-  );
+  expect(
+    results.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((n) => n.target) })),
+  ).toEqual([]);
 });
 
 test("desktop uses the sidebar contents instead of the mobile disclosure", async ({ page }) => {

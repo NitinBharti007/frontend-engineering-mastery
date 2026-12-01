@@ -179,21 +179,20 @@ export function CapacityEstimateLab() {
         <summary>Change the assumptions</summary>
         <div className="capacity-controls">
           {controls.map(({ key, label, values }) => (
-            <label key={key} className="lesson-field">
-              <span>{label}</span>
-              <LessonSelect
-                value={input[key]}
-                onChange={(event) => {
-                  setInput({ ...input, [key]: Number(event.target.value) });
-                }}
-              >
-                {values.map((value) => (
-                  <option key={value} value={value}>
-                    {value}
-                  </option>
-                ))}
-              </LessonSelect>
-            </label>
+            <LessonSelect
+              key={key}
+              label={label}
+              value={input[key]}
+              onChange={(event) => {
+                setInput({ ...input, [key]: Number(event.target.value) });
+              }}
+            >
+              {values.map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </LessonSelect>
           ))}
         </div>
       </details>
@@ -316,16 +315,17 @@ export function LatencyPercentileLab() {
         </button>
       </div>
       <p>Now inspect the 100 ordered observations to see why the average is misleading.</p>
-      <label className="lesson-field">
-        <span>Readiness target (ms)</span>
-        <LessonSelect value={target} onChange={(event) => setTarget(Number(event.target.value))}>
-          {[200, 500, 1000, 2000, 4000].map((value) => (
-            <option key={value} value={value}>
-              {value}
-            </option>
-          ))}
-        </LessonSelect>
-      </label>
+      <LessonSelect
+        label="Readiness target (ms)"
+        value={target}
+        onChange={(event) => setTarget(Number(event.target.value))}
+      >
+        {[200, 500, 1000, 2000, 4000].map((value) => (
+          <option key={value} value={value}>
+            {value}
+          </option>
+        ))}
+      </LessonSelect>
       <div className="core-row core-wrap" role="group" aria-label="Inspect percentile rank">
         {[50, 95, 99].map((value) => (
           <button
