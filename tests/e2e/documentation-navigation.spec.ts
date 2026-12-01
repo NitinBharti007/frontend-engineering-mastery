@@ -89,3 +89,43 @@ test("one global appearance control supports system and explicit themes", async 
     true,
   );
 });
+
+test("mobile search is a bare icon while desktop retains the search field", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const search = page.getByRole("button", { name: "Search handbook", exact: true });
+  await expect(search).toHaveCSS("border-top-width", "1px");
+  await expect(search.locator("kbd")).toBeVisible();
+  for (const width of [850, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(search).toBeVisible();
+    await expect(search).toHaveCSS("border-top-width", "0px");
+    await expect(search).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(search).toHaveCSS("box-shadow", "none");
+    await expect(search.locator("kbd")).toBeHidden();
+    await expect(search.locator("svg")).toHaveCSS("width", "19px");
+    await search.hover();
+    await expect(search).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+      true,
+    );
+  }
+  await page.locator(".fem-appearance > summary").click();
+  await page
+    .getByRole("group", { name: "Choose appearance" })
+    .getByRole("button", { name: "Dark", exact: true })
+    .click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await expect(search).toHaveCSS("border-top-width", "0px");
+  await expect(search).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await search.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Search handbook" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("textbox")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(search).toHaveCSS("border-top-width", "1px");
+  await expect(search.locator("kbd")).toBeVisible();
+});
