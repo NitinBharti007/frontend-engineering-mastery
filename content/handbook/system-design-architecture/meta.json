@@ -5,6 +5,7 @@
     "requirements-constraints-and-capacity-estimation",
     "application-architecture-boundaries-and-patterns",
     "state-ownership-and-client-data-flow",
-    "data-modeling-normalization-and-contracts"
+    "data-modeling-normalization-and-contracts",
+    "api-design-and-client-server-integration"
   ]
 }

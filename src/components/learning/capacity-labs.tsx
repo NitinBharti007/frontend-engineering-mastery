@@ -8,6 +8,7 @@ import {
   type CapacityInputs,
 } from "@/lib/capacity-model";
 import { StoryBeat } from "./learning-story";
+import { LessonSelect } from "./lesson-select";
 
 const baseline: CapacityInputs = {
   users: 100000,
@@ -178,21 +179,20 @@ export function CapacityEstimateLab() {
         <summary>Change the assumptions</summary>
         <div className="capacity-controls">
           {controls.map(({ key, label, values }) => (
-            <label key={key}>
-              <span>{label}</span>
-              <select
-                value={input[key]}
-                onChange={(event) => {
-                  setInput({ ...input, [key]: Number(event.target.value) });
-                }}
-              >
-                {values.map((value) => (
-                  <option key={value} value={value}>
-                    {value}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <LessonSelect
+              key={key}
+              label={label}
+              value={input[key]}
+              onChange={(event) => {
+                setInput({ ...input, [key]: Number(event.target.value) });
+              }}
+            >
+              {values.map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </LessonSelect>
           ))}
         </div>
       </details>
@@ -315,16 +315,17 @@ export function LatencyPercentileLab() {
         </button>
       </div>
       <p>Now inspect the 100 ordered observations to see why the average is misleading.</p>
-      <label className="capacity-controls">
-        <span>Readiness target (ms)</span>
-        <select value={target} onChange={(event) => setTarget(Number(event.target.value))}>
-          {[200, 500, 1000, 2000, 4000].map((value) => (
-            <option key={value} value={value}>
-              {value}
-            </option>
-          ))}
-        </select>
-      </label>
+      <LessonSelect
+        label="Readiness target (ms)"
+        value={target}
+        onChange={(event) => setTarget(Number(event.target.value))}
+      >
+        {[200, 500, 1000, 2000, 4000].map((value) => (
+          <option key={value} value={value}>
+            {value}
+          </option>
+        ))}
+      </LessonSelect>
       <div className="core-row core-wrap" role="group" aria-label="Inspect percentile rank">
         {[50, 95, 99].map((value) => (
           <button

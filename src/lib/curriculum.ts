@@ -130,6 +130,13 @@ export const chapters: readonly Chapter[] = [
     title: "Data Modeling, Normalization and Contracts",
     minutes: 90,
   },
+  {
+    id: "19.06",
+    moduleId: 19,
+    slug: "api-design-and-client-server-integration",
+    title: "API Design and Client–Server Integration",
+    minutes: 120,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {

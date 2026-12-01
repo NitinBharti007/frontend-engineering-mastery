@@ -12,6 +12,13 @@ import { RequirementsStory } from "./requirements-story";
 import { CartOwnershipLab, CheckoutMachineLab, StateHomeLab } from "./state-labs";
 import { NormalizationLab, ContractValidationLab } from "./data-model-labs";
 import {
+  ApiContractLab,
+  ApiExchangeLab,
+  ApiIntegrationLab,
+  ApiPayloadLab,
+  ApiWorkspaceLab,
+} from "./api-design-labs";
+import {
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
@@ -47,6 +54,11 @@ export const handbookComponents: MDXComponents = {
   StateHomeLab,
   NormalizationLab,
   ContractValidationLab,
+  ApiContractLab,
+  ApiExchangeLab,
+  ApiIntegrationLab,
+  ApiPayloadLab,
+  ApiWorkspaceLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
