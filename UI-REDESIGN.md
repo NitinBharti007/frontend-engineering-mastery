@@ -1,0 +1,56 @@
+# Milestone 14 — documentation-first UI/UX
+
+## Reference and scope
+
+The user selected [Telusko Docs](https://docs.telusko.com/docs) as the visual target. The
+[reference repository](https://github.com/telusko-aliens/Telusko-Docs) uses a Fumadocs DocsLayout,
+DocsPage with the `clerk` table of contents on desktop and in the mobile popover, neutral theme
+preset, warm light backgrounds, blue accents, dark neutral surfaces and Inter typography.
+
+The [upstream Clerk implementation](https://github.com/fuma-nama/fumadocs/blob/dev/packages/radix-ui/src/components/toc/clerk.tsx)
+shows the stepped depth rail; the
+[upstream page slot](https://github.com/fuma-nama/fumadocs/blob/dev/packages/radix-ui/src/layouts/docs/page/slots/toc.tsx)
+shows the mobile reading-location trigger. The first batch implements equivalent behavior in
+our existing reader without importing or copying Telusko's code, assets, branding or content.
+
+## Phase 14.1 — reader foundation
+
+- Semantic light/dark tokens follow the reference direction. Accent and muted foreground values
+  are intentionally adjusted for contrast; status colors remain meaningful. Do not promise
+  pixel-identical rendering before manual comparison.
+- The chapter reader uses the existing sans-serif stack (Inter when installed, system fallback),
+  a compact heading scale and restrained separators. A verified bundled font is a later task.
+- The contents panel uses a stepped rail with heading-depth offsets, an active heading marker,
+  local automatic scrolling and a sticky desktop list. The mobile version uses a native
+  disclosure with a current-heading label and section-position indicator, closes on selection
+  or Escape, and does not expand the page layout while open. The indicator represents heading
+  position, not measured reading completion.
+- One scroll-aware provider tracks headings; it recomputes after scroll, resize, hash changes
+  and reader reflow. Use real fragment anchors and preserve existing IDs and native history.
+- The existing chapter content, labs, sidebar, search, progress and authentication remain.
+  This batch adds no dependencies and leaves the lockfile unchanged.
+
+## Later batches
+
+1. Verify Fumadocs UI against the actual installed Fumadocs Core/MDX, Next.js and React versions,
+   generate the lockfile with pnpm and run the full build. Decide whether to adopt the upstream
+   layout and TOC directly or retain an equivalent scoped adapter.
+2. Redesign documentation navigation, nested module/chapter sidebar, mobile navigation, header
+   and search. Maintain accessible account and progress entry points.
+3. Unify code blocks, tables, accordions, tabs, callouts, dropdowns, file trees, steps and buttons.
+4. Restyle interactive labs and animations while retaining correct scenarios and reduced motion.
+5. Align the remaining pages with the new design system.
+6. Complete visual comparison, full regression tests and production acceptance.
+
+## Acceptance
+
+Keep issue #56 open until all batches pass. Preserve #39 and #47. Verify all nine published
+chapters and stable activity IDs. Test 320, 360, 390, 768, 1024, 1280, 1440, 1920 and 2560 CSS
+pixel widths in light/dark/system themes, including long contents lists, nested headings,
+fragment links, keyboard focus, real scroll tracking, touch controls and reduced motion.
+Run formatting, lint, types, unit tests, browser tests, accessibility scans, production
+build/smoke, security audit and the existing Lighthouse budgets without weakening checks.
+
+The branch is a candidate until CI and a real browser walkthrough pass. Source inspection
+does not establish pixel parity or cross-browser acceptance. Use the actual preview for the
+owner's visual decision. After production verification, resume Chapter 19.07.
