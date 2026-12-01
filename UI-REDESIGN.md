@@ -79,6 +79,15 @@ our existing reader without importing or copying Telusko's code, assets, brandin
   accessible name to its visible label, align mobile fragment navigation and update outdated
   test selectors without disabling accessibility assertions.
 
+### Overview refinement — editorial landing
+
+- Replace the decorative hero diagram and boxed statistics with a text-first introduction, one
+  primary action, an inline roadmap link and a quiet curriculum summary.
+- Use borderless next-lesson and topic entries instead of outlined cards and progress widgets.
+  Keep real completion counts and use the dashboard for detailed progress.
+- Keep the daily checklist in an optional native disclosure, with persistent completion and
+  track data. Preserve keyboard focus and use only brief, reduced-motion-aware affordances.
+
 ## Later batches
 
 1. Verify Fumadocs UI against the actual installed Fumadocs Core/MDX, Next.js and React versions,

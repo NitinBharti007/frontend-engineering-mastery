@@ -123,14 +123,28 @@ test("search dialog keyboard focus and accessibility after lazy loading", async 
   await expect(trigger).toBeFocused();
 });
 
-test("reduced motion disables continuous hero animation", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
+test("overview is free of continuous motion and respects reduced motion", async ({ page }) => {
   await page.goto("/");
-  const orbit = page.locator(".fem-hero-art .orbit").first();
-  await expect(orbit).toBeAttached();
-  expect(await orbit.evaluate((element) => getComputedStyle(element).animationIterationCount)).toBe(
-    "1",
-  );
+  const overview = page.locator(".doc-overview");
+  await expect(overview.getByRole("heading", { level: 1 })).toBeVisible();
+  expect(
+    await overview.evaluate((element) =>
+      element
+        .getAnimations({ subtree: true })
+        .every((animation) => animation.effect?.getTiming().iterations !== Infinity),
+    ),
+  ).toBe(true);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  const entrance = page.locator(".page-enter");
+  await expect(entrance).toHaveCSS("animation-iteration-count", "1");
+  expect(
+    await entrance.evaluate((element) =>
+      element
+        .getAnimations()
+        .every((animation) => Number(animation.effect?.getTiming().duration ?? 0) <= 1),
+    ),
+  ).toBe(true);
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe(
     "auto",
   );

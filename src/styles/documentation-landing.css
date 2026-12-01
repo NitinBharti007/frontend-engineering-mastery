@@ -1,15 +1,18 @@
-/* Handbook landing pages: hierarchy and whitespace rather than a dashboard of cards. */
+/* Editorial handbook landing: whitespace, text links and one clear primary action. */
 .doc-overview,
 .doc-library-page {
-  max-width: 960px;
   min-width: 0;
   margin-inline: auto;
 }
-.doc-overview .fem-hero {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.56fr);
-  align-items: center;
-  gap: clamp(12px, 3vw, 32px);
-  padding: 16px 0 28px;
+.doc-overview {
+  max-width: 820px;
+}
+.doc-library-page {
+  max-width: 960px;
+}
+.doc-overview .fem-hero.doc-introduction {
+  display: block;
+  padding: clamp(12px, 3vw, 30px) 0 0;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -17,55 +20,79 @@
   overflow: visible;
 }
 .doc-overview .fem-hero h1 {
-  font: 700 clamp(28px, 3.4vw, 44px)/1.15 var(--font-interface);
-  letter-spacing: -0.04em;
-  max-width: 620px;
-  margin: 10px 0 14px;
+  font: 700 clamp(30px, 4vw, 46px)/1.13 var(--font-interface);
+  letter-spacing: -0.045em;
+  max-width: 680px;
+  margin: 10px 0 18px;
   overflow-wrap: anywhere;
 }
-.doc-overview .fem-hero p:not(.doc-kicker) {
-  max-width: 560px;
-  font-size: 15px;
-  line-height: 1.7;
-}
-.doc-kicker {
+.doc-kicker,
+.doc-overview .fem-hero .doc-kicker {
   color: var(--primary);
   font-size: 12px;
   font-weight: 600;
 }
-.doc-overview .fem-hero-actions {
-  gap: 8px;
-  margin-top: 20px;
+.doc-overview .fem-hero .doc-intro-lead {
+  max-width: 650px;
+  color: var(--foreground);
+  font-size: clamp(17px, 1.9vw, 21px);
+  line-height: 1.55;
+  letter-spacing: -0.015em;
 }
-.doc-overview .fem-hero-art svg {
-  max-width: 310px;
-  max-height: 200px;
-}
-.doc-overview-facts {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
-  padding: 18px 0;
-  border-block: 1px solid var(--border);
-}
-.doc-overview-facts > div {
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 5px;
-  min-width: 0;
-}
-.doc-overview-facts dt {
+.doc-overview .fem-hero .doc-intro-description {
+  max-width: 640px;
+  margin-top: 12px;
   color: var(--muted-foreground);
-  font-size: 12px;
+  font-size: 15px;
+  line-height: 1.75;
 }
-.doc-overview-facts dd {
-  font-size: 22px;
-  font-weight: 650;
-  letter-spacing: -0.035em;
-  font-variant-numeric: tabular-nums;
+.doc-overview .fem-hero-actions {
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 24px;
+}
+.doc-overview .fem-hero-actions .fem-action {
+  min-height: 44px;
+  padding-inline: 16px;
+  font-weight: 550;
+}
+.doc-overview .fem-hero .doc-handbook-meta {
+  max-width: none;
+  margin-top: 20px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted-foreground);
+}
+.doc-inline-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--primary);
+  font-weight: 550;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.doc-inline-link > svg {
+  flex-shrink: 0;
+  align-self: center;
+  transition: transform 150ms ease;
+}
+.doc-inline-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.doc-inline-link:hover > svg {
+  transform: translateX(3px);
+}
+.doc-roadmap-link {
+  min-height: 44px;
+  align-items: center;
+  font-size: 14px;
 }
 .doc-home-section {
-  margin-top: 30px;
+  margin-top: clamp(30px, 4.5vw, 48px);
   min-width: 0;
 }
 .doc-section-heading {
@@ -76,8 +103,9 @@
   gap: 6px 12px;
   margin-bottom: 12px;
 }
-.doc-section-heading h2 {
-  font-size: 19px;
+.doc-section-heading h2,
+.doc-practice-section > h2 {
+  font-size: 21px;
   font-weight: 650;
   letter-spacing: -0.025em;
 }
@@ -92,41 +120,38 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.doc-continue-link {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--card);
+.doc-section-description {
+  max-width: 680px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.7;
 }
-.doc-continue-link:hover,
-.doc-topic-link:hover {
-  background: var(--muted);
-}
-.doc-continue-icon {
+.doc-next-lesson,
+.doc-topic-entry {
   display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  min-width: 0;
+}
+.doc-next-icon,
+.doc-topic-icon {
   color: var(--primary);
-  border-radius: 6px;
-  background: var(--accent);
+  margin-top: 3px;
 }
 .doc-continue-body,
+.doc-topic-body,
 .doc-chapter-name {
   display: grid;
   gap: 5px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.doc-continue-body h3,
-.doc-topic-link h3 {
-  font-size: 16px;
+.doc-continue-body h3 {
+  font-size: 19px;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
   font-weight: 600;
-  line-height: 1.45;
 }
 .doc-quiet-label,
 .doc-chapter-time {
@@ -144,50 +169,87 @@
   flex-shrink: 0;
 }
 .doc-home-progress {
-  display: grid;
-  gap: 7px;
-  margin-top: 12px;
+  margin: 14px 0 0 36px;
   font-size: 12px;
   color: var(--muted-foreground);
 }
-.doc-home-progress [role="progressbar"] {
-  max-width: 100%;
-}
-.doc-topic-grid {
+.doc-topic-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
-  gap: 12px;
+  gap: 22px;
+  list-style: none;
+  margin-top: 22px;
+  padding: 0;
 }
-.doc-topic-link {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  overflow-wrap: anywhere;
+.doc-topic-body h3 {
+  font-size: 17px;
+  line-height: 1.4;
+  font-weight: 600;
 }
-.doc-topic-link > p {
-  font-size: 13px;
+.doc-topic-body > p:not(.doc-quiet-label) {
+  max-width: 620px;
   color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.65;
 }
-.doc-topic-top {
+.doc-practice-section > .doc-section-description {
+  margin-top: 10px;
+}
+.doc-study-session {
+  margin-top: 18px;
+  max-width: 680px;
+}
+.doc-study-session > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-}
-.doc-today.core-today {
-  max-width: 720px;
-  padding: 18px 0 0;
-  border-top: 1px solid var(--border);
   gap: 10px;
+  min-height: 48px;
+  padding-block: 6px;
+  list-style: none;
+  cursor: pointer;
 }
-.doc-today .core-checkrow {
-  padding-inline: 2px;
-  border-bottom: 1px solid var(--border);
-  border-radius: 0;
+.doc-study-session > summary::-webkit-details-marker {
+  display: none;
+}
+.doc-study-heading {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.doc-study-heading > span:first-child {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+.doc-study-session > summary > svg {
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+  transition: transform 150ms ease;
+}
+.doc-study-session[open] > summary > svg {
+  transform: rotate(180deg);
+}
+.doc-study-session > summary:hover .doc-study-heading > span:first-child {
+  color: var(--primary);
+}
+.doc-study-tasks {
+  display: grid;
+  gap: 2px;
+  padding-block: 8px;
+}
+.doc-study-tasks .core-checkrow {
+  padding-inline: 4px;
   min-height: 44px;
+  border: 0;
+  border-radius: 5px;
+}
+.doc-study-tasks .core-task-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.doc-overview .core-footer {
+  margin-top: 40px;
 }
 .doc-library-page .core-page-heading h1,
 .doc-library-sample .core-page-heading h2 {
@@ -315,44 +377,41 @@
 .doc-library-sample .core-page-heading {
   margin-top: 12px;
 }
-@media (max-width: 1000px) {
-  .doc-overview .fem-hero {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-  .doc-overview .fem-hero-art {
-    justify-content: flex-start;
-  }
-}
 @media (max-width: 560px) {
-  .doc-overview .fem-hero {
-    padding-block: 4px 20px;
+  .doc-overview .fem-hero.doc-introduction {
+    padding-top: 4px;
   }
-  .doc-overview .fem-hero-art {
-    justify-content: center;
+  .doc-overview .fem-hero h1 {
+    font-size: clamp(30px, 8.5vw, 36px);
   }
-  .doc-overview .fem-hero-art svg {
-    max-width: 235px;
-    max-height: 150px;
-  }
-  .doc-overview-facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
+  .doc-overview .fem-hero-actions {
+    gap: 6px 14px;
   }
   .doc-home-section {
-    margin-top: 24px;
+    margin-top: 30px;
   }
-  .doc-continue-link {
-    gap: 10px;
-    padding: 12px;
-    grid-template-columns: minmax(0, 1fr) auto;
+  .doc-section-heading h2,
+  .doc-practice-section > h2 {
+    font-size: 19px;
   }
-  .doc-continue-icon {
-    display: none;
+  .doc-continue-body h3 {
+    font-size: 17px;
+  }
+  .doc-topic-list {
+    gap: 20px;
   }
   .doc-chapter-row {
     grid-template-columns: 35px minmax(0, 1fr) auto;
     gap: 7px;
     padding-inline: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .doc-inline-link > svg,
+  .doc-study-session > summary > svg {
+    transition: none;
+  }
+  .doc-inline-link:hover > svg {
+    transform: none;
   }
 }

@@ -1,7 +1,6 @@
 import { publicMetadata } from "@/lib/site-metadata";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { HeroIllustration } from "@/components/layout/hero-illustration";
 import { HomeStats } from "@/components/layout/home-stats";
 import { HomeLearning } from "@/components/learning/home-learning";
 import { CoreFooter } from "@/components/learning/core-ui";
@@ -21,33 +20,35 @@ export default function Home() {
         <span aria-current="page">Overview</span>
       </div>
       <div className="doc-overview">
-        <section className="fem-hero" aria-labelledby="hero-title">
-          <div className="min-w-0">
-            <p className="doc-kicker">The engineering handbook</p>
-            <h1 id="hero-title">Frontend Engineering Mastery</h1>
-            <p>
-              Understand how the web works, write working code, and learn to make thoughtful
-              engineering decisions. From your first request to production-scale frontend systems.
-            </p>
-            <div className="fem-hero-actions">
-              <Link href="/learn" className="fem-action fem-action-primary">
-                Start learning <ArrowRight size={17} aria-hidden="true" />
-              </Link>
-              <Link href="/roadmap" className="fem-action">
-                Explore roadmap
-              </Link>
-            </div>
+        <section className="fem-hero doc-introduction" aria-labelledby="hero-title">
+          <p className="doc-kicker">The engineering handbook</p>
+          <h1 id="hero-title">Frontend Engineering Mastery</h1>
+          <p className="doc-intro-lead">
+            Learn how the web works, how to build reliable interfaces, and why engineering
+            decisions matter.
+          </p>
+          <p className="doc-intro-description">
+            Start with the fundamentals and work toward production-ready frontend systems. Every
+            published chapter connects a concept to practical examples, interactive experiments
+            and real engineering trade-offs.
+          </p>
+          <div className="fem-hero-actions">
+            <Link href="/learn" className="fem-action fem-action-primary">
+              Start learning <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+            <Link href="/roadmap" className="doc-inline-link doc-roadmap-link">
+              Explore roadmap <ArrowRight size={15} aria-hidden="true" />
+            </Link>
           </div>
-          <HeroIllustration />
+          <HomeStats />
         </section>
-        <HomeStats />
         <HomeLearning />
+        <CoreFooter
+          note="Frontend Engineering Mastery · Learning handbook"
+          href="/design-system"
+          label="View the design system"
+        />
       </div>
-      <CoreFooter
-        note="Frontend Engineering Mastery · Learning handbook"
-        href="/design-system"
-        label="View the design system"
-      />
     </>
   );
 }

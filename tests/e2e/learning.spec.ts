@@ -77,6 +77,10 @@ test("overview hero and study checklist", async ({ page }) => {
   await expect(hero.getByRole("link", { name: "Start learning" })).toBeVisible();
   await expect(hero.getByRole("link", { name: "Explore roadmap" })).toBeVisible();
   const session = page.getByRole("region", { name: "Today's study session" });
+  const sessionTrigger = session.locator("summary");
+  await expect(session.getByRole("checkbox").first()).toBeHidden();
+  await sessionTrigger.focus();
+  await sessionTrigger.press("Enter");
   const task = session.getByRole("checkbox").first();
   const mark = session.locator(".core-task-check").first();
   await expect(task).not.toBeChecked();
@@ -86,6 +90,8 @@ test("overview hero and study checklist", async ({ page }) => {
   await expect(mark.locator("svg")).toBeVisible();
   await expect(session.getByRole("status")).toHaveText("1 of 6 tasks complete");
   await page.reload();
+  await expect(session.getByRole("status")).toHaveText("1 of 6 tasks complete");
+  await sessionTrigger.click();
   await expect(task).toBeChecked();
   await page.locator(".fem-appearance > summary").click();
   await page

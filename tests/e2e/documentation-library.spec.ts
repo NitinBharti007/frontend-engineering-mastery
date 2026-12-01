@@ -26,10 +26,36 @@ for (const width of [320, 1440]) {
 test("overview recommends the next incomplete published chapter", async ({ page }) => {
   await page.goto("/");
   const recommendation = page.getByRole("region", { name: "Your next lesson" });
-  await expect(recommendation.getByRole("link", { name: /Understanding the Internet/ })).toBeVisible();
+  await expect(
+    recommendation.getByRole("link", { name: /Understanding the Internet/ }),
+  ).toBeVisible();
   await recommendation.getByRole("link", { name: /Understanding the Internet/ }).click();
   await page.getByRole("button", { name: "Mark chapter complete" }).click();
   await page.goto("/");
   await expect(recommendation.getByRole("link", { name: /URLs, Domains and DNS/ })).toBeVisible();
   await expect(recommendation.getByText("1 of 9 published chapters complete")).toBeVisible();
 });
+
+for (const width of [320, 768, 1440]) {
+  test("overview has an unboxed editorial layout at " + width + "px", async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    const overview = page.locator(".doc-overview");
+    await expect(overview.locator(".core-panel, .fem-hero-art, [role=progressbar]")).toHaveCount(0);
+    const surfaces = overview.locator(".doc-introduction, .doc-next-lesson, .doc-topic-entry");
+    expect(await surfaces.count()).toBeGreaterThan(2);
+    for (const surface of await surfaces.all()) {
+      await expect(surface).toHaveCSS("border-top-width", "0px");
+      await expect(surface).toHaveCSS("border-left-width", "0px");
+      await expect(surface).toHaveCSS("box-shadow", "none");
+    }
+    const session = overview.getByRole("region", { name: "Today's study session" });
+    await expect(session.locator("details")).toHaveJSProperty("open", false);
+    await session.locator("summary").focus();
+    await page.keyboard.press("Enter");
+    await expect(session.getByRole("checkbox")).toHaveCount(6);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+      true,
+    );
+  });
+}
