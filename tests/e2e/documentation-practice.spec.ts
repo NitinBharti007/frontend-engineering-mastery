@@ -2,41 +2,44 @@ import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 for (const width of [320, 1440]) {
-  test("published JavaScript practice remains usable at " + width + "px", async ({ page }, info) => {
-    await page.setViewportSize({ width, height: 900 });
-    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
-    await page.goto("/learn/web-internet-fundamentals/urls-domains-and-dns");
-    const editor = page.getByRole("region", { name: "JavaScript experiment" });
-    const input = editor.getByRole("textbox");
-    await expect(input).toHaveValue(/new URL/);
-    await input.fill("console.log(6 * 7);");
-    await editor.getByRole("button", { name: "Run code" }).click();
-    await expect(editor.locator(".core-console pre")).toHaveText("42");
-    await input.fill("const =");
-    await editor.getByRole("button", { name: "Run code" }).click();
-    await expect(editor.locator(".core-console pre.error")).toBeVisible();
-    await editor.getByRole("button", { name: "Reset", exact: true }).click();
-    await expect(input).toHaveValue(/shop\.example\.com/);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
-      true,
-    );
-    await page.locator(".fem-appearance > summary").click();
-    await page
-      .getByRole("group", { name: "Choose appearance" })
-      .getByRole("button", { name: "Dark", exact: true })
-      .click();
-    await expect(page.locator("html")).toHaveClass(/dark/);
-    const axe = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-      .analyze();
-    expect(
-      axe.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((n) => n.target) })),
-    ).toEqual([]);
-    await info.attach("chapter-editor-dark-" + width, {
-      body: await editor.screenshot({ animations: "disabled" }),
-      contentType: "image/png",
-    });
-  });
+  test(
+    "published JavaScript practice remains usable at " + width + "px",
+    async ({ page }, info) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
+      await page.goto("/learn/web-internet-fundamentals/urls-domains-and-dns");
+      const editor = page.getByRole("region", { name: "JavaScript experiment" });
+      const input = editor.getByRole("textbox");
+      await expect(input).toHaveValue(/new URL/);
+      await input.fill("console.log(6 * 7);");
+      await editor.getByRole("button", { name: "Run code" }).click();
+      await expect(editor.locator(".core-console pre")).toHaveText("42");
+      await input.fill("const =");
+      await editor.getByRole("button", { name: "Run code" }).click();
+      await expect(editor.locator(".core-console pre.error")).toBeVisible();
+      await editor.getByRole("button", { name: "Reset", exact: true }).click();
+      await expect(input).toHaveValue(/shop\.example\.com/);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+      ).toBe(true);
+      await page.locator(".fem-appearance > summary").click();
+      await page
+        .getByRole("group", { name: "Choose appearance" })
+        .getByRole("button", { name: "Dark", exact: true })
+        .click();
+      await expect(page.locator("html")).toHaveClass(/dark/);
+      const axe = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
+      expect(
+        axe.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((n) => n.target) })),
+      ).toEqual([]);
+      await info.attach("chapter-editor-dark-" + width, {
+        body: await editor.screenshot({ animations: "disabled" }),
+        contentType: "image/png",
+      });
+    },
+  );
 
   test("interview filters and saved review state at " + width + "px", async ({ page }, info) => {
     await page.setViewportSize({ width, height: 900 });

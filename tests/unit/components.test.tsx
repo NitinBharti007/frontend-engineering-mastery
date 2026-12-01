@@ -80,7 +80,7 @@ describe("learning components", () => {
       await user.click(screen.getByText("Reveal a reference solution"));
       await user.click(screen.getByRole("button", { name: "Load into editor" }));
       expect(input).toHaveValue(spec.solution);
-      await user.click(editor.getByRole("button", { name: "Reset", exact: true }));
+      await user.click(editor.getByRole("button", { name: /^Reset$/ }));
       expect(input).toHaveValue(spec.starter);
       expect(editor.getByRole("status")).toHaveTextContent("Not run");
     });

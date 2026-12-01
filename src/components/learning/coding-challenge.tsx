@@ -98,4 +98,3 @@ export function PracticeChallenge({ mode }: { mode: ChallengeMode }) {
     </div>
   );
 }
-
