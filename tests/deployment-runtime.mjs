@@ -52,6 +52,19 @@ try {
     const href = links[0].getAttribute("href");
     assert.ok(href, "Missing canonical href: " + path);
     assert.equal(new URL(href).href, new URL(path, canonical).href, "Canonical: " + path);
+    if (path === "/") {
+      const icon = dom.window.document.querySelector('link[rel="icon"]');
+      assert.equal(new URL(icon?.getAttribute("href"), canonical).pathname, "/favicon.ico");
+      const preview = dom.window.document.querySelector('meta[property="og:image"]');
+      assert.equal(
+        new URL(preview?.getAttribute("content"), canonical).pathname,
+        "/opengraph-image",
+      );
+      assert.equal(
+        dom.window.document.querySelector('meta[name="twitter:card"]')?.getAttribute("content"),
+        "summary_large_image",
+      );
+    }
     dom.window.close();
     assert.equal(/name="robots" content="[^"]*noindex/.test(html), !production, path);
     if (!production) assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/);
@@ -99,7 +112,19 @@ try {
   assert.match(health.headers.get("cache-control") ?? "", /no-store/);
   const image = await get("/opengraph-image");
   assert.match(image.headers.get("content-type") ?? "", /image\/png/);
-  assert.ok((await image.arrayBuffer()).byteLength > 0);
+  const png = Buffer.from(await image.arrayBuffer());
+  assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+  assert.equal(png.readUInt32BE(16), 1200);
+  assert.equal(png.readUInt32BE(20), 630);
+  const icon = Buffer.from(await (await get("/favicon.ico")).arrayBuffer());
+  assert.equal(icon.readUInt16LE(0), 0);
+  assert.equal(icon.readUInt16LE(2), 1);
+  assert.equal(icon.readUInt16LE(4), 3);
+  for (const [index, dimension] of [16, 32, 48].entries()) {
+    assert.equal(icon[6 + index * 16], dimension);
+    assert.equal(icon[7 + index * 16], dimension);
+  }
+  console.log("PASS branded favicon and social preview dimensions");
   const auth = await get("/auth");
   assert.match(await auth.text(), /Accounts not configured/);
   const learning = await get("/api/learning");

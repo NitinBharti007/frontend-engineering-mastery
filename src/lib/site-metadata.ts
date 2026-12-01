@@ -3,7 +3,7 @@ import { deploymentPolicy } from "./deployment-model";
 
 export const siteName = "Frontend Engineering Mastery";
 export const siteDescription =
-  "A practical frontend engineering handbook with interactive JavaScript exercises, a structured roadmap and interview practice.";
+  "A practical frontend engineering handbook with clear explanations, interactive examples, a structured roadmap and interview practice.";
 
 export function sitePolicy() {
   return deploymentPolicy(process.env);

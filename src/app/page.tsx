@@ -1,4 +1,4 @@
-import { publicMetadata } from "@/lib/site-metadata";
+import { publicMetadata, siteDescription } from "@/lib/site-metadata";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { HomeStats } from "@/components/layout/home-stats";
@@ -8,7 +8,7 @@ import { CoreFooter } from "@/components/learning/core-ui";
 export const metadata = publicMetadata(
   "/",
   "Frontend Engineering Mastery",
-  "Learn frontend engineering from web fundamentals to practical JavaScript, React and architecture. Explore the published handbook and practice tools.",
+  siteDescription,
 );
 
 export default function Home() {
