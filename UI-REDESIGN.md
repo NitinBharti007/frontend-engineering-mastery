@@ -68,6 +68,17 @@ our existing reader without importing or copying Telusko's code, assets, brandin
   cards and interactive controls without changing the existing lesson scenarios, animation paths,
   persistence or activity IDs.
 
+## Phase 14.5 — overview and learning library
+
+- Replace the dashboard-like overview with a restrained handbook introduction, actual publication
+  counts, the next incomplete chapter, published topic links and the existing daily study checklist.
+- Group the learning library by published module, with local search by title, ID and module,
+  real completion indicators and a clear distinction between published and planned content.
+- Preserve the interactive closure sample, its anchors, saved activity state and the study checklist.
+- Address previous CI failures: improve light syntax-color contrast, match the mobile contents
+  accessible name to its visible label, align mobile fragment navigation and update outdated
+  test selectors without disabling accessibility assertions.
+
 ## Later batches
 
 1. Verify Fumadocs UI against the actual installed Fumadocs Core/MDX, Next.js and React versions,

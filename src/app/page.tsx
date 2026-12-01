@@ -1,6 +1,6 @@
 import { publicMetadata } from "@/lib/site-metadata";
 import Link from "next/link";
-import { ArrowRight, Map } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { HeroIllustration } from "@/components/layout/hero-illustration";
 import { HomeStats } from "@/components/layout/home-stats";
 import { HomeLearning } from "@/components/learning/home-learning";
@@ -20,31 +20,29 @@ export default function Home() {
         <span aria-hidden="true">/</span>
         <span aria-current="page">Overview</span>
       </div>
-      <section className="fem-hero" aria-labelledby="hero-title">
-        <div className="min-w-0">
-          <p className="eyebrow !text-primary">The frontend engineering handbook</p>
-          <h1 id="hero-title">
-            Build things.
-            <br />
-            Understand <em>why.</em>
-          </h1>
-          <p>
-            A guided journey through the web, JavaScript, React and the engineering decisions behind
-            production-ready software. Learn it. Run it. Make it yours.
-          </p>
-          <div className="fem-hero-actions">
-            <Link href="/learn" className="fem-action fem-action-primary">
-              Start learning <ArrowRight size={17} aria-hidden="true" />
-            </Link>
-            <Link href="/roadmap" className="fem-action">
-              Explore roadmap <Map size={17} aria-hidden="true" />
-            </Link>
+      <div className="doc-overview">
+        <section className="fem-hero" aria-labelledby="hero-title">
+          <div className="min-w-0">
+            <p className="doc-kicker">The engineering handbook</p>
+            <h1 id="hero-title">Frontend Engineering Mastery</h1>
+            <p>
+              Understand how the web works, write working code, and learn to make thoughtful
+              engineering decisions. From your first request to production-scale frontend systems.
+            </p>
+            <div className="fem-hero-actions">
+              <Link href="/learn" className="fem-action fem-action-primary">
+                Start learning <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+              <Link href="/roadmap" className="fem-action">
+                Explore roadmap
+              </Link>
+            </div>
           </div>
-        </div>
-        <HeroIllustration />
-      </section>
-      <HomeStats />
-      <HomeLearning />
+          <HeroIllustration />
+        </section>
+        <HomeStats />
+        <HomeLearning />
+      </div>
       <CoreFooter
         note="Frontend Engineering Mastery · Learning handbook"
         href="/design-system"

@@ -50,7 +50,10 @@ test("system design is discoverable without crossing unfinished module navigatio
   page,
 }) => {
   await page.goto("/learn");
-  await page.getByRole("link", { name: /Introduction to Frontend System Design/ }).click();
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: /Introduction to Frontend System Design/ })
+    .click();
   await expect(page).toHaveURL(chapter);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Introduction to Frontend System Design",

@@ -107,7 +107,7 @@
 .learning-snippet .shiki code span,
 .learning-snippet code.shiki span,
 .fem-mdx code.shiki span {
-  color: var(--shiki-light, inherit);
+  color: color-mix(in srgb, var(--shiki-light, var(--foreground)) 70%, var(--foreground));
   font-style: var(--shiki-light-font-style, normal);
 }
 .dark .learning-snippet .shiki code span,

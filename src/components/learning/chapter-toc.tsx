@@ -55,6 +55,13 @@ export function ChapterContentsProvider({
         if (element.getBoundingClientRect().top > readingLine) break;
         next = url;
       }
+      // A fragment aligned just below the sticky controls wins over a nearby subheading.
+      const fragment = headings.find(({ url }) => anchorId(url) === anchorId(location.hash));
+      const fragmentTop = fragment?.element?.getBoundingClientRect().top;
+      const anchorLine = Math.max(headerBottom, padding || 0) + mobileHeight;
+      if (fragment && fragmentTop !== undefined && Math.abs(fragmentTop - anchorLine) <= 12) {
+        next = fragment.url;
+      }
       if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) {
         next = headings.at(-1)?.url;
       }
@@ -103,7 +110,7 @@ function revealActive(container: HTMLElement | null) {
   }
 }
 
-type LinksProps = { mobile?: boolean; onSelect?: () => void };
+type LinksProps = { mobile?: boolean; onSelect?: (url: string) => void };
 
 function ContentsLinks({ mobile = false, onSelect }: LinksProps) {
   const { items, active } = useContext(ContentsContext);
@@ -135,8 +142,17 @@ function ContentsLinks({ mobile = false, onSelect }: LinksProps) {
             className="mdx-toc-link"
             style={{ paddingInlineStart: offset + 14 }}
             onClick={(event) => {
-              if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-                onSelect?.();
+              if (
+                onSelect &&
+                !event.metaKey &&
+                !event.ctrlKey &&
+                !event.shiftKey &&
+                !event.altKey
+              ) {
+                const target = document.getElementById(anchorId(item.url));
+                if (!target) return;
+                event.preventDefault();
+                onSelect(item.url);
               }
             }}
           >
@@ -207,6 +223,17 @@ export function ChapterTocMobile() {
     trigger.current?.focus({ preventScroll: true });
   }
 
+  function navigate(url: string) {
+    if (details.current) details.current.open = false;
+    const target = document.getElementById(anchorId(url));
+    if (!target) return;
+    if (location.hash !== url) history.pushState(null, "", url);
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    // Close the disclosure before calculating the final anchor position.
+    target.scrollIntoView({ block: "start", behavior: "auto" });
+  }
+
   return (
     <details
       ref={details}
@@ -223,7 +250,7 @@ export function ChapterTocMobile() {
         }
       }}
     >
-      <summary ref={trigger} aria-label="On this page">
+      <summary ref={trigger}>
         <svg className="mdx-toc-progress" viewBox="0 0 20 20" aria-hidden="true">
           <circle cx="10" cy="10" r="7" className="mdx-toc-progress-track" />
           <circle
@@ -242,7 +269,7 @@ export function ChapterTocMobile() {
           {items[currentIndex]?.title ?? "On this page"}
         </span>
       </summary>
-      <ContentsLinks mobile onSelect={close} />
+      <ContentsLinks mobile onSelect={navigate} />
     </details>
   );
 }

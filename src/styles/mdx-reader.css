@@ -375,6 +375,7 @@
   position: sticky;
   top: var(--fem-header);
   z-index: 12;
+  overflow-anchor: none;
   background: var(--background);
   border-block-end: 1px solid var(--border);
 }
@@ -421,6 +422,7 @@
 .mdx-mobile-toc-links {
   position: absolute;
   inset: 100% 0 auto;
+  overflow-anchor: none;
   max-height: min(48dvh, 24rem);
   background: var(--popover);
   border: 1px solid var(--border);

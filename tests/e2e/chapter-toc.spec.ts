@@ -42,6 +42,9 @@ for (const width of [360, 390, 1024]) {
       await expect(mobile.locator(".mdx-toc-mobile-current")).toContainText(
         "Data Transfer Objects",
       );
+      const heading = page.getByRole("heading", { name: /11\. Data Transfer Objects/ });
+      await expect(heading).toBeInViewport();
+      await expect(heading).toBeFocused();
       await trigger.click();
       await expect(link).toHaveAttribute("aria-current", "location");
       const target = await link.getAttribute("href");

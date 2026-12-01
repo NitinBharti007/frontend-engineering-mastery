@@ -118,12 +118,7 @@ export function AppShell({
             GitHub ↗
           </a>
           <HeaderThemeToggle />
-          <Link
-            href="/account"
-            prefetch={false}
-            className="fem-avatar"
-            aria-label="My account"
-          >
+          <Link href="/account" prefetch={false} className="fem-avatar" aria-label="My account">
             <UserRound size={18} aria-hidden="true" />
           </Link>
         </div>

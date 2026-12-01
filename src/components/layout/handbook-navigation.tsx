@@ -47,7 +47,11 @@ export function HandbookNavigation({ pathname, completed, onNavigate }: Props) {
           {volume.modules.map((module) => {
             const active = module.chapters.some((chapter) => chapterHref(chapter) === pathname);
             return (
-              <details key={module.id} open={active || pathname === "/learn"} className="fem-tree-folder">
+              <details
+                key={module.id}
+                open={active || pathname === "/learn"}
+                className="fem-tree-folder"
+              >
                 <summary data-current-module={active}>
                   <ChevronRight size={15} aria-hidden="true" />
                   <span>{module.title}</span>

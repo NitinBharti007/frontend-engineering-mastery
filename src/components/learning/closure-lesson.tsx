@@ -131,6 +131,7 @@ export function ClosureLesson() {
     <div className="core-lesson-layout">
       <article className="core-lesson-content" id="closures">
         <CoreHeading
+          level={2}
           eyebrow="Module 05 · Chapter 04 / Sample lesson"
           title={
             <>
