@@ -278,7 +278,9 @@ Start at the default assumptions. You are preparing the shop for a large sale. F
 the shared-cache hit ratio from 60 percent to 100 percent. Predict whether the bytes sent to
 the shoppers will change. Reset, then increase the daily active users to one million.
 
-<CapacityEstimateLab />
+<div id="lab-capacity-estimation" className="engineering-lab-anchor">
+  <CapacityEstimateLab />
+</div>
 
 At a 100 percent shared-cache hit ratio, modeled origin traffic becomes zero but the client
 payload remains 12 GB per day. At one million daily users with the original assumptions,
@@ -347,7 +349,9 @@ Imagine two shops with an average response time of 340 milliseconds. Which shop 
 choose? Switch between steady requests and a slow minority. Select p95 and p99 to locate
 the actual observations on the ordered grid.
 
-<LatencyPercentileLab />
+<div id="lab-latency-percentiles" className="engineering-lab-anchor">
+  <LatencyPercentileLab />
+</div>
 
 With steady requests, every sample takes 340 milliseconds. With a slow minority, 95
 observations meet a one-second target and five take four seconds. Lower the target to

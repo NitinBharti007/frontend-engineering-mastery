@@ -29,7 +29,11 @@ test("keyboard search, mobile navigation and theme switch", async ({ page }) => 
   await input.fill("Understanding the Internet and the Web");
   await input.press("Enter");
   await expect(page).toHaveURL(chapter);
-  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await page.locator(".fem-appearance > summary").click();
+  await page
+    .getByRole("group", { name: "Choose appearance" })
+    .getByRole("button", { name: "Dark", exact: true })
+    .click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole("button", { name: "Search handbook", exact: true })).toBeVisible();
@@ -50,17 +54,16 @@ test("keyboard search, mobile navigation and theme switch", async ({ page }) => 
   await page.keyboard.press("Escape");
   await expect(drawer).not.toBeVisible();
 });
-test("coding challenge executes in the browser sandbox", async ({ page }) => {
-  await page.goto("/playground");
-  await expect(page.getByText("Guest · this device").first()).toBeVisible();
-  const editor = page.getByRole("region", { name: "Challenge editor" });
-  await editor
-    .getByRole("textbox")
-    .fill("function removeDuplicates(arr) { return [...new Set(arr)]; }");
-  await editor.getByRole("button", { name: "Run tests" }).click();
-  await expect(editor.getByRole("status").filter({ hasText: /^5\/5 passed$/ })).toBeVisible();
-  await expect(editor.getByText("PASS", { exact: true })).toHaveCount(5);
-  await expect(page.getByText("Previously passed")).toBeVisible();
+test("published URL example executes in the browser sandbox", async ({ page }) => {
+  await page.goto("/learn/web-internet-fundamentals/urls-domains-and-dns");
+  const editor = page.getByRole("region", { name: "JavaScript experiment" });
+  await editor.getByRole("button", { name: "Run code" }).click();
+  await expect(editor.locator(".core-console pre")).toHaveText(
+    "shop.example.com\nhttps://shop.example.com\nprice",
+  );
+  await editor.getByRole("textbox").fill('console.log(new URL("https://example.com/a").pathname);');
+  await editor.getByRole("button", { name: "Run code" }).click();
+  await expect(editor.locator(".core-console pre")).toHaveText("/a");
 });
 
 test("overview hero and study checklist", async ({ page }) => {
@@ -73,6 +76,10 @@ test("overview hero and study checklist", async ({ page }) => {
   await expect(hero.getByRole("link", { name: "Start learning" })).toBeVisible();
   await expect(hero.getByRole("link", { name: "Explore roadmap" })).toBeVisible();
   const session = page.getByRole("region", { name: "Today's study session" });
+  const sessionTrigger = session.locator("summary");
+  await expect(session.getByRole("checkbox").first()).toBeHidden();
+  await sessionTrigger.focus();
+  await sessionTrigger.press("Enter");
   const task = session.getByRole("checkbox").first();
   const mark = session.locator(".core-task-check").first();
   await expect(task).not.toBeChecked();
@@ -82,8 +89,14 @@ test("overview hero and study checklist", async ({ page }) => {
   await expect(mark.locator("svg")).toBeVisible();
   await expect(session.getByRole("status")).toHaveText("1 of 6 tasks complete");
   await page.reload();
+  await expect(session.getByRole("status")).toHaveText("1 of 6 tasks complete");
+  await sessionTrigger.click();
   await expect(task).toBeChecked();
-  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await page.locator(".fem-appearance > summary").click();
+  await page
+    .getByRole("group", { name: "Choose appearance" })
+    .getByRole("button", { name: "Dark", exact: true })
+    .click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   await expect(mark.locator("svg")).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });

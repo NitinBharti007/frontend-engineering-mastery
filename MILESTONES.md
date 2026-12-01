@@ -1,6 +1,6 @@
 # Frontend Engineering Mastery — milestones and roadmap
 
-Last updated: 2026-11-27.
+Last updated: 2026-12-01.
 
 This file is the central index of the project milestones. Individual milestone reports contain the
 implementation details and acceptance checks. Platform completion does not mean curriculum completion.
@@ -62,7 +62,8 @@ checkpoint is not a separate numbered platform milestone. See [CONTRIBUTING.md](
 ## Phase 2 — curriculum development
 
 The committed curriculum registry is [src/lib/curriculum.ts](src/lib/curriculum.ts). It contains
-20 modules grouped into eight volumes, with three published chapters and two Module 19 chapters in review.
+20 modules grouped into eight volumes, with nine published chapters: three in Module 01 and six in
+Module 19.
 
 | Volume | Title                             | Modules |
 | ------ | --------------------------------- | ------- |
@@ -105,13 +106,20 @@ chapters and module acceptance are pending. Resume with Chapter 01.04 after Mile
 
 ### Milestone 13 — frontend system design and architecture
 
-Status: in progress (issue #47). Module 19 is the current learning priority. Keep the original
-volume order, stable chapter IDs, study tracks and existing progress intact. The
-[system design curriculum](SYSTEM-DESIGN-CURRICULUM.md) defines 30 chapters and acceptance criteria.
-Chapters 19.01 and 19.02 were merged in PR #49; Chapter 19.03 was merged in PR #51.
-Chapters 19.04 and 19.05 are in review (PR #53). Remaining chapters and the final assessment are
-planned, not published.
-Close the milestone only after every chapter and module acceptance pass.
+Status: paused for Milestone 14 (issue #47 remains open). Keep the original volume order, stable
+chapter IDs, study tracks and existing progress intact. The
+[system design curriculum](SYSTEM-DESIGN-CURRICULUM.md) defines 38 chapters and acceptance criteria.
+Chapters 19.01–19.06 are published; resume at 19.07 after the redesign. Remaining chapters and the
+final assessment are planned, not published. Close the milestone only after every chapter and
+module acceptance pass.
+
+### Milestone 14 — documentation UI/UX redesign
+
+Status: in progress ([issue #56](https://github.com/NitinBharti007/frontend-engineering-mastery/issues/56)).
+Deliver the documentation reader foundation, Fumadocs UI compatibility proof, navigation,
+reusable components, interactive labs, remaining platform pages and production acceptance in
+reviewable batches. See [UI-REDESIGN.md](UI-REDESIGN.md). Preserve all existing content, URLs,
+progress IDs, authentication and security/performance gates.
 
 ## Maintaining this file
 

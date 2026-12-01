@@ -80,7 +80,9 @@ A failure can occur before a response arrives (for example, a connection fails),
 while processing a valid HTTP response (404), or while decoding a successful
 response (malformed JSON). These are different failure states.
 
-<ApiExchangeLab />
+<div id="lab-api-request-exchange" className="engineering-lab-anchor">
+  <ApiExchangeLab />
+</div>
 
 ## 04. Addresses, parameters and headers
 
@@ -303,7 +305,9 @@ A repeated request with revision 1 receives 409 and does not change the board.
 In this fixture any listed status is permitted; a real workflow can restrict
 transitions and must make its authorization and update atomic.
 
-<ApiWorkspaceLab />
+<div id="lab-taskspace-api-workshop" className="engineering-lab-anchor">
+  <ApiWorkspaceLab />
+</div>
 
 The workshop supports a fixed set of paths, parses actual JSON, changes an
 in-memory task array and returns structured outcomes. It is not a real server,
@@ -343,7 +347,9 @@ rejected. The parser accepts only a nonempty identifier and title, an allowed
 status and a positive safe integer revision. This is intentional field selection,
 not a replacement for server-side data filtering.
 
-<ApiContractLab />
+<div id="lab-api-contract-validation" className="engineering-lab-anchor">
+  <ApiContractLab />
+</div>
 
 ## 12. Collection contracts: search, filters, sorting and pages
 
@@ -381,7 +387,9 @@ Asha's product card needs an identifier, name and price. Downloading dimensions,
 description and tags wastes transfer and parsing if the card never uses them.
 Returning only an identifier and name forces another request for price.
 
-<ApiPayloadLab />
+<div id="lab-payload-comparison" className="engineering-lab-anchor">
+  <ApiPayloadLab />
+</div>
 
 The lab calculates actual uncompressed body bytes using UTF-8 (Unicode
 Transformation Format, 8-bit encoding). It does not measure latency, headers,
@@ -475,7 +483,9 @@ This is a dependency diagram, not a measured timing diagram. The server still
 makes upstream calls. It can parallelize independent requests, impose deadlines
 and define how optional partial results are represented.
 
-<ApiIntegrationLab />
+<div id="lab-integration-architecture" className="engineering-lab-anchor">
+  <ApiIntegrationLab />
+</div>
 
 The example deliberately treats member names as optional display data. A 200
 partial board means tasks are available but member information is unavailable.

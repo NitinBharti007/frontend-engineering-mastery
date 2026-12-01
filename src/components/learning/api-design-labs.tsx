@@ -197,29 +197,31 @@ export function ApiWorkspaceLab() {
             <LessonSelect
               label="Operation"
               value={operation}
-              onChange={(event) => {
-                setOperation(event.target.value);
+              onValueChange={(value) => {
+                setOperation(value);
                 setResponse(undefined);
               }}
-            >
-              <option>GET /tasks</option>
-              <option>GET /tasks/t-1</option>
-              <option>GET /tasks/t-99</option>
-              <option>POST /tasks/t-1/move</option>
-              <option>DELETE /tasks/t-1</option>
-            </LessonSelect>
+              options={[
+                "GET /tasks",
+                "GET /tasks/t-1",
+                "GET /tasks/t-99",
+                "POST /tasks/t-1/move",
+                "DELETE /tasks/t-1",
+              ].map((value) => ({ value, label: value }))}
+            />
             <LessonSelect
               label="Simulated identity"
               value={role}
-              onChange={(event) => {
-                setRole(event.target.value as Role);
+              onValueChange={(value) => {
+                setRole(value as Role);
                 setResponse(undefined);
               }}
-            >
-              <option value="editor">Editor</option>
-              <option value="viewer">Viewer</option>
-              <option value="guest">Signed-out visitor</option>
-            </LessonSelect>
+              options={[
+                { value: "editor", label: "Editor" },
+                { value: "viewer", label: "Viewer" },
+                { value: "guest", label: "Signed-out visitor" },
+              ]}
+            />
           </div>
           {method === "POST" && (
             <label className="lesson-field">

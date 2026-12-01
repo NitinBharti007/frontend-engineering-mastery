@@ -81,7 +81,7 @@ const expectedRoutes =
         "/",
         "/roadmap",
         "/learn/web-internet-fundamentals/understanding-the-internet-and-the-web",
-        "/playground",
+        "/learn/web-internet-fundamentals/urls-domains-and-dns",
       ];
 const profiles = mode === "quick" ? ["mobile"] : ["mobile", "desktop"];
 const expectedRuns = mode === "quick" ? 1 : 3;

@@ -64,7 +64,11 @@ for (const video of videos) {
 
 test("video placeholder stays readable on mobile and in dark mode", async ({ page }) => {
   await page.goto(base + videos[0].slug);
-  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await page.locator(".fem-appearance > summary").click();
+  await page
+    .getByRole("group", { name: "Choose appearance" })
+    .getByRole("button", { name: "Dark", exact: true })
+    .click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   await page.setViewportSize({ width: 390, height: 844 });
   const lab = page.getByRole("region", { name: videos[0].title, exact: true });

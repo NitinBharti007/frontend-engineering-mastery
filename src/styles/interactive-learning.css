@@ -1,4 +1,4 @@
-/* Reuse Hybrid V2 surface, code and typography tokens. */
+/* Shared interactive learning components and code presentation. */
 .learning-practice,
 .learning-experiment,
 .learning-prediction {
@@ -38,36 +38,87 @@
 .learning-copy-status {
   font-size: 11px;
 }
-.learning-snippet {
-  border-radius: var(--radius);
-  overflow: hidden;
-  background: var(--code);
-  color: var(--code-foreground);
+.learning-snippet,
+.fem-mdx .learning-snippet {
+  margin: 18px 0;
   min-width: 0;
-  margin: 16px 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--foreground);
 }
 .learning-snippet-header {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 12px;
-  border-bottom: 1px solid #ffffff20;
-  font: 12px var(--font-code);
+  padding: 3px 8px 3px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font: 12px/1.5 var(--font-interface);
+}
+.learning-snippet-header figcaption {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 7px;
+}
+.learning-snippet-header figcaption svg {
+  flex-shrink: 0;
+}
+.learning-snippet-header figcaption span {
+  overflow-wrap: anywhere;
+}
+.learning-snippet-header .learning-copy {
+  flex-shrink: 0;
+  justify-content: flex-end;
 }
 .learning-snippet-header .fem-action {
-  color: var(--code-foreground);
-  background: #ffffff0c;
-  border-color: #ffffff25;
+  color: var(--muted-foreground);
+  background: transparent;
+  border-color: transparent;
+}
+.learning-snippet-header .fem-action:hover {
+  color: var(--foreground);
+  background: var(--muted);
+}
+.learning-snippet-header .learning-copy-status:empty {
+  display: none;
+}
+.learning-snippet-header .learning-copy-status:not(:empty) {
+  max-width: 104px;
 }
 .learning-snippet pre,
 .fem-mdx .learning-snippet pre {
   margin: 0;
-  padding: 14px;
+  padding: 14px 16px;
+  border-radius: 0;
+  max-height: 560px;
   overflow: auto;
+  background: transparent !important;
+  color: var(--foreground);
   font: 13px/1.7 var(--font-code);
   white-space: pre;
+}
+.learning-snippet pre:focus-visible {
+  outline-offset: -3px;
+}
+.learning-snippet .shiki code span,
+.learning-snippet code.shiki span,
+.fem-mdx code.shiki span {
+  color: color-mix(in srgb, var(--shiki-light, var(--foreground)) 70%, var(--foreground));
+  font-style: var(--shiki-light-font-style, normal);
+}
+/* Shiki emits inline light-theme colors. Override them when the dark theme is active. */
+.dark .learning-snippet .shiki code span,
+.dark .learning-snippet code.shiki span,
+.dark .fem-mdx code.shiki span {
+  color: color-mix(in srgb, var(--shiki-dark, var(--foreground)) 70%, var(--foreground)) !important;
+  font-style: var(--shiki-dark-font-style, normal);
+}
+.learning-snippet .line.highlighted {
+  background: var(--accent);
 }
 .fem-mdx .core-console pre {
   padding: 0;
@@ -122,11 +173,6 @@
   height: 100%;
   background: var(--primary);
   transition: width 180ms ease;
-}
-.core-quiz input[type="checkbox"] {
-  accent-color: var(--primary);
-  flex-shrink: 0;
-  margin-top: 3px;
 }
 .fem-mdx .learning-experiment > p {
   margin: 0;
@@ -576,50 +622,140 @@
   cursor: not-allowed;
   opacity: 0.65;
 }
-/* Style the native popup where customizable selects are available.
-   Keep the operating system's picker on touch devices and older browsers. */
+/* Use the same customizable native picker on touch and mouse devices. */
 @supports (appearance: base-select) {
-  @media (hover: hover) and (pointer: fine) {
-    .lesson-select-control,
-    .lesson-select-control::picker(select) {
-      appearance: base-select;
+  select.lesson-select-control,
+  select.lesson-select-control::picker(select) {
+    appearance: base-select;
+  }
+  select.lesson-select-control::picker-icon {
+    display: none;
+  }
+  select.lesson-select-control::picker(select) {
+    margin-block: 5px;
+    max-block-size: min(280px, 50dvh);
+    padding: 5px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: 0 12px 30px #16233124;
+    overflow-y: auto;
+  }
+  select.lesson-select-control option {
+    min-height: 36px;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  select.lesson-select-control option:checked,
+  select.lesson-select-control option:hover,
+  select.lesson-select-control option:focus-visible {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+}
+@media (pointer: coarse) {
+  .lesson-select-control {
+    font-size: 16px;
+  }
+  @supports (appearance: base-select) {
+    select.lesson-select-control::picker(select) {
+      max-inline-size: calc(100vw - 24px);
     }
-    .lesson-select-control::picker-icon {
-      display: none;
-    }
-    .lesson-select-control::picker(select) {
-      margin-block: 5px;
-      max-block-size: min(280px, 50dvh);
-      padding: 5px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--popover);
-      color: var(--popover-foreground);
-      box-shadow: 0 12px 30px #16233124;
-      overflow-y: auto;
-    }
-    .lesson-select-control option {
-      min-height: 36px;
-      gap: 8px;
-      padding: 8px 10px;
-      border-radius: 4px;
-      white-space: normal;
-      overflow-wrap: anywhere;
-    }
-    .lesson-select-control option:checked,
-    .lesson-select-control option:hover,
-    .lesson-select-control option:focus-visible {
-      background: var(--accent);
-      color: var(--accent-foreground);
+    select.lesson-select-control option {
+      min-height: 44px;
+      padding-block: 10px;
     }
   }
+}
+/* Older touch browsers use a compact, theme-matched modal instead of an OS picker. */
+.lesson-select-trigger {
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.lesson-touch-picker {
+  position: fixed;
+  inset: 0;
+  width: min(340px, calc(100% - 24px));
+  max-height: min(360px, 55dvh);
+  margin: auto;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 12px 30px #16233124;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.lesson-touch-picker::backdrop {
+  background: #00000040;
+}
+.lesson-touch-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px 4px 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.lesson-touch-picker-header button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  color: var(--muted-foreground);
+}
+.lesson-touch-picker-options {
+  display: grid;
+  gap: 2px;
+  padding-top: 4px;
+}
+.lesson-touch-picker-options button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 4px;
+  text-align: start;
+  color: var(--popover-foreground);
+  font: 14px/1.5 var(--font-interface);
+  overflow-wrap: anywhere;
+}
+.lesson-touch-picker-options button > span {
+  min-width: 0;
+}
+.lesson-touch-picker-options button > svg {
+  flex-shrink: 0;
+}
+.lesson-touch-picker-options button[aria-pressed="true"],
+.lesson-touch-picker-options button:focus-visible,
+.lesson-touch-picker-options button:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.lesson-touch-picker button:focus-visible {
+  outline-offset: -2px;
 }
 @media (forced-colors: active) {
   .lesson-select::after {
     display: none;
   }
-  .lesson-select-control,
-  .lesson-select-control::picker(select) {
+  select.lesson-select-control {
+    appearance: auto;
+  }
+  select.lesson-select-control::picker(select) {
     appearance: auto;
   }
   .lesson-select-control,
@@ -1490,4 +1626,87 @@
 .api-workspace-flow .architecture-impact-node {
   border: 0;
   background: var(--muted);
+}
+
+/* Documentation-first lab surfaces. Keep semantic state borders and travel lanes intact. */
+.fem-mdx .mdx-interaction.web-lab {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  gap: 18px;
+}
+.web-lab .story-beat {
+  border: 0;
+  border-radius: 7px;
+  background: var(--card);
+  padding: 14px;
+}
+.web-lab .story-mission > strong {
+  font-size: 17px;
+  font-weight: 650;
+}
+.web-lab .story-mission > p {
+  color: var(--muted-foreground);
+}
+.web-lab .web-flow-stage {
+  border: 0;
+  background: var(--card);
+  border-radius: 7px;
+}
+.web-lab .web-flow-endpoint {
+  background: var(--background);
+  border-color: var(--border);
+  border-radius: 6px;
+}
+.web-lab .story-experience {
+  border: 0;
+  border-radius: 7px;
+  background: var(--card);
+}
+.web-lab .web-flow-detail,
+.web-lab .story-insight,
+.web-lab .lab-guide {
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  padding: 12px 2px 0;
+}
+.web-lab .architecture-provider-node,
+.web-lab .architecture-impact-node,
+.web-lab .traffic-branch,
+.web-lab .story-transfer-end {
+  border-color: transparent;
+  background: var(--card);
+  border-radius: 6px;
+}
+.web-lab .architecture-impact-node[data-review="true"] {
+  background: var(--accent);
+  border-color: var(--primary);
+}
+.web-lab .story-choice-grid button:not([aria-pressed="true"]):not(.fem-action-primary) {
+  background: var(--card);
+  border-color: var(--border);
+}
+.web-lab .story-choice-grid button[aria-pressed="true"] {
+  color: var(--accent-foreground);
+  background: var(--accent);
+  border-color: var(--primary);
+}
+.web-lab .story-action-row {
+  padding-top: 8px;
+}
+.web-lab .api-workspace-flow > .architecture-provider-node {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+@media (max-width: 480px) {
+  .fem-mdx .mdx-interaction.web-lab {
+    gap: 14px;
+    padding: 10px;
+  }
+  .web-lab .story-beat {
+    padding: 10px;
+  }
 }

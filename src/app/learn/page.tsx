@@ -2,7 +2,6 @@ import { publicMetadata } from "@/lib/site-metadata";
 import Link from "next/link";
 import { CoreFooter, CoreHeading } from "@/components/learning/core-ui";
 import { ChapterIndex } from "@/components/learning/chapter-index";
-import { ClosureLesson } from "@/components/learning/closure-lesson";
 
 export const metadata = publicMetadata(
   "/learn",
@@ -18,18 +17,21 @@ export default function LearnPage() {
         <span aria-hidden="true">/</span>
         <span aria-current="page">Lesson reader</span>
       </div>
-      <CoreHeading
-        eyebrow="The engineering handbook / Library"
-        title="Read. Run. Understand."
-        description="Explore published chapters in curriculum order. New chapters will appear here as they are written and reviewed."
-      />
-      <ChapterIndex />
-      <div className="mt-12 border-t border-border pt-6">
-        <p className="eyebrow mb-4">Interactive sample · Advanced JavaScript</p>
-        <ClosureLesson />
+      <div className="doc-library-page">
+        <CoreHeading
+          eyebrow="Handbook"
+          title="Learning library"
+          description="Explore the published lessons by module. Read the explanations, try the interactive examples and build your understanding."
+        />
+        <ChapterIndex />
+        <div className="doc-library-more">
+          <Link href="/roadmap" className="text-primary">
+            View all planned modules in the roadmap →
+          </Link>
+        </div>
       </div>
       <CoreFooter
-        note="Published chapters plus the original interactive closure sample"
+        note="The handbook contains published chapters only."
         href="/roadmap"
         label="Back to roadmap"
       />

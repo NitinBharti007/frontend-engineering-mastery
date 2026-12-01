@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { signOut } from "@/app/auth/actions";
 import { Button } from "@/components/ui/button";
+import { AuthMessage } from "@/components/auth/auth-layout";
 
 export const metadata: Metadata = {
   title: "Sign out unavailable",
@@ -9,12 +10,15 @@ export const metadata: Metadata = {
 
 export default function SignoutErrorPage() {
   return (
-    <section className="core-panel auth-card max-w-lg mx-auto">
-      <h1 className="text-2xl font-semibold">Sign out could not be completed.</h1>
-      <p>Your session may still be active. Retry before leaving a shared device.</p>
+    <AuthMessage
+      breadcrumb="Session"
+      title="Sign out could not be completed."
+      description="Your session may still be active. Retry before leaving a shared device."
+      kind="warning"
+    >
       <form action={signOut}>
         <Button type="submit">Retry sign out</Button>
       </form>
-    </section>
+    </AuthMessage>
   );
 }

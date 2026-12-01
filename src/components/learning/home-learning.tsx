@@ -1,109 +1,144 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
-import { PhaseIcon } from "./core-ui";
-import { Progress } from "@/components/ui/progress";
-import { formatNumber, phases, studyTasks } from "@/lib/core-data";
-import { chapters, chapterHref } from "@/lib/curriculum";
+import {
+  ArrowRight,
+  BookOpen,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  Clock,
+  Globe,
+  Layers,
+  MessageSquareText,
+} from "lucide-react";
+import { studyTasks } from "@/lib/core-data";
+import { chapters, chapterHref, chaptersForModule } from "@/lib/curriculum";
 import { modules } from "@/lib/navigation";
 import { useLearningTrack } from "@/lib/learning-track";
 import { learningProgress, useLearningProgress } from "@/lib/learning-progress";
 
-export function HomeLearning() {
+const publishedModules = modules.filter((module) => chaptersForModule(module.id).length > 0);
+
+function StudySession() {
   const track = useLearningTrack();
   const progress = useLearningProgress();
-  const nextChapter =
-    chapters.find((chapter) => !progress.chapters.includes(chapter.id)) ?? chapters[0];
+  const duration = track === "standard" ? "1h 50m" : "5.5h";
+  const count = progress.tasks.length + " of " + studyTasks.length + " tasks complete";
+
+  return (
+    <section className="doc-study-region" aria-labelledby="today-title">
+      <details className="doc-study-session">
+        <summary>
+          <CalendarDays size={18} className="doc-study-icon" aria-hidden="true" />
+          <span className="doc-study-heading">
+            <span id="today-title">Today&apos;s study session</span>
+            <span className="doc-quiet-label">
+              {duration} · {count}
+            </span>
+          </span>
+          <ChevronDown size={16} className="doc-study-chevron" aria-hidden="true" />
+        </summary>
+        <div className="doc-study-tasks">
+          {studyTasks.map(([label, intensive, standard], id) => (
+            <label key={label} className="core-checkrow">
+              <span className="core-task-control">
+                <input
+                  type="checkbox"
+                  checked={progress.tasks.includes(id)}
+                  onChange={() => learningProgress.toggleTask(id)}
+                />
+                <span className="core-task-check" aria-hidden="true">
+                  <Check size={13} strokeWidth={2.8} />
+                </span>
+              </span>
+              <span className="core-task-label">{label}</span>
+              <span>{track === "standard" ? standard : intensive}</span>
+            </label>
+          ))}
+        </div>
+      </details>
+      <span role="status" className="sr-only">
+        {count}
+      </span>
+    </section>
+  );
+}
+
+export function HomeLearning() {
+  const progress = useLearningProgress();
+  const next = chapters.find((chapter) => !progress.chapters.includes(chapter.id));
+  const suggested = next ?? chapters[0];
+  const completed = chapters.filter((chapter) => progress.chapters.includes(chapter.id)).length;
+  const summary = completed + " of " + chapters.length + " published chapters complete";
+
   return (
     <>
-      <div className="core-section-title">
-        <h2>Pick up where you left off</h2>
-        <Link href="/roadmap">View full curriculum →</Link>
-      </div>
-      <div className="core-home-grid">
-        <article className="core-panel core-continue">
-          <div className="core-row core-between core-wrap">
-            <p className="eyebrow !text-primary">Published chapter / Web foundations</p>
-            <span className="core-number">{nextChapter.id}</span>
-          </div>
-          <h3>{nextChapter.title}</h3>
-          <p className="core-small core-muted">
-            Build your mental model of the web, then practice the underlying engineering concepts.
-          </p>
-          <div className="core-row core-wrap">
-            <span className="core-tag">{nextChapter.minutes} min · published</span>
-            <span className="core-tag core-amber">Beginner</span>
-          </div>
-          <div className="core-row core-between core-wrap">
-            <Link
-              href={chapterHref(nextChapter)}
-              className="fem-action fem-action-primary core-smallbtn"
-            >
-              Open lesson <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-            <span className="core-small core-muted">
-              {progress.chapters.includes(nextChapter.id) ? "Completed" : "Not completed"}
-            </span>
-          </div>
-        </article>
-        <section className="core-panel core-today" aria-labelledby="today-title">
-          <div className="core-row core-between core-wrap">
-            <h3 id="today-title">Today&apos;s study session</h3>
-            <span className="core-tag core-green">
-              {track === "standard" ? "1h 50m plan" : "5.5h plan"}
-            </span>
-          </div>
-          <div>
-            {studyTasks.map(([label, intensive, standard], id) => (
-              <label key={label} className="core-checkrow">
-                <span className="core-task-control">
-                  <input
-                    type="checkbox"
-                    checked={progress.tasks.includes(id)}
-                    onChange={() => learningProgress.toggleTask(id)}
-                  />
-                  <span className="core-task-check" aria-hidden="true">
-                    <Check size={13} strokeWidth={2.8} />
-                  </span>
-                </span>
-                <span className="core-task-label">{label}</span>
-                <span>{track === "standard" ? standard : intensive}</span>
-              </label>
-            ))}
-          </div>
-          <Progress value={(progress.tasks.length / 6) * 100} label="Today's study tasks" />
-          <span className="core-small core-muted" role="status">
-            {progress.tasks.length} of 6 tasks complete
-          </span>
-        </section>
-      </div>
-      <div className="core-section-title">
-        <h2>Explore the learning path</h2>
-        <Link href="/roadmap">All 20 modules →</Link>
-      </div>
-      <div className="core-phase-grid">
-        {phases.map((phase, i) => (
-          <Link key={phase.name} href={"/roadmap#phase-" + (i + 1)} className="core-phase-card">
-            <div className="core-row core-between">
-              <PhaseIcon name={phase.icon} />
-              <span className="eyebrow">{formatNumber(i + 1)}</span>
-            </div>
-            <h3>{phase.name}</h3>
-            <p>
-              {phase.ids.length} modules · {modules[phase.ids[0] - 1].title}
+      <section className="doc-home-section doc-next-section" aria-labelledby="continue-title">
+        <div className="doc-section-heading">
+          <h2 id="continue-title">{next ? "Your next lesson" : "Review the handbook"}</h2>
+          <Link href="/dashboard">View progress</Link>
+        </div>
+        <div className="doc-next-lesson">
+          <BookOpen className="doc-next-icon" size={21} strokeWidth={1.7} aria-hidden="true" />
+          <div className="doc-continue-body">
+            <h3>
+              <Link href={chapterHref(suggested)} className="doc-inline-link doc-lesson-link">
+                <span>{suggested.title}</span>
+                <ArrowRight size={16} className="doc-link-arrow" aria-hidden="true" />
+              </Link>
+            </h3>
+            <p className="doc-chapter-time">
+              <Clock size={13} aria-hidden="true" /> {suggested.minutes} min · Chapter{" "}
+              {suggested.id}
             </p>
-            <div className="core-row core-between">
-              <span className="core-small core-muted">
-                Modules {formatNumber(phase.ids[0])}–{formatNumber(phase.ids[phase.ids.length - 1])}
-              </span>
-              <span className="text-primary" aria-hidden="true">
-                →
-              </span>
-            </div>
+          </div>
+          <p className="doc-home-progress">{summary}</p>
+        </div>
+      </section>
+
+      <section className="doc-home-section" aria-labelledby="topics-title">
+        <div className="doc-section-heading">
+          <h2 id="topics-title">Browse the handbook</h2>
+          <Link href="/learn">All chapters</Link>
+        </div>
+        <ul className="doc-topic-list">
+          {publishedModules.map((module) => {
+            const lessons = chaptersForModule(module.id);
+            const firstIncomplete =
+              lessons.find((chapter) => !progress.chapters.includes(chapter.id)) ?? lessons[0];
+            const Icon = module.id === 1 ? Globe : Layers;
+            return (
+              <li key={module.id} className="doc-topic-entry">
+                <Link href={chapterHref(firstIncomplete)} className="doc-topic-link">
+                  <Icon size={23} strokeWidth={1.6} className="doc-topic-icon" aria-hidden="true" />
+                  <div className="doc-topic-body">
+                    <h3>{module.title}</h3>
+                    <p>{module.description}</p>
+                    <span className="doc-quiet-label">{lessons.length} chapters</span>
+                  </div>
+                  <ArrowRight size={16} className="doc-link-arrow" aria-hidden="true" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section className="doc-home-section doc-practice-section" aria-labelledby="practice-title">
+        <h2 id="practice-title">Put it into practice</h2>
+        <div className="doc-practice-links">
+          <Link href="/interviews" className="doc-practice-link">
+            <MessageSquareText size={19} strokeWidth={1.7} aria-hidden="true" />
+            <span>
+              <strong>Interview preparation</strong>
+              <small>Explain concepts and trade-offs.</small>
+            </span>
+            <ArrowRight size={15} className="doc-link-arrow" aria-hidden="true" />
           </Link>
-        ))}
-      </div>
+        </div>
+        <StudySession />
+      </section>
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-for (const route of ["/", "/roadmap", "/auth", "/dashboard", "/playground"]) {
+for (const route of ["/", "/roadmap", "/auth", "/dashboard", "/learn", "/interviews"]) {
   test("WCAG A/AA accessibility and responsive layout: " + route, async ({ page }, info) => {
     await page.goto(route);
     await expect(page.getByRole("main")).toBeVisible();
@@ -27,7 +27,11 @@ for (const route of ["/", "/roadmap", "/auth", "/dashboard", "/playground"]) {
 }
 test("dark mode accessibility", async ({ page }, info) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await page.locator(".fem-appearance > summary").click();
+  await page
+    .getByRole("group", { name: "Choose appearance" })
+    .getByRole("button", { name: "Dark", exact: true })
+    .click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   const result = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
@@ -49,7 +53,9 @@ for (const route of [
   "/roadmap",
   "/auth",
   "/dashboard",
-  "/playground",
+  "/learn",
+  "/interviews",
+  "/playground/closures",
   "/learn/web-internet-fundamentals/understanding-the-internet-and-the-web",
   "/learn/web-internet-fundamentals/http-https-and-connection-lifecycle",
   "/learn/system-design-architecture/introduction-to-frontend-system-design",
@@ -119,14 +125,28 @@ test("search dialog keyboard focus and accessibility after lazy loading", async 
   await expect(trigger).toBeFocused();
 });
 
-test("reduced motion disables continuous hero animation", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
+test("overview is free of continuous motion and respects reduced motion", async ({ page }) => {
   await page.goto("/");
-  const orbit = page.locator(".fem-hero-art .orbit").first();
-  await expect(orbit).toBeAttached();
-  expect(await orbit.evaluate((element) => getComputedStyle(element).animationIterationCount)).toBe(
-    "1",
-  );
+  const overview = page.locator(".doc-overview");
+  await expect(overview.getByRole("heading", { level: 1 })).toBeVisible();
+  expect(
+    await overview.evaluate((element) =>
+      element
+        .getAnimations({ subtree: true })
+        .every((animation) => animation.effect?.getTiming().iterations !== Infinity),
+    ),
+  ).toBe(true);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  const entrance = page.locator(".page-enter");
+  await expect(entrance).toHaveCSS("animation-iteration-count", "1");
+  expect(
+    await entrance.evaluate((element) =>
+      element
+        .getAnimations()
+        .every((animation) => Number(animation.effect?.getTiming().duration ?? 0) <= 1),
+    ),
+  ).toBe(true);
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe(
     "auto",
   );

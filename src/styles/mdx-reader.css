@@ -1,22 +1,40 @@
-/* Hybrid V2 editorial reader. Fumadocs is used headlessly, with no global UI theme. */
-.mdx-layout {
+/* Documentation reader foundation; preserve the existing compiled MDX and labs. */
+.core-lesson-layout.mdx-layout {
   align-items: start;
+  grid-template-columns: minmax(0, 1fr) 226px;
+  gap: clamp(24px, 3vw, 48px);
+}
+.mdx-layout .core-lesson-content .core-page-heading {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.mdx-layout .core-lesson-content .core-page-heading h1 {
+  font: 700 clamp(30px, 3vw, 40px)/1.2 var(--font-interface);
+  letter-spacing: -0.035em;
+  margin: 10px 0 12px;
+}
+.mdx-layout .core-page-heading > p:not(.eyebrow) {
+  font-size: 15px;
+  line-height: 1.65;
 }
 .fem-mdx {
   max-width: var(--reading-width);
   min-width: 0;
   color: var(--foreground);
   font-size: 15px;
-  line-height: 1.8;
+  line-height: 1.75;
   overflow-wrap: anywhere;
 }
-.fem-mdx h2,
-.fem-mdx h3 {
-  scroll-margin-top: calc(var(--header-height) + 24px);
+.mdx-layout .fem-mdx :is(h2, h3, h4, h5, h6)[id],
+.fem-mdx .engineering-lab-anchor {
+  scroll-margin-top: 6px;
+}
+.engineering-lab-anchor {
+  min-width: 0;
 }
 .fem-mdx h2 {
-  font: 400 29px/1.2 var(--font-editorial);
-  letter-spacing: -0.6px;
+  font: 650 26px/1.3 var(--font-interface);
+  letter-spacing: -0.025em;
   margin: 34px 0 12px;
 }
 .fem-mdx h3 {
@@ -67,9 +85,6 @@
 .fem-mdx pre code {
   font: inherit;
 }
-.fem-mdx .shiki span {
-  color: var(--shiki-dark, inherit);
-}
 .fem-mdx figure {
   margin: 16px 0;
   min-width: 0;
@@ -79,11 +94,39 @@
   color: var(--muted-foreground);
 }
 .mdx-table-scroll {
+  min-width: 0;
   max-width: 100%;
   overflow-x: auto;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  margin: 18px 0;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  border-block: 1px solid var(--border);
+  margin: 20px 0;
+}
+.mdx-table-scroll:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.mdx-table-scroll :is(th, td) {
+  /* Do not inherit the article's aggressive emergency wrapping. */
+  overflow-wrap: normal;
+  word-break: normal;
+  white-space: normal;
+}
+.mdx-table-scroll :is(th, td) code {
+  white-space: nowrap;
+}
+@media (max-width: 1050px) {
+  .mdx-table-scroll > table {
+    min-width: 26rem;
+    table-layout: auto;
+  }
+  .mdx-table-scroll > table:has(> thead > tr > :nth-child(3)) {
+    min-width: 36rem;
+  }
+  .mdx-table-scroll :is(th, td) {
+    min-width: 7rem;
+    padding: 10px 12px;
+  }
 }
 .fem-mdx table {
   width: 100%;
@@ -94,13 +137,14 @@
 }
 .fem-mdx th,
 .fem-mdx td {
-  padding: 10px 12px;
+  padding: 12px 10px;
   border-bottom: 1px solid var(--border);
   vertical-align: top;
 }
 .fem-mdx th {
-  background: var(--muted);
-  font-weight: 650;
+  color: var(--foreground);
+  background: var(--card);
+  font-weight: 600;
 }
 .fem-mdx tr:last-child td {
   border-bottom: 0;
@@ -249,11 +293,15 @@
 }
 .mdx-chapter-nav > a {
   display: grid;
-  gap: 7px;
-  padding: 14px;
+  gap: 5px;
+  padding: 12px;
+  border: 0;
+  background: var(--card);
+  box-shadow: none;
+  border-radius: 6px;
 }
 .mdx-chapter-nav > a:hover {
-  border-color: var(--primary);
+  background: var(--muted);
 }
 .mdx-chapter-nav > a > span {
   color: var(--muted-foreground);
@@ -264,60 +312,188 @@
   color: var(--primary);
   overflow-wrap: anywhere;
 }
-.mdx-toc {
-  max-height: calc(100dvh - 120px);
-  overflow-y: auto;
-}
-.mdx-toc a[data-depth="3"] {
-  padding-left: 10px;
-}
-.mdx-mobile-toc {
-  display: none;
-  max-width: var(--reading-width);
+/* A stepped depth rail and active reading location, inspired by the Clerk TOC. */
+.core-toc.mdx-toc {
+  top: calc(var(--fem-header) + 28px);
+  max-height: calc(100dvh - var(--fem-header) - 44px);
   min-width: 0;
-  border-block-end: 1px solid var(--border);
+  gap: 14px;
+  padding-left: 0;
+  border-left: 0;
 }
-.mdx-toc-count {
-  margin-inline-start: auto;
-  color: var(--muted-foreground);
-  font: 11px/1.4 var(--font-code);
+.mdx-toc-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 550;
 }
-.mdx-mobile-toc > summary::after {
-  margin-inline-start: 2px;
-}
-.mdx-mobile-toc-links {
-  display: grid;
-  gap: 2px;
+.mdx-toc-links {
+  display: block;
   min-width: 0;
-  max-height: min(48dvh, 22rem);
+  max-height: calc(100dvh - var(--fem-header) - 134px);
+  padding: 4px 6px 4px 1px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  padding: 4px 6px 12px;
 }
-.mdx-mobile-toc-links a {
+.mdx-toc-link {
   display: block;
+  position: relative;
   min-width: 0;
-  padding: 9px 8px;
-  border-radius: 5px;
+  padding-block: 6px;
+  padding-inline-end: 4px;
   color: var(--muted-foreground);
-  font-size: 13px;
-  line-height: 1.5;
+  font: 13px/1.55 var(--font-interface);
   text-decoration: none;
   overflow-wrap: anywhere;
+  transition: color 150ms ease;
 }
-.mdx-mobile-toc-links a[data-depth="3"] {
-  padding-inline-start: 20px;
+.mdx-toc-link:hover,
+.mdx-toc-link[data-active="true"] {
+  color: var(--primary);
 }
-.mdx-mobile-toc-links a:hover,
-.mdx-mobile-toc-links a:focus-visible {
-  background: var(--accent);
-  color: var(--accent-foreground);
+.mdx-toc-link[data-active="true"] .mdx-toc-label {
+  font-weight: 600;
+}
+.mdx-toc-link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+.mdx-toc-rail {
+  position: absolute;
+  bottom: 0;
+  width: 1px;
+  background: var(--border);
+  pointer-events: none;
+}
+.mdx-toc-rail::after {
+  content: "";
+  position: absolute;
+  inset: 3px -1px;
+  border-radius: 2px;
+  background: transparent;
+  transition: background-color 150ms ease;
+}
+.mdx-toc-link[data-active="true"] .mdx-toc-rail::after {
+  background: var(--primary);
+}
+.mdx-toc-link:first-child .mdx-toc-rail {
+  margin-top: 4px;
+}
+.mdx-toc-link:last-child .mdx-toc-rail {
+  bottom: 4px;
+}
+.mdx-toc-branch {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 40px;
+  height: 10px;
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1;
+  pointer-events: none;
+}
+.mdx-toc-footer {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.mdx-toc-footer:hover {
+  color: var(--primary);
+}
+.mdx-mobile-toc {
+  display: none;
+  min-width: 0;
+  position: sticky;
+  top: var(--fem-header);
+  z-index: 12;
+  overflow-anchor: none;
+  block-size: 45px;
+  background: var(--background);
+  border-block-end: 1px solid var(--border);
+}
+.mdx-mobile-toc > summary {
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  gap: 9px;
+  padding-inline: 4px;
+  font-weight: 500;
+}
+.mdx-mobile-toc > summary::after {
+  margin-inline-start: auto;
+}
+.mdx-toc-progress {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  fill: none;
+  stroke-width: 1.5;
+}
+.mdx-toc-progress-track {
+  stroke: var(--input);
+  opacity: 0.5;
+}
+.mdx-toc-progress-value {
+  stroke: var(--primary);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 150ms ease;
+}
+.mdx-toc-mobile-heading,
+.mdx-toc-mobile-current {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mdx-toc-mobile-heading,
+.mdx-mobile-toc[open] .mdx-toc-mobile-current {
+  display: none;
+}
+.mdx-mobile-toc[open] .mdx-toc-mobile-heading {
+  display: block;
+}
+.mdx-mobile-toc-links {
+  position: absolute;
+  inset: 100% 0 auto;
+  overflow-anchor: none;
+  max-height: min(48dvh, 24rem);
+  background: var(--popover);
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-radius: 0 0 8px 8px;
+  padding: 8px 8px 12px;
+  box-shadow: 0 12px 24px #00000014;
+}
+.mdx-mobile-toc-links .mdx-toc-link {
+  padding-block: 10px;
+  min-height: 40px;
+}
+@media (min-width: 1051px) and (max-width: 1250px) {
+  .core-lesson-layout.mdx-layout {
+    grid-template-columns: minmax(0, 1fr) 188px;
+    gap: 20px;
+  }
 }
 @media (max-width: 1050px) {
+  /* The sticky contents trigger begins immediately below the actual header.
+     Extra root padding would scroll it into view again when it receives focus. */
+  html:has(.mdx-layout) {
+    scroll-padding-top: var(--fem-header);
+  }
+  .core-lesson-layout.mdx-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .mdx-mobile-toc {
     display: block;
     margin: 0 0 20px;
+  }
+  .mdx-layout .fem-mdx :is(h2, h3, h4, h5, h6)[id],
+  .fem-mdx .engineering-lab-anchor {
+    scroll-margin-top: 54px;
   }
 }
 @media (max-width: 560px) {
@@ -325,7 +501,7 @@
     font-size: 14px;
   }
   .fem-mdx h2 {
-    font-size: 25px;
+    font-size: 22px;
   }
   .mdx-journey {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -343,5 +519,86 @@
 @media (prefers-reduced-motion: reduce) {
   .mdx-chapter-card {
     transition: none;
+  }
+}
+
+/* Keep the chapter loading state aligned with the reader, without a boxed spinner. */
+.chapter-skeleton-bar {
+  display: block;
+  max-width: 100%;
+  height: 11px;
+  border-radius: 4px;
+  background-color: color-mix(in srgb, var(--foreground) 9%, var(--background));
+  background-image: linear-gradient(
+    105deg,
+    transparent 25%,
+    color-mix(in srgb, var(--foreground) 6%, transparent) 50%,
+    transparent 75%
+  );
+  background-size: 240% 100%;
+  animation: chapter-shimmer 1.8s ease-in-out 180ms infinite;
+}
+.chapter-skeleton-title {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 12px;
+  font-size: clamp(30px, 3vw, 40px);
+}
+.chapter-skeleton-title > span {
+  height: 0.95em;
+}
+.chapter-skeleton-lines {
+  display: grid;
+  gap: 15px;
+  padding-block: 5px;
+}
+.chapter-skeleton-meta {
+  margin-top: 16px;
+  padding-block: 5px;
+}
+.chapter-skeleton-section {
+  margin-bottom: 30px;
+}
+.chapter-skeleton-subheading {
+  margin-bottom: 14px;
+}
+.chapter-skeleton-subheading > span {
+  height: 22px;
+}
+.chapter-skeleton-toc {
+  display: grid;
+  gap: 18px;
+  padding: 4px 0 4px 13px;
+  border-inline-start: 1px solid var(--border);
+}
+.chapter-skeleton-mobile {
+  display: none;
+}
+@keyframes chapter-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@media (max-width: 1050px) {
+  .chapter-skeleton-mobile {
+    display: flex;
+    align-items: center;
+    height: 45px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .chapter-skeleton-bar {
+    animation: none;
+    background-image: none;
+  }
+}
+@media (forced-colors: active) {
+  .chapter-skeleton-bar {
+    background-color: GrayText;
   }
 }

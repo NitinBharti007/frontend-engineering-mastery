@@ -75,7 +75,9 @@ A missing product could instead return status 404 (Not Found). That is an HTTP r
 not proof of a disconnected network. A status code also does not guarantee that the data is
 correct or that the interface works.
 
-<HttpExchangeLab />
+<div id="lab-http-exchange" className="engineering-lab-anchor">
+  <HttpExchangeLab />
+</div>
 
 Send the request for the existing product and inspect both messages. Then try
 the missing product. Notice that the request target changes, while the server can still
@@ -143,7 +145,9 @@ Why add one? A SYN consumes one sequence number even though this example carries
 application bytes. The two endpoints now have initial sequence information for both
 directions. Real initial sequence numbers are not fixed teaching values.
 
-<TcpHandshakeLab />
+<div id="lab-tcp-handshake" className="engineering-lab-anchor">
+  <TcpHandshakeLab />
+</div>
 
 Turn on the interrupted connection scenario. The client sends a SYN but does not receive
 a reply in this simplified example. It can retry, but if the connection ultimately fails,
@@ -197,7 +201,9 @@ introduced in the next section.
   description="Explore protected web communication and key exchange. Secure Sockets Layer (SSL) is obsolete; use the written TLS 1.3 explanation and certificate-validation lab for the modern handshake."
 />
 
-<TlsHandshakeLab />
+<div id="lab-tls-handshake" className="engineering-lab-anchor">
+  <TlsHandshakeLab />
+</div>
 
 First run the valid-certificate scenario. Then choose a mismatched hostname. Observe that
 the browser rejects the certificate and never sends the product request in that scenario.
@@ -266,7 +272,9 @@ in every environment.
 QUIC connection identifiers can also support connection migration, such as maintaining a
 connection when a device's network address changes, where the connection and network allow it.
 
-<HttpVersionLab />
+<div id="lab-http-versions" className="engineering-lab-anchor">
+  <HttpVersionLab />
+</div>
 
 The lab compares two resources under controlled conditions: a large product image (A)
 and a small stylesheet (B). Change the protocol and turn on packet loss. Advance the

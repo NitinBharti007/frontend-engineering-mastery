@@ -1,4 +1,17 @@
 import type { ReactNode } from "react";
+import {
+  Accordion,
+  Accordions,
+  Callout,
+  Card,
+  Cards,
+  File,
+  FileTree,
+  Folder,
+  Step,
+  Steps,
+} from "./documentation-components";
+import { Tabs } from "./documentation-tabs";
 import type { MDXComponents } from "mdx/types";
 import { KnowledgeCheck, PredictOutput, StepVisualizer } from "./mdx-interactions";
 import { CodePlayground } from "./code-playground";
@@ -33,16 +46,22 @@ import {
 } from "./web-fundamentals-labs";
 
 function Note({ children, title = "Engineering note" }: { children: ReactNode; title?: string }) {
-  return (
-    <aside className="core-note mdx-note">
-      <strong>{title}</strong>
-      <div>{children}</div>
-    </aside>
-  );
+  return <Callout title={title}>{children}</Callout>;
 }
 
 export const handbookComponents: MDXComponents = {
   Note,
+  Callout,
+  Accordion,
+  Accordions,
+  Tabs,
+  Step,
+  Steps,
+  Card,
+  Cards,
+  FileTree,
+  File,
+  Folder,
   YouTubeVideo,
   CatalogStrategyLab,
   SystemDesignFlowLab,

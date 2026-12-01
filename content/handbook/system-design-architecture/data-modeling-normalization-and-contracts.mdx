@@ -119,7 +119,9 @@ A normalized client representation stores a shared entity once per identity with
 a defined state boundary and represents relationships using identifiers. It can reduce
 duplicated updates when several views need the same current fact.
 
-<NormalizationLab />
+<div id="lab-data-normalization" className="engineering-lab-anchor">
+  <NormalizationLab />
+</div>
 
 Choose Separate product copies and change the price. Notice that the catalogue changes
 while the cart and saved views do not. Select Shared entity by ID and repeat.
@@ -278,7 +280,9 @@ Static type checking happens before execution. Runtime validation checks actual
 values while the application is running. A response from a service is not made
 valid by assigning it a TypeScript type or asserting its shape.
 
-<ContractValidationLab />
+<div id="lab-contract-validation" className="engineering-lab-anchor">
+  <ContractValidationLab />
+</div>
 
 Load the valid response, then try a string price and missing ID. The validator rejects
 incorrect values. The extra-field sample passes because this particular contract

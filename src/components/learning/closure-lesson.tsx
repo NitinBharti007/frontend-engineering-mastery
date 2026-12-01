@@ -1,21 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Check, Clock, FlaskConical } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { useState } from "react";
-import { CoreHeading } from "./core-ui";
 import { CodePlayground } from "./code-playground";
-import { KnowledgeCheck } from "./mdx-interactions";
-import { Progress } from "@/components/ui/progress";
+import { KnowledgeCheck, PredictOutput, StepVisualizer } from "./mdx-interactions";
 import { lessonCode } from "@/lib/preview-runner";
 import { learningProgress, useLearningProgress } from "@/lib/learning-progress";
-
-const sections = [
-  ["mental", "01 Mental model"],
-  ["experiment", "02 Experiment"],
-  ["production", "03 Production thinking"],
-  ["knowledge", "04 Knowledge check"],
-] as const;
 
 function createCounter() {
   let count = 0;
@@ -128,112 +119,126 @@ function ClosureDiagram() {
 export function ClosureLesson() {
   const progress = useLearningProgress();
   return (
-    <div className="core-lesson-layout">
-      <article className="core-lesson-content" id="closures">
-        <CoreHeading
-          eyebrow="Module 05 · Chapter 04 / Sample lesson"
-          title={
-            <>
-              Functions that <em>remember.</em>
-            </>
-          }
-          description="How JavaScript retains access to lexical bindings, and how that concept powers practical frontend engineering."
+    <article className="core-lesson-content doc-closure-practice" id="closures">
+      <section className="core-lesson-section" id="mental">
+        <p className="eyebrow !text-primary">01 / Mental model</p>
+        <h2>What is a closure?</h2>
+        <p>
+          A closure is the combination of a function and access to its surrounding lexical
+          environment. The returned function can continue to access an outer variable even after the
+          outer function returns.
+        </p>
+        <ClosureDiagram />
+        <div className="core-note mt-4">
+          <strong>Think like an engineer.</strong> A closure retains access to bindings, not an
+          immutable snapshot of their values.
+        </div>
+      </section>
+      <section className="core-lesson-section" id="experiment">
+        <p className="eyebrow !text-primary">02 / Experiment</p>
+        <h2>Make the code your own.</h2>
+        <p>
+          Change the initial value or call the function again. Run the example and compare the
+          output with your prediction.
+        </p>
+        <StepVisualizer
+          title="Closure execution trace"
+          steps={[
+            {
+              title: "Create",
+              description: "Calling createCounter creates a lexical binding for count.",
+              code: "let count = 0;",
+              state: [
+                { label: "count", value: "0" },
+                { label: "Output", value: "—" },
+              ],
+            },
+            {
+              title: "Return",
+              description: "The returned function retains access to the binding.",
+              code: "return () => ++count;",
+              state: [
+                { label: "count", value: "0" },
+                { label: "Retained binding", value: "count" },
+              ],
+            },
+            {
+              title: "First call",
+              description: "The first call increments count and returns 1.",
+              code: "console.log(next());",
+              state: [
+                { label: "count", value: "1" },
+                { label: "Output", value: "1" },
+              ],
+            },
+            {
+              title: "Second call",
+              description: "The same retained binding is updated again.",
+              code: "console.log(next());",
+              state: [
+                { label: "count", value: "2" },
+                { label: "Output", value: "1, 2" },
+              ],
+            },
+          ]}
+        />
+        <PredictOutput
+          activityId="prediction.lab.closure"
+          code={lessonCode}
+          question="What is the output of the two console.log calls?"
+          options={["1, then 1", "1, then 2", "0, then 1"]}
+          correct={1}
+          explanation="Both calls update the same retained count binding."
+        />
+        <CodePlayground
+          initialCode={lessonCode}
+          filename="counter.js"
+          title="Experiment with the retained binding"
+        />
+      </section>
+      <section className="core-lesson-section" id="production">
+        <p className="eyebrow !text-primary">03 / Production thinking</p>
+        <h2>From counter to debouncing.</h2>
+        <p>
+          In a search field, a closure can preserve a timer between calls. Debouncing reduces
+          repeated requests by waiting until the user stops typing. A production implementation also
+          needs to consider cancellation, stale responses and component cleanup.
+        </p>
+        <div className="core-note">
+          <strong>Trade-off.</strong> Debouncing reduces redundant calls but introduces delay.
+          Throttling is often better for continuously updating interactions. Choose based on the
+          user experience and request semantics.
+        </div>
+      </section>
+      <section className="core-lesson-section" id="knowledge">
+        <p className="eyebrow !text-primary">04 / Check your understanding</p>
+        <h2>Why does the count persist?</h2>
+        <KnowledgeCheck
+          activityId="quiz.closure-binding"
+          question="Why does the count persist?"
+          options={[
+            "The variable becomes global.",
+            "The returned function retains access to the outer binding.",
+            "JavaScript copies the variable on every call.",
+          ]}
+          correct={1}
+          explanation="A closure retains access to the outer lexical binding."
+        />
+      </section>
+      <div className="core-lesson-bottom">
+        <button
+          type="button"
+          className="fem-action"
+          aria-pressed={progress.lesson}
+          onClick={learningProgress.toggleLesson}
         >
-          <div className="core-row core-wrap mt-4">
-            <span className="core-tag core-amber">Intermediate</span>
-            <span className="core-tag">
-              <Clock size={13} aria-hidden="true" />
-              18 min read
-            </span>
-            <span className="core-tag">
-              <FlaskConical size={13} aria-hidden="true" />3 interactions
-            </span>
-          </div>
-        </CoreHeading>
-        <section className="core-lesson-section" id="mental">
-          <p className="eyebrow !text-primary">01 / Mental model</p>
-          <h2>What is a closure?</h2>
-          <p>
-            A closure is the combination of a function and access to its surrounding lexical
-            environment. The returned function can continue to access an outer variable even after
-            the outer function returns.
-          </p>
-          <ClosureDiagram />
-          <div className="core-note mt-4">
-            <strong>Think like an engineer.</strong> A closure retains access to bindings, not an
-            immutable snapshot of their values.
-          </div>
-        </section>
-        <section className="core-lesson-section" id="experiment">
-          <p className="eyebrow !text-primary">02 / Experiment</p>
-          <h2>Make the code your own.</h2>
-          <p>
-            Change the initial value or call the function again. Run the example and compare the
-            output with your prediction.
-          </p>
-          <CodePlayground
-            initialCode={lessonCode}
-            filename="counter.js"
-            title="Experiment with the retained binding"
-          />
-        </section>
-        <section className="core-lesson-section" id="production">
-          <p className="eyebrow !text-primary">03 / Production thinking</p>
-          <h2>From counter to debouncing.</h2>
-          <p>
-            In a search field, a closure can preserve a timer between calls. Debouncing reduces
-            repeated requests by waiting until the user stops typing. A production implementation
-            also needs to consider cancellation, stale responses and component cleanup.
-          </p>
-          <div className="core-note">
-            <strong>Trade-off.</strong> Debouncing reduces redundant calls but introduces delay.
-            Throttling is often better for continuously updating interactions. Choose based on the
-            user experience and request semantics.
-          </div>
-        </section>
-        <section className="core-lesson-section" id="knowledge">
-          <p className="eyebrow !text-primary">04 / Check your understanding</p>
-          <h2>Why does the count persist?</h2>
-          <KnowledgeCheck
-            activityId="quiz.closure-binding"
-            question="Why does the count persist?"
-            options={[
-              "The variable becomes global.",
-              "The returned function retains access to the outer binding.",
-              "JavaScript copies the variable on every call.",
-            ]}
-            correct={1}
-            explanation="A closure retains access to the outer lexical binding."
-          />
-        </section>
-        <div className="core-lesson-bottom">
-          <button
-            type="button"
-            className="fem-action"
-            aria-pressed={progress.lesson}
-            onClick={learningProgress.toggleLesson}
-          >
-            <Check size={17} aria-hidden="true" />
-            {progress.lesson ? "Sample lesson completed" : "Mark sample lesson complete"}
-          </button>
-          <Link className="fem-action fem-action-primary" href="/playground#arrays">
-            Continue to coding lab <ArrowRight size={17} aria-hidden="true" />
-          </Link>
-        </div>
-      </article>
-      <aside aria-label="On this page" className="core-toc">
-        <span className="eyebrow">On this page</span>
-        {sections.map(([id, title]) => (
-          <a key={id} href={"#" + id}>
-            {title}
-          </a>
-        ))}
-        <div className="mt-2 grid gap-2 border-t border-border pt-3">
-          <span>Sample chapter</span>
-          <Progress value={progress.lesson ? 100 : 0} label="Sample chapter completion" />
-          <span>{progress.lesson ? "Completed" : "Not completed"}</span>
-        </div>
-      </aside>
-    </div>
+          <Check size={17} aria-hidden="true" />
+          {progress.lesson ? "Closure practice completed" : "Mark closure practice complete"}
+        </button>
+        <Link className="fem-action fem-action-primary" href="/roadmap#module-05">
+          Back to module roadmap <ArrowRight size={17} aria-hidden="true" />
+        </Link>
+      </div>
+    </article>
   );
 }

@@ -27,16 +27,19 @@ export function CoreHeading({
   title,
   description,
   children,
+  level = 1,
 }: {
   eyebrow: string;
   title: ReactNode;
   description: string;
   children?: ReactNode;
+  level?: 1 | 2;
 }) {
+  const Heading = level === 2 ? "h2" : "h1";
   return (
     <div className="core-page-heading">
       <p className="eyebrow !text-primary">{eyebrow}</p>
-      <h1>{title}</h1>
+      <Heading>{title}</Heading>
       <p>{description}</p>
       {children}
     </div>

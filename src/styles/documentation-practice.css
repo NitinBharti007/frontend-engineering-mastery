@@ -1,0 +1,417 @@
+/* Focused practice surfaces, using the same semantic tokens as the handbook. */
+.learning-challenge-grid {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr);
+  align-items: start;
+  gap: 20px;
+}
+.doc-challenge-description.core-challenge {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 3px 0;
+  min-width: 0;
+}
+.doc-challenge-meta,
+.doc-question-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.doc-challenge-meta > span,
+.doc-question-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.doc-challenge-meta .text-success,
+.doc-question-meta .text-success {
+  color: var(--success);
+}
+.doc-challenge-description h3 {
+  font: 650 21px/1.3 var(--font-interface);
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+.doc-challenge-description p {
+  font-size: 13px;
+  line-height: 1.65;
+}
+.doc-challenge-signature {
+  justify-self: start;
+  max-width: 100%;
+  padding: 5px 7px;
+  border-radius: 4px;
+  color: var(--foreground);
+  background: var(--muted);
+  font: 12px/1.5 var(--font-code);
+  overflow-wrap: anywhere;
+}
+.doc-challenge-examples {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.doc-challenge-examples h4 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.doc-challenge-example {
+  min-width: 0;
+  padding: 9px 10px;
+  border-radius: 6px;
+  background: var(--card);
+}
+.doc-challenge-example > p {
+  margin-bottom: 5px;
+  font-size: 11px;
+  font-weight: 550;
+}
+.doc-challenge-example dl {
+  display: grid;
+  gap: 4px;
+  font: 12px/1.55 var(--font-code);
+}
+.doc-challenge-example dl > div {
+  display: grid;
+  grid-template-columns: 47px minmax(0, 1fr);
+  gap: 6px;
+}
+.doc-challenge-example dt {
+  color: var(--muted-foreground);
+}
+.doc-challenge-example dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.doc-challenge-help {
+  min-width: 0;
+}
+.doc-challenge-help details {
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+.doc-challenge-help summary,
+.doc-reference-answer summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  list-style: none;
+  cursor: pointer;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 550;
+}
+.doc-challenge-help summary::-webkit-details-marker,
+.doc-reference-answer summary::-webkit-details-marker {
+  display: none;
+}
+.doc-challenge-help summary > svg,
+.doc-reference-answer summary > svg {
+  flex-shrink: 0;
+  transition: transform 150ms ease;
+}
+.doc-challenge-help details[open] > summary > svg,
+.doc-reference-answer[open] > summary > svg {
+  transform: rotate(180deg);
+}
+.doc-challenge-help details p {
+  margin: 0 0 10px;
+}
+.doc-challenge-help .learning-snippet {
+  margin: 4px 0 10px;
+}
+.doc-challenge-help .learning-snippet pre {
+  white-space: pre;
+}
+.doc-practice-page .core-codebox {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--background);
+  color: var(--foreground);
+}
+.doc-practice-page .core-code-head {
+  padding: 6px 9px;
+  background: var(--card);
+  border-color: var(--border);
+}
+.doc-practice-page .core-code-head strong {
+  color: var(--muted-foreground);
+}
+.doc-practice-page .core-code-head .fem-action {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted-foreground);
+}
+.doc-practice-page .core-code-head .fem-action:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.doc-practice-page .core-code-head .core-run {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.doc-practice-page .core-code-head .core-run:hover {
+  background: color-mix(in srgb, var(--primary) 90%, var(--foreground));
+  color: var(--primary-foreground);
+}
+.doc-practice-page .core-editor {
+  min-width: 0;
+  color: var(--foreground);
+  background: var(--background);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.doc-practice-page .core-editor:focus-visible {
+  outline-color: var(--ring);
+}
+.learning-challenge-grid .core-editor {
+  min-height: 240px;
+}
+.doc-practice-page .core-console {
+  padding: 10px 12px;
+  border-color: var(--border);
+  background: var(--card);
+}
+.doc-practice-page .core-console small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.doc-practice-page .core-console .core-test-summary,
+.doc-practice-page .core-console pre {
+  color: var(--foreground);
+}
+.doc-practice-page .core-console pre.error,
+.doc-practice-page .core-test-row.fail {
+  color: var(--destructive);
+}
+.doc-practice-page .core-test-row.pass {
+  color: var(--success);
+}
+.doc-practice-page .core-test-list {
+  gap: 1px;
+}
+.doc-practice-page .core-test-row {
+  padding: 7px 0;
+  border-radius: 0;
+  background: transparent;
+  border-bottom: 1px solid var(--border);
+}
+.doc-practice-page .core-test-row > svg {
+  flex-shrink: 0;
+}
+.doc-practice-page .core-test-row > span:not(:last-child) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.doc-practice-page .learning-lab-section {
+  max-width: none;
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.doc-practice-intro {
+  margin-bottom: 12px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.doc-practice-page .learning-visualizer,
+.doc-practice-page .core-quiz {
+  padding: 12px;
+  border-radius: 7px;
+}
+.doc-practice-page .learning-prediction,
+.doc-practice-page .learning-experiment {
+  margin: 16px 0;
+  gap: 8px;
+}
+.doc-practice-page .learning-prediction > .learning-snippet {
+  margin: 0;
+}
+.doc-practice-page .learning-experiment > .core-row > .core-tag {
+  padding: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+.doc-interview-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.doc-interview-filters.core-filters {
+  margin: 0;
+  gap: 3px;
+}
+.doc-interview-filters .core-filter {
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 5px;
+  color: var(--muted-foreground);
+  background: transparent;
+  font-size: 13px;
+}
+.doc-interview-filters .core-filter:hover {
+  background: var(--muted);
+}
+.doc-interview-filters .core-filter[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.doc-interview-questions {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.doc-interview-question {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 10px;
+  padding: 14px 0 10px;
+  border-bottom: 1px solid var(--border);
+}
+.doc-question-number {
+  padding-top: 1px;
+  color: var(--muted-foreground);
+  font: 12px/1.5 var(--font-code);
+}
+.doc-question-body {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+.doc-question-body h2 {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: -0.015em;
+}
+.doc-question-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px 12px;
+}
+.doc-reference-answer {
+  min-width: 0;
+}
+.doc-reference-answer summary {
+  justify-content: flex-start;
+  min-height: 36px;
+}
+.doc-reference-answer p {
+  padding: 9px 12px;
+  margin: 3px 0 6px;
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.doc-reference-answer[open] {
+  grid-column: 1 / -1;
+}
+.doc-review-button {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 5px;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 5px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.doc-review-button:hover {
+  background: var(--muted);
+}
+.doc-review-button[aria-pressed="true"] {
+  color: var(--success);
+  background: var(--success-soft);
+}
+@media (max-width: 1050px) {
+  .learning-challenge-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+@media (max-width: 560px) {
+  .doc-practice-page .core-code-head > .core-row {
+    width: 100%;
+    gap: 4px;
+  }
+  .doc-practice-page .core-code-head .core-run {
+    margin-inline-start: auto;
+  }
+  .doc-practice-page .core-editor {
+    padding: 10px;
+    font-size: 12px;
+  }
+  .learning-challenge-grid .core-editor {
+    min-height: 180px;
+  }
+  .doc-interview-question {
+    grid-template-columns: 23px minmax(0, 1fr);
+    gap: 7px;
+    padding-block: 12px 8px;
+  }
+  .doc-question-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .doc-question-body h2 {
+    font-size: 15px;
+  }
+  .doc-reference-answer p {
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  .doc-interview-filters .core-filter,
+  .doc-review-button {
+    min-height: 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .doc-challenge-help summary > svg,
+  .doc-reference-answer summary > svg {
+    transition: none;
+  }
+}
+
+/* Module-specific closure practice until the Advanced JavaScript chapter is published. */
+.doc-closure-practice {
+  max-width: none;
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.doc-closure-practice .core-page-heading h2 {
+  font: 650 21px/1.3 var(--font-interface);
+  letter-spacing: -0.025em;
+  margin: 6px 0 8px;
+}
+.doc-closure-practice .core-lesson-section h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.doc-closure-practice .core-diagram,
+.doc-closure-practice .core-note {
+  border: 0;
+  box-shadow: none;
+  background: var(--card);
+}
+.doc-closure-practice .core-lesson-section {
+  margin-top: 16px;
+}

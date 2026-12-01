@@ -1,5 +1,5 @@
 import { publicMetadata } from "@/lib/site-metadata";
-import { Breadcrumb, CoreFooter, CoreHeading } from "@/components/learning/core-ui";
+import { Breadcrumb, CoreFooter } from "@/components/learning/core-ui";
 import { CurriculumRoadmap } from "@/components/learning/curriculum-roadmap";
 
 export const metadata = publicMetadata(
@@ -10,19 +10,21 @@ export const metadata = publicMetadata(
 
 export default function RoadmapPage() {
   return (
-    <>
+    <div className="doc-study-page">
       <Breadcrumb area="Handbook" title="Roadmap" />
-      <CoreHeading
-        eyebrow="The complete curriculum / 20 modules"
-        title="One path. Two study tracks."
-        description="Start with the web itself and work toward the design, debugging and architectural decisions of experienced frontend engineers. Both tracks cover exactly the same material."
-      />
+      <header className="doc-study-header">
+        <h1>Learning roadmap</h1>
+        <p>
+          Follow the complete curriculum from web fundamentals to senior engineering. Choose a study
+          schedule that fits your time.
+        </p>
+      </header>
       <CurriculumRoadmap />
       <CoreFooter
-        note="All 20 modules are included; the available chapter is a sample."
+        note="Published lessons and planned modules are identified separately."
         href="/dashboard"
         label="Review progress"
       />
-    </>
+    </div>
   );
 }

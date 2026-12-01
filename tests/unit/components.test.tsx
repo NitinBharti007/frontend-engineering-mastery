@@ -3,7 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { Progress } from "@/components/ui/progress";
 import { ChapterCompletion } from "@/components/learning/chapter-completion";
-import { TrackSelector } from "@/components/layout/track-selector";
+import { PracticeChallenge } from "@/components/learning/coding-challenge";
+import { challengeModes, challengeSpecs } from "@/lib/practice-model";
+import { CurriculumRoadmap } from "@/components/learning/curriculum-roadmap";
+import { Tabs } from "@/components/learning/documentation-tabs";
 import { KnowledgeCheck, StepVisualizer } from "@/components/learning/mdx-interactions";
 import { learningSync } from "@/lib/learning-sync";
 
@@ -35,12 +38,53 @@ describe("learning components", () => {
   });
   it("persists study track selection", async () => {
     const user = userEvent.setup();
-    render(<TrackSelector />);
-    const standard = screen.getByRole("radio", { name: /Standard/ });
+    render(<CurriculumRoadmap />);
+    const standard = screen.getByRole("button", { name: /Standard/ });
     await user.click(standard);
-    expect(standard).toBeChecked();
+    expect(standard).toHaveAttribute("aria-pressed", "true");
     expect(localStorage.getItem("fem-learning-track")).toBe("standard");
   });
+  it("switches documentation tabs by keyboard without discarding panel state", async () => {
+    const user = userEvent.setup();
+    render(
+      <Tabs
+        label="Request examples"
+        items={[
+          { label: "JavaScript", content: <input aria-label="Example input" defaultValue="one" /> },
+          { label: "TypeScript", content: <p>Typed request</p> },
+        ]}
+      />,
+    );
+    const js = screen.getByRole("tab", { name: "JavaScript" });
+    await user.click(js);
+    const input = screen.getByRole("textbox", { name: "Example input" });
+    await user.type(input, " two");
+    await user.click(js);
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "TypeScript" })).toHaveFocus();
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("Typed request");
+    await user.keyboard("{Home}");
+    expect(js).toHaveFocus();
+    expect(input).toHaveValue("one two");
+  });
+  for (const mode of challengeModes) {
+    it("retains the reusable challenge controls for " + mode, async () => {
+      const user = userEvent.setup();
+      const spec = challengeSpecs[mode];
+      render(<PracticeChallenge mode={mode} />);
+      const editor = within(screen.getByRole("region", { name: "Challenge editor" }));
+      const input = editor.getByRole("textbox");
+      expect(input).toHaveValue(spec.starter);
+      await user.click(screen.getByText("Hint 1", { exact: true }));
+      expect(screen.getByText(spec.hints[0])).toBeVisible();
+      await user.click(screen.getByText("Reveal a reference solution"));
+      await user.click(screen.getByRole("button", { name: "Load into editor" }));
+      expect(input).toHaveValue(spec.solution);
+      await user.click(editor.getByRole("button", { name: /^Reset$/ }));
+      expect(input).toHaveValue(spec.starter);
+      expect(editor.getByText("Not run", { exact: true })).toHaveAttribute("role", "status");
+    });
+  }
   it("records only correct quiz completion and resets selection", async () => {
     const user = userEvent.setup();
     render(

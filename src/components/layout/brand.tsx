@@ -17,10 +17,7 @@ export function Brand() {
         </svg>
       </span>
       <span className="fem-brand-text">
-        <strong>
-          frontend<span className="text-primary">.</span>engineering
-        </strong>
-        <small>MASTERY / HANDBOOK</small>
+        <strong>Frontend Mastery</strong>
       </span>
       <span className="sr-only"> Overview</span>
     </Link>

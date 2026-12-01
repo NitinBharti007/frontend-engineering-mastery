@@ -54,7 +54,9 @@ must still validate accepted prices, stock and permissions.
 
 ### Try it: change one business rule
 
-<ArchitectureImpactLab />
+<div id="lab-architecture-impact" className="engineering-lab-anchor">
+  <ArchitectureImpactLab />
+</div>
 
 Start in Tangled imports. Click Change cart pricing and trace each consumer. Then select
 Clear boundaries and repeat. In the fictional graph, all six modules are reachable in the
@@ -116,7 +118,9 @@ Application and domain logic may be one small module initially. The domain is th
 matter of the product, such as items, prices and cart rules. A use case is a goal-oriented
 operation such as loading a product or adding an item.
 
-<BoundaryWorkshop />
+<div id="lab-boundary-workshop" className="engineering-lab-anchor">
+  <BoundaryWorkshop />
+</div>
 
 For each request, choose the layer responsible. The displayed file is a suggested home,
 not a framework rule. Notice how a UI style change, business rule, service format and route
@@ -367,7 +371,9 @@ knowing whether the data came from a fixture, a cache or an adapter. Supplying a
 from the outside is dependency injection. Inversion describes the dependency relationship;
 injection is one technique for arranging it. A dependency injection framework is not required.
 
-<ProviderSwitchLab />
+<div id="lab-provider-switching" className="engineering-lab-anchor">
+  <ProviderSwitchLab />
+</div>
 
 Load the fixture. Switch to Different service format and load again. Notice that the same
 product card displays a keyboard and then a mouse. Try Invalid response. The adapter rejects
@@ -380,7 +386,9 @@ must both obey the contract. Do not expose credentials in browser-side providers
 
 ### Practice all five decisions
 
-<SolidWorkshop />
+<div id="lab-solid-workshop" className="engineering-lab-anchor">
+  <SolidWorkshop />
+</div>
 
 Each question gives you one specific change. Choose the design, read the consequence,
 and continue. The principles overlap, so focus on the reason rather than memorizing a label.

@@ -183,16 +183,11 @@ export function CapacityEstimateLab() {
               key={key}
               label={label}
               value={input[key]}
-              onChange={(event) => {
-                setInput({ ...input, [key]: Number(event.target.value) });
+              onValueChange={(value) => {
+                setInput({ ...input, [key]: Number(value) });
               }}
-            >
-              {values.map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </LessonSelect>
+              options={values.map((value) => ({ value, label: String(value) }))}
+            />
           ))}
         </div>
       </details>
@@ -318,14 +313,12 @@ export function LatencyPercentileLab() {
       <LessonSelect
         label="Readiness target (ms)"
         value={target}
-        onChange={(event) => setTarget(Number(event.target.value))}
-      >
-        {[200, 500, 1000, 2000, 4000].map((value) => (
-          <option key={value} value={value}>
-            {value}
-          </option>
-        ))}
-      </LessonSelect>
+        onValueChange={(value) => setTarget(Number(value))}
+        options={[200, 500, 1000, 2000, 4000].map((value) => ({
+          value,
+          label: String(value),
+        }))}
+      />
       <div className="core-row core-wrap" role="group" aria-label="Inspect percentile rank">
         {[50, 95, 99].map((value) => (
           <button

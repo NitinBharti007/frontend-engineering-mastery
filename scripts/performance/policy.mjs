@@ -6,7 +6,7 @@ export const routes = {
   home: "/",
   roadmap: "/roadmap",
   chapter: "/learn/web-internet-fundamentals/understanding-the-internet-and-the-web",
-  playground: "/playground",
+  interactiveChapter: "/learn/web-internet-fundamentals/urls-domains-and-dns",
 };
 
 const allRoutes = Object.values(routes);

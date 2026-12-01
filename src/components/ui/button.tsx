@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 const variants = {
   primary: "border-primary bg-primary text-primary-foreground hover:opacity-90",
-  secondary: "border-border bg-panel text-foreground hover:border-primary",
+  secondary: "border-border bg-panel text-foreground hover:bg-muted",
   ghost: "border-transparent bg-transparent text-foreground hover:bg-muted",
 } as const;
 
@@ -29,7 +29,7 @@ export function Button({
     <button
       type={type}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center gap-2 rounded-md border font-semibold leading-[1.3] transition-[background-color,border-color,opacity,transform] duration-150 motion-safe:hover:-translate-y-px disabled:pointer-events-none disabled:opacity-60 [&_svg]:size-[18px] [&_svg]:shrink-0",
+        "inline-flex shrink-0 items-center justify-center gap-2 rounded-md border font-semibold leading-[1.3] transition-colors duration-150 disabled:pointer-events-none disabled:opacity-60 [&_svg]:size-[18px] [&_svg]:shrink-0",
         variants[variant],
         sizes[size],
         className,
