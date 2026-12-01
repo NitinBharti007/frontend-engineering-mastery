@@ -4,6 +4,7 @@ import { ThemeSwitcher } from "@/components/theme-switcher";
 import { Panel } from "@/components/ui/panel";
 import { CodeBlock } from "@/components/ui/code-block";
 import { DesignSystemDemo } from "./design-system-demo";
+import { DocumentationDemo } from "./documentation-demo";
 
 export const metadata: Metadata = {
   title: "Design system",
@@ -12,14 +13,26 @@ export const metadata: Metadata = {
 
 const palettes = [
   {
-    title: "Studio / Light",
-    description: "Warm ivory, deep ink, cobalt and restrained amber.",
-    colors: ["#F7F7F3", "#FFFEFA", "#202733", "#284EC7", "#A65C23"],
+    title: "Documentation / Light",
+    description: "Warm neutral surfaces, ink text and accessible blue.",
+    colors: [
+      "hsl(48, 33%, 97%)",
+      "hsl(53, 29%, 95%)",
+      "hsl(222, 25%, 10%)",
+      "hsl(222, 72%, 47%)",
+      "#14734d",
+    ],
   },
   {
-    title: "Night Lab / Dark",
-    description: "Graphite, high-contrast text, mint and warm gold.",
-    colors: ["#141A1C", "#1C2629", "#EDF2ED", "#9CE7BA", "#EBBE81"],
+    title: "Documentation / Dark",
+    description: "Neutral graphite, cool blue and semantic feedback colors.",
+    colors: [
+      "hsl(220, 15%, 9%)",
+      "hsl(220, 10%, 11%)",
+      "hsl(220, 20%, 92%)",
+      "hsl(222, 85%, 72%)",
+      "#9ce7ba",
+    ],
   },
 ];
 
@@ -32,12 +45,11 @@ export default function DesignSystemPage() {
         <span aria-current="page">Design system</span>
       </div>
       <div className="mb-[27px]">
-        <p className="eyebrow !text-primary">Studio × Night Lab × Fieldnotes</p>
-        <h1 className="editorial-heading mb-3 mt-2">A consistent visual language.</h1>
+        <p className="text-xs font-medium text-primary">Milestone 14 / Design system</p>
+        <h1 className="mb-3 mt-2 text-3xl font-bold tracking-tight">Documentation design system</h1>
         <p className="max-w-[700px] text-[15px] leading-[1.65] text-muted-foreground">
-          The selected hybrid combines a calm, cobalt-accented learning workspace with a
-          mint-on-charcoal dark theme and an editorial reading experience. The UI prioritizes
-          learning, not decoration.
+          A calm reading surface, clear navigation and reusable documentation components. All
+          controls follow the shared light and dark theme tokens.
         </p>
       </div>
       <div className="mb-5">
@@ -66,12 +78,10 @@ export default function DesignSystemPage() {
         ))}
         <Panel>
           <p className="eyebrow !text-primary">Typography</p>
-          <h2 className="mb-3 mt-3 font-serif text-[clamp(28px,3.6vw,38px)] leading-tight tracking-[-1.3px]">
-            Understand the <em className="text-primary">why.</em>
-          </h2>
+          <h2 className="mb-3 mt-3 text-2xl font-semibold tracking-tight">Understand the why.</h2>
           <p className="mb-3 text-[13px] leading-relaxed text-muted-foreground">
-            Editorial serif headings, system sans-serif UI and readable monospace code. Long lessons
-            get a comfortable reading width.
+            Sans-serif headings, clear body text and readable monospace code. Long lessons retain a
+            comfortable reading width.
           </p>
           <pre className="rounded-md bg-muted p-3 text-xs">
             <code className="font-mono">const learning = practice();</code>
@@ -82,8 +92,7 @@ export default function DesignSystemPage() {
           <p className="eyebrow !text-primary">Learning components</p>
           <h2 className="mb-2 mt-2 text-base font-bold">Code display</h2>
           <p className="mb-4 text-[13px] text-muted-foreground">
-            A consistent high-contrast code surface across both themes. The executable playground
-            comes in a later milestone.
+            Theme-aware code examples with an accessible scroll viewport and copy controls.
           </p>
           <CodeBlock
             filename="closures.js"
@@ -93,8 +102,11 @@ export default function DesignSystemPage() {
           />
         </Panel>
       </section>
+      <div className="mt-10">
+        <DocumentationDemo />
+      </div>
       <footer className="mt-9 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-[11px] text-muted-foreground">
-        <span>Hybrid V2 · Design system implementation</span>
+        <span>Milestone 14 · Documentation design system</span>
         <a
           className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
           href="https://ui.shadcn.com/docs/theming"

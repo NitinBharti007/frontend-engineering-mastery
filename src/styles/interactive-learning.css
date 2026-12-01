@@ -1,4 +1,4 @@
-/* Reuse Hybrid V2 surface, code and typography tokens. */
+/* Shared interactive learning components and code presentation. */
 .learning-practice,
 .learning-experiment,
 .learning-prediction {
@@ -38,36 +38,86 @@
 .learning-copy-status {
   font-size: 11px;
 }
-.learning-snippet {
-  border-radius: var(--radius);
-  overflow: hidden;
-  background: var(--code);
-  color: var(--code-foreground);
+.learning-snippet,
+.fem-mdx .learning-snippet {
+  margin: 18px 0;
   min-width: 0;
-  margin: 16px 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--foreground);
 }
 .learning-snippet-header {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 12px;
-  border-bottom: 1px solid #ffffff20;
-  font: 12px var(--font-code);
+  padding: 3px 8px 3px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font: 12px/1.5 var(--font-interface);
+}
+.learning-snippet-header figcaption {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 7px;
+}
+.learning-snippet-header figcaption svg {
+  flex-shrink: 0;
+}
+.learning-snippet-header figcaption span {
+  overflow-wrap: anywhere;
+}
+.learning-snippet-header .learning-copy {
+  flex-shrink: 0;
+  justify-content: flex-end;
 }
 .learning-snippet-header .fem-action {
-  color: var(--code-foreground);
-  background: #ffffff0c;
-  border-color: #ffffff25;
+  color: var(--muted-foreground);
+  background: transparent;
+  border-color: transparent;
+}
+.learning-snippet-header .fem-action:hover {
+  color: var(--foreground);
+  background: var(--muted);
+}
+.learning-snippet-header .learning-copy-status:empty {
+  display: none;
+}
+.learning-snippet-header .learning-copy-status:not(:empty) {
+  max-width: 104px;
 }
 .learning-snippet pre,
 .fem-mdx .learning-snippet pre {
   margin: 0;
-  padding: 14px;
+  padding: 14px 16px;
+  border-radius: 0;
+  max-height: 560px;
   overflow: auto;
+  background: transparent !important;
+  color: var(--foreground);
   font: 13px/1.7 var(--font-code);
   white-space: pre;
+}
+.learning-snippet pre:focus-visible {
+  outline-offset: -3px;
+}
+.learning-snippet .shiki code span,
+.learning-snippet code.shiki span,
+.fem-mdx code.shiki span {
+  color: var(--shiki-light, inherit);
+  font-style: var(--shiki-light-font-style, normal);
+}
+.dark .learning-snippet .shiki code span,
+.dark .learning-snippet code.shiki span,
+.dark .fem-mdx code.shiki span {
+  color: var(--shiki-dark, inherit);
+  font-style: var(--shiki-dark-font-style, normal);
+}
+.learning-snippet .line.highlighted {
+  background: var(--accent);
 }
 .fem-mdx .core-console pre {
   padding: 0;

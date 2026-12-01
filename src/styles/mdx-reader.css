@@ -81,9 +81,6 @@
 .fem-mdx pre code {
   font: inherit;
 }
-.fem-mdx .shiki span {
-  color: var(--shiki-dark, inherit);
-}
 .fem-mdx figure {
   margin: 16px 0;
   min-width: 0;
@@ -95,9 +92,8 @@
 .mdx-table-scroll {
   max-width: 100%;
   overflow-x: auto;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  margin: 18px 0;
+  border-block: 1px solid var(--border);
+  margin: 20px 0;
 }
 .fem-mdx table {
   width: 100%;
@@ -108,13 +104,14 @@
 }
 .fem-mdx th,
 .fem-mdx td {
-  padding: 10px 12px;
+  padding: 12px 10px;
   border-bottom: 1px solid var(--border);
   vertical-align: top;
 }
 .fem-mdx th {
-  background: var(--muted);
-  font-weight: 650;
+  color: var(--foreground);
+  background: var(--card);
+  font-weight: 600;
 }
 .fem-mdx tr:last-child td {
   border-bottom: 0;
@@ -265,6 +262,8 @@
   display: grid;
   gap: 7px;
   padding: 14px;
+  background: transparent;
+  border-radius: 7px;
 }
 .mdx-chapter-nav > a:hover {
   border-color: var(--primary);

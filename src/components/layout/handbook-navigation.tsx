@@ -67,11 +67,7 @@ export function HandbookNavigation({ pathname, completed, onNavigate }: Props) {
                       >
                         <span>{chapter.title}</span>
                         {done && (
-                          <Check
-                            size={14}
-                            className="fem-tree-completed"
-                            aria-label="Completed"
-                          />
+                          <Check size={14} className="fem-tree-completed" aria-label="Completed" />
                         )}
                       </Link>
                     );
@@ -82,11 +78,7 @@ export function HandbookNavigation({ pathname, completed, onNavigate }: Props) {
           })}
         </div>
       ))}
-      <Link
-        href={"/roadmap#" + moduleAnchor(1)}
-        className="fem-tree-roadmap"
-        onClick={onNavigate}
-      >
+      <Link href={"/roadmap#" + moduleAnchor(1)} className="fem-tree-roadmap" onClick={onNavigate}>
         Explore all 20 modules →
       </Link>
     </nav>

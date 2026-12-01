@@ -1,0 +1,318 @@
+/* Documentation primitives. All surfaces share the semantic reader palette. */
+.doc-callout {
+  --callout-color: var(--primary);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  margin: 18px 0;
+  padding: 13px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  font-size: 14px;
+  line-height: 1.65;
+}
+.doc-callout[data-kind="warning"] {
+  --callout-color: var(--warning);
+}
+.doc-callout[data-kind="success"] {
+  --callout-color: var(--success);
+}
+.doc-callout > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--callout-color);
+}
+.doc-callout-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.doc-callout-content > strong {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.doc-callout-content > div {
+  margin-top: 4px;
+  color: var(--muted-foreground);
+}
+.doc-callout-content > div > :first-child {
+  margin-top: 0;
+}
+.doc-callout-content > div > :last-child {
+  margin-bottom: 0;
+}
+.doc-accordions,
+.doc-tabs,
+.doc-file-tree {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  margin-block: 16px;
+}
+.doc-accordion + .doc-accordion {
+  border-top: 1px solid var(--border);
+}
+.doc-accordion > summary,
+.fem-mdx .doc-accordion > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 5px;
+  list-style: none;
+  cursor: pointer;
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.doc-accordion > summary::-webkit-details-marker,
+.doc-folder summary::-webkit-details-marker {
+  display: none;
+}
+.doc-accordion > summary::after {
+  content: "";
+  flex: 0 0 8px;
+  height: 8px;
+  margin-inline-start: auto;
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 150ms ease;
+  color: var(--muted-foreground);
+}
+.doc-accordion[open] > summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.doc-accordion > summary:hover {
+  background: var(--muted);
+}
+.doc-accordion-body {
+  padding: 2px 14px 14px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.doc-accordion-body > :first-child {
+  margin-top: 0;
+}
+.doc-accordion-body > :last-child {
+  margin-bottom: 0;
+}
+.doc-tablist {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  padding: 0 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border-bottom: 1px solid var(--border);
+}
+.doc-tablist > button {
+  position: relative;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 550;
+}
+.doc-tablist > button[aria-selected="true"] {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+.doc-tablist > button:hover {
+  color: var(--foreground);
+}
+.doc-tablist > button:focus-visible,
+.doc-tabpanel:focus-visible {
+  outline-offset: -3px;
+}
+.doc-tabpanel {
+  min-width: 0;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+.doc-tabpanel[hidden] {
+  display: none;
+}
+.doc-tabpanel > .learning-snippet {
+  margin: 0;
+}
+.doc-steps,
+.fem-mdx .doc-steps {
+  margin: 20px 0;
+  padding: 0 0 0 15px;
+  list-style: none;
+  counter-reset: doc-step;
+}
+.doc-step,
+.fem-mdx .doc-step {
+  position: relative;
+  margin: 0;
+  padding: 0 0 20px 25px;
+  border-inline-start: 1px solid var(--border);
+  counter-increment: doc-step;
+  overflow-wrap: anywhere;
+}
+.doc-step::before {
+  content: counter(doc-step);
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset-inline-start: -15px;
+  inset-block-start: 0;
+  width: 29px;
+  height: 29px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--background);
+  color: var(--foreground);
+  font: 600 12px/1 var(--font-code);
+}
+.doc-step > strong {
+  display: block;
+  min-height: 29px;
+  padding-top: 3px;
+  font-weight: 600;
+}
+.doc-step > div {
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+.doc-step:last-child {
+  padding-bottom: 0;
+  border-inline-start-color: transparent;
+}
+.doc-step > div > :first-child {
+  margin-top: 0;
+}
+.doc-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 10px;
+  margin-block: 16px;
+}
+.doc-card,
+.fem-mdx .doc-card {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--foreground);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.doc-card:hover {
+  background: var(--muted);
+}
+.doc-card-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+.doc-card-title > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--muted-foreground);
+}
+.doc-card-description {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.doc-file-tree,
+.fem-mdx .doc-file-tree {
+  padding: 10px;
+  list-style: none;
+  font: 13px/1.5 var(--font-code);
+}
+.doc-file-tree ul,
+.fem-mdx .doc-file-tree ul {
+  margin: 0 0 0 13px;
+  padding: 0 0 0 12px;
+  border-inline-start: 1px solid var(--border);
+  list-style: none;
+}
+.doc-file-tree li,
+.fem-mdx .doc-file-tree li {
+  margin: 0;
+  min-width: 0;
+}
+.doc-file,
+.doc-folder summary,
+.fem-mdx .doc-folder summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  list-style: none;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+.doc-file svg,
+.doc-folder summary svg {
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+}
+.doc-folder summary {
+  cursor: pointer;
+}
+.doc-folder summary:hover {
+  background: var(--muted);
+}
+.doc-folder summary::after {
+  content: "";
+  flex: 0 0 7px;
+  height: 7px;
+  margin-inline-start: auto;
+  border-inline-end: 1px solid currentColor;
+  border-block-end: 1px solid currentColor;
+  transform: rotate(-45deg);
+}
+.doc-folder details[open] > summary::after {
+  transform: rotate(45deg);
+}
+.fem-mdx .core-quiz label {
+  border-color: transparent;
+  border-radius: 5px;
+  min-height: 42px;
+  background: var(--background);
+}
+.fem-mdx .core-quiz label:has(input:checked) {
+  background: var(--accent);
+  border-color: var(--primary);
+}
+.fem-mdx .core-quiz label:has(input:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.fem-mdx .core-quiz .core-feedback {
+  padding: 10px 0 0;
+  border-top: 1px solid var(--border);
+}
+@media (max-width: 560px) {
+  .doc-tabpanel {
+    padding: 10px;
+  }
+  .doc-card,
+  .doc-callout {
+    padding: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .doc-accordion > summary::after {
+    transition: none;
+  }
+}

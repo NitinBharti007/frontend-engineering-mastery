@@ -43,6 +43,19 @@ our existing reader without importing or copying Telusko's code, assets, brandin
 - All redesign work stays on the same feature branch until the full milestone is accepted.
   The Fumadocs UI dependency compatibility proof remains pending; no dependencies were added.
 
+## Phase 14.3 — shared documentation components
+
+- Code snippets use a theme-aware card surface, compact header, native scroll viewport and
+  copy action. Existing compiled Shiki token colors are used in the matching theme; the
+  executable consoles keep their distinct terminal surface.
+- The MDX registry exposes reusable Callout, Accordions/Accordion, Tabs, Steps/Step,
+  Cards/Card and FileTree/Folder/File components. Tabs accept a label and items with label
+  and content; arrow keys, Home and End select tabs without remounting their panels.
+- Existing Note, table, code, quiz and chapter navigation presentations are refined without
+  modifying the chapter source, activity IDs or exercise logic.
+- The design-system page previews the actual components and updated palette. Native
+  disclosure and select semantics, visible keyboard focus and reduced motion remain.
+
 ## Later batches
 
 1. Verify Fumadocs UI against the actual installed Fumadocs Core/MDX, Next.js and React versions,
