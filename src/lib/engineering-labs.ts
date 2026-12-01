@@ -49,4 +49,11 @@ export const engineeringLabs: Readonly<Record<string, readonly EngineeringLab[]>
     ["lab-payload-comparison", "Payload comparison", "ApiPayloadLab"],
     ["lab-integration-architecture", "Integration architecture", "ApiIntegrationLab"],
   ],
+  "19.07": [
+    ["lab-request-scheduling", "Request scheduling", "RequestScheduleLab"],
+    ["lab-search-race", "Search race", "SearchRaceLab"],
+    ["lab-input-rate", "Input rate", "InputRateLab"],
+    ["lab-retry-policy", "Retry policy", "RetryPolicyLab"],
+    ["lab-taskspace-recovery", "TaskSpace recovery", "PartialBoardLab"],
+  ],
 };

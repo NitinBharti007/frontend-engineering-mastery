@@ -1710,3 +1710,47 @@
     padding: 10px;
   }
 }
+
+/* Fetching workshop: common time scale; keep labels outside the moving bars. */
+.fetch-timeline-row {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.fetch-timeline-track {
+  height: 12px;
+  border-radius: 4px;
+  background: var(--border);
+}
+.fetch-timeline-track > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--primary);
+  transform-origin: left;
+}
+.fetch-event-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fetch-event-list > span {
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--background);
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fetch-timeline-track > span {
+    animation: fetch-timeline-reveal 240ms ease-out both;
+  }
+}
+@keyframes fetch-timeline-reveal {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}

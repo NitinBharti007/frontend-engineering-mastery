@@ -1,0 +1,714 @@
+---
+title: Fetching, Concurrency and Resilience
+description: Design predictable data fetching, prevent stale search results, control request pressure, and recover safely from network and service failures.
+---
+
+## 01. The search result that lies
+
+Ravi opens TaskSpace, the small workspace introduced in
+[Chapter 19.06](/learn/system-design-architecture/api-design-and-client-server-integration).
+It contains two tasks: Design task API and Review data model. He searches for Design,
+then quickly changes the search to Review. The screen briefly shows Review, but
+a moment later it shows Design again. Both responses were valid. Why is the interface wrong?
+
+This is the problem of coordinating work that does not finish in the order it starts.
+A beautiful component and a correct Application Programming Interface (API) contract
+are not enough. The frontend must control when requests begin, which results belong to
+the current user intent, and what the screen does when something fails.
+
+**Prerequisites:** functions, promises, basic asynchronous JavaScript, request and response
+semantics, and state ownership. Review
+[HTTP, HTTPS and the connection lifecycle](/learn/web-internet-fundamentals/http-https-and-connection-lifecycle)
+and [State ownership and client data flow](/learn/system-design-architecture/state-ownership-and-client-data-flow).
+
+By the end, you will be able to schedule dependent and independent requests, prevent
+race conditions, control request frequency, share in-flight work, set deadlines, retry
+safely, and render useful partial results. The five workshops use deterministic local
+fixtures; no real server or credentials are required. Their times are illustrative,
+not measured production latency.
+
+## 02. What fetching and concurrency mean
+
+Fetching is obtaining data from a source, often through a network request. A promise
+represents a future result: pending, fulfilled, or rejected. Calling an asynchronous
+function starts or schedules work according to its implementation; awaiting a promise
+suspends that function until the result is available, not the entire browser.
+
+Concurrency means multiple operations are in progress during overlapping time intervals.
+Parallelism means work actually executes at the same time. A JavaScript program can
+coordinate concurrent network requests without executing two JavaScript statements
+at the same time on its main thread. Browser and server internals can execute work
+in parallel.
+
+Think of ordering food and a drink. If the orders are independent, the kitchen can
+prepare them without waiting for one another. If a dish needs a prepared ingredient,
+that prerequisite must finish first. The analogy does not model connection limits,
+network congestion, authentication or the actual scheduling of software.
+
+Consider three independent TaskSpace reads:
+
+- Tasks: 400 milliseconds (ms), where 1,000 ms equals one second.
+- Members: 600 ms.
+- Activity: 300 ms.
+
+These are assumed durations for a simple model. In reality, overlapping requests can
+compete for bandwidth and server resources, so their durations may change.
+
+## 03. Request waterfalls and independent requests
+
+A waterfall is a sequence in which a later request starts only after an earlier
+operation finishes. Some waterfalls are necessary; accidental ones waste time.
+
+```js
+const tasks = await getTasks();
+const members = await getMembers();
+const activity = await getActivity();
+```
+
+This JavaScript assumes each named function returns a promise for the corresponding
+read. The first line waits 400 ms. Only then does the second call start, taking 600 ms.
+The third starts at 1,000 ms and finishes at 1,300 ms.
+
+If the reads do not depend on one another, start them together:
+
+```js
+const [tasks, members, activity] = await Promise.all([
+  getTasks(),
+  getMembers(),
+  getActivity(),
+]);
+```
+
+The array expressions call all three functions before the outer await. Promise.all
+waits for every fulfillment and preserves input order in its result array, not finish
+order. Under our fixed-duration assumption, the slowest request finishes at 600 ms,
+so all results are available after 600 ms instead of 1,300 ms.
+
+If a promise rejects, Promise.all rejects promptly. It does not automatically cancel
+the other requests. Use explicit cancellation if you no longer need their results.
+
+<div id="lab-request-scheduling" className="engineering-lab-anchor">
+  <RequestScheduleLab />
+</div>
+
+## 04. Dependency graphs and concurrency limits
+
+A dependency is a value or condition an operation needs before it can begin.
+If a task details request needs the selected task identifier returned by a search,
+it cannot safely start before that identifier is known.
+
+```js
+const tasks = await getTasks();
+const selected = tasks[0];
+
+if (selected) {
+  const details = await getDetails(selected.id);
+  renderDetails(details);
+}
+```
+
+The first line loads task summaries. The second chooses the first item. The condition
+handles an empty list. The details function uses that item's identifier; it must wait
+for the task result. Independent member data can still load concurrently with tasks.
+
+A concurrency limit caps the number of active operations. With a limit of two, tasks
+and members begin at zero. Tasks finish at 400 ms, freeing a slot for activity.
+Activity finishes at 700 ms and members at 600 ms. The total is 700 ms. The limit
+trades 100 ms in this example for one fewer concurrent request.
+
+For a grid of 100 cards, do not automatically launch 100 heavy requests. First consider
+a batch endpoint, pagination, and which cards are visible. A small worker pool can
+take the next job when a slot frees. Scope a pool to the resource it protects, keep
+the queue bounded, remove obsolete work, and prioritize current user actions.
+
+HTTP/2 and HTTP/3 can multiplex streams, but multiplexing does not remove server
+capacity, connection contention or application dependencies. Measure representative
+devices and networks before choosing a concurrency limit.
+
+## 05. Read failures at the client boundary
+
+Hypertext Transfer Protocol (HTTP) defines request and response semantics.
+The browser's Fetch API returns a promise for a Response object. Network failures
+can reject that promise; an HTTP 404 or 503 normally fulfills it with a response whose
+status indicates failure. A response body can also be malformed or fail validation.
+
+```js
+async function getTask(id, signal) {
+  const response = await fetch(
+    "/api/tasks/" + encodeURIComponent(id),
+    { signal },
+  );
+
+  if (!response.ok) {
+    throw new Error("HTTP " + response.status);
+  }
+
+  const data = await response.json();
+  return parseTask(data);
+}
+```
+
+This is an example service function for an application that exposes the illustrated
+endpoint and the runtime task parser from the previous chapter. It is not an endpoint
+provided by this handbook. The function accepts a task identifier and an AbortSignal.
+encodeURIComponent protects the identifier's position in the path. Fetch returns a
+response; response.ok checks for a status in the 200–299 range. The next await decodes
+the JavaScript Object Notation (JSON) body. parseTask validates its shape and values.
+
+In production, preserve typed information about HTTP status, response headers, transport
+errors and validation failures rather than reducing everything to a generic Error string.
+A loading indicator, empty result, unavailable service, unauthorized caller, and invalid
+response represent different states. Do not interpret a failed read as an empty list.
+
+## 06. The search race: results finish out of order
+
+A race condition occurs when the outcome depends on the timing or ordering of operations.
+Here is the exact order of a TaskSpace search:
+
+| Clock | Event | User intent |
+| --- | --- | --- |
+| 0 ms | Request 1 starts for Design | Design |
+| 100 ms | Request 2 starts for Review | Review |
+| 300 ms | Request 2 returns Review data model | Review |
+| 900 ms | Request 1 returns Design task API | Review |
+
+If every result writes directly to the same state, the older Design result replaces the
+correct Review result at 900 ms. This is a logical race, not a broken network.
+
+A request identity identifies an individual operation. A query key identifies the logical
+data being requested, for example a workspace, search text and page. Two requests for
+the same key can have different identities, especially after a refresh. Both matter:
+compare the operation identity before committing its result to a latest-intent view.
+
+<div id="lab-search-race" className="engineering-lab-anchor">
+  <SearchRaceLab />
+</div>
+
+## 07. Reject a stale result even if cancellation fails
+
+A generation counter is one way to identify the latest request. Every new search
+increments it, and every completion checks whether it is still current.
+
+```js
+let latest = 0;
+
+async function search(query) {
+  const requestId = ++latest;
+  showLoading(query);
+
+  try {
+    const tasks = await searchTasks(query);
+    if (requestId !== latest) return;
+    showResults(query, tasks);
+  } catch (error) {
+    if (requestId !== latest) return;
+    showError(query, error);
+  }
+}
+```
+
+This example assumes searchTasks and the view-update functions are supplied by the
+application. The counter lives for the lifetime of one search view. ++latest adds
+one and returns the new value. Each invocation remembers its own requestId. When
+the promise settles, a mismatch means that another search has superseded it. The
+guard applies to failures as well as successful results.
+
+A real view must also invalidate the counter when cleared or disposed, and a component
+must not share this counter with an unrelated workspace or another search instance.
+A stale finally block must not clear the loading indicator for the active request.
+When results are stored by query key, keep stale results under their own keys rather
+than committing them to the current view.
+
+This small runnable example demonstrates the same decision without depending on a
+real network. It runs synchronously in the handbook's isolated JavaScript worker.
+
+<CodePlayground
+  title="Run the latest-request guard"
+  initialCode={'let latest = 0;\nlet visible = "";\nconst first = ++latest;\nconst second = ++latest;\nfunction receive(id, title) {\n  if (id === latest) visible = title;\n}\nreceive(second, "Review data model");\nreceive(first, "Design task API");\nconsole.log(visible);'}
+/>
+
+Expected output: Review data model. Remove the condition and run again: Design task
+API overwrites it. The example models completion order by invoking receive twice;
+it is not a demonstration of actual network timings.
+
+## 08. Cancel obsolete work with AbortController
+
+Cancellation asks an operation to stop. AbortController is a browser platform
+interface that exposes an AbortSignal. Pass the signal to an operation that supports
+it, and call abort when the work is no longer needed.
+
+```js
+let controller;
+
+async function runSearch(query) {
+  controller?.abort();
+  const current = new AbortController();
+  controller = current;
+
+  try {
+    const response = await fetch(
+      "/api/tasks?q=" + encodeURIComponent(query),
+      { signal: current.signal },
+    );
+
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+
+    const tasks = await response.json();
+
+    if (controller !== current || current.signal.aborted) return;
+    showResults(query, tasks);
+  } catch (error) {
+    if (controller !== current || current.signal.aborted) return;
+    showError(query, error);
+  }
+}
+
+function disposeSearch() {
+  controller?.abort();
+  controller = undefined;
+}
+```
+
+The optional chaining operator (?.) calls abort only when a controller exists.
+Each run creates a new controller because an aborted signal stays aborted. Fetch
+receives its signal in the options object. Before rendering, compare controller
+identity and check whether the signal was aborted. The same checks prevent an obsolete
+failure from replacing the current view. disposeSearch is the lifetime cleanup.
+
+This example assumes that the application supplies its endpoint, validates the decoded
+task list at the boundary and implements the two view-update functions. Add a loading
+state scoped to the current request in the actual view.
+
+In React, a component can create a controller inside an effect and abort it in that
+effect's cleanup. When query dependencies change or the view unmounts, cleanup runs
+for the previous effect. Combine cancellation with an identity or active-generation
+guard; aborting is not a guarantee that the server never received or processed a request.
+Do not show intentional cancellation as a network error.
+
+## 09. Debouncing: wait for a quiet period
+
+Debouncing delays an action until input stops arriving for a chosen interval. It is
+useful when only the latest input matters, for example a task-search field.
+
+```js
+function debounce(fn, delay) {
+  let timer;
+
+  function run(...args) {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), delay);
+  }
+
+  run.cancel = () => clearTimeout(timer);
+  return run;
+}
+
+const scheduleSearch = debounce(runSearch, 250);
+```
+
+The rest parameter (...args) collects the function arguments. Each call cancels the
+previous timer and schedules a new one. setTimeout requests a callback no earlier
+than the specified delay; a busy event loop may execute it later. The returned run
+function keeps its timer through a closure. Cancel the timer when the view is
+disposed or when the pending search is no longer relevant. Also invalidate or cancel
+an already active request when the intent changes; debouncing alone is not a race guard.
+
+The input text should update immediately. Delay only the expensive request, not
+typing or accessibility feedback. Decide explicitly how Enter, clearing the input,
+and input-method composition should behave.
+
+## 10. Throttling: control the frequency of work
+
+Throttling allows at most a chosen frequency of execution. A leading-only throttle
+runs immediately on the first eligible event and ignores events inside its interval.
+A trailing throttle can also schedule the latest suppressed event.
+
+For the five input events at 0, 100, 180, 600 and 650 ms, a 250 ms debounce sends at
+430 and 900 ms. A leading-only 250 ms throttle sends at 0 and 600 ms. These policies
+both send two requests, but they send different values at different times.
+
+Throttling can suit frequent scroll or pointer-driven updates. For text search,
+a leading-only throttle may miss the final value. A debounce or a leading-and-trailing
+policy with a latest-intent guard is usually easier to reason about. For visual work,
+consider requestAnimationFrame rather than an arbitrary request timer.
+
+<div id="lab-input-rate" className="engineering-lab-anchor">
+  <InputRateLab />
+</div>
+
+## 11. Deduplication and request identity
+
+Deduplication shares equivalent in-flight work instead of starting the same operation
+again. Imagine a task card and a detail panel both request task t-1 at the same time.
+If their query key, identity context, representation and freshness requirements agree,
+one promise may serve both consumers.
+
+```js
+const inFlight = new Map();
+
+function getShared(key, load) {
+  if (inFlight.has(key)) return inFlight.get(key);
+
+  const pending = Promise.resolve()
+    .then(load)
+    .finally(() => inFlight.delete(key));
+
+  inFlight.set(key, pending);
+  return pending;
+}
+```
+
+Map associates keys with values. The has check detects existing work. Promise.resolve
+and then schedule load and convert a synchronous exception into a rejection. Store
+the resulting promise immediately. finally removes the entry on fulfillment or rejection.
+This is a minimal single-scope example, not a cache of settled data. Two callers that
+use the same key before completion receive the same promise; a later call starts a
+new read.
+
+In production, construct a canonical query key from the resource, parameters,
+workspace and authentication scope, plus other inputs that affect the response.
+Do not share one user's response with another. Invalidate or isolate the registry when
+identity changes. If two consumers share a request, cancel it only when ownership
+and subscriber lifetimes permit; one component unmounting should not break the other.
+
+Do not deduplicate arbitrary writes merely because their bodies are equal. They may
+represent distinct user intentions. An explicit idempotency contract is a separate
+mechanism. Persistent caching and invalidation are the next planned chapter.
+
+## 12. Timeouts, deadlines and cancellation are different
+
+A timeout limits how long a client waits for an operation or phase. A deadline is
+an absolute end to the total time budget for a workflow, including retries, queueing,
+and processing. For example, a 300 ms per-attempt timeout with a 1,500 ms overall
+deadline leaves less time for subsequent attempts after each failure.
+
+A timeout does not prove the server failed. It means the client did not obtain the
+expected completion in time. Racing fetch against a timer with Promise.race can stop
+the caller from waiting, but does not itself abort fetch. Use cancellation to release
+work where the operation supports it.
+
+```js
+async function fetchWithTimeout(url, ms) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+
+  try {
+    const response = await fetch(url, {
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+
+    return await response.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+```
+
+The timer is cleared whether the fetch succeeds, rejects, or body decoding fails.
+The await in return keeps the body read inside the timeout scope. The example is
+for a small JSON read; a production caller should also preserve an external
+cancellation signal, distinguish user cancellation from timeout, validate the body,
+and enforce the remaining overall deadline. AbortSignal.timeout and AbortSignal.any
+can help in environments that support them.
+
+## 13. Retries: repeat only an appropriate operation
+
+A retry starts another attempt after a failure. It may recover from transient
+(temporary) problems, but indiscriminate retries increase load and can duplicate
+effects. HTTP defines safe methods such as GET, whose requested semantics are
+read-only, and idempotent methods, where repeating the same request has the same
+intended effect as making it once. Logging and other incidental effects can still occur.
+
+A timed-out POST that creates a task may already have created it. Repeating it blindly
+can create a duplicate. A server-supported idempotency key can identify one intended
+operation and allow the server to return a previously recorded outcome, within its
+defined scope and retention. Otherwise, reconcile authoritative state before retrying.
+A revision precondition prevents a stale overwrite; it is not an idempotency key.
+
+| Failure | Typical recovery decision |
+| --- | --- |
+| Network failure on a read | Bounded retry if still relevant |
+| HTTP 503 Service Unavailable | Bounded retry, respecting server guidance |
+| HTTP 429 Too Many Requests | Honor Retry-After when supplied |
+| HTTP 401 Unauthorized | Follow the defined authentication recovery flow |
+| HTTP 403 Forbidden | Do not repeatedly retry unchanged permissions |
+| HTTP 404 Not Found | Normally show a missing resource |
+| HTTP 409 Conflict | Reconcile state and ask for a new intent if needed |
+| Validation failure | Diagnose the contract, not a blind retry |
+| Timed-out non-idempotent write | Outcome unknown; reconcile or use a safe contract |
+
+These are default design decisions, not universal status-code rules. The endpoint
+contract and the operation's semantics determine whether an attempt can safely repeat.
+
+## 14. Exponential backoff, jitter and rate limiting
+
+Backoff increases the wait between retries. Exponential backoff multiplies the base
+delay by a factor as attempts continue. Jitter adds randomness so many clients do not
+retry at exactly the same moment. A cap and a deadline prevent an unbounded wait.
+
+With a base delay of 400 ms and a doubling factor, the first two nominal delays
+are 400 and 800 ms. In the workshop, fixed jitter samples of 80 and 140 ms produce
+480 and 940 ms. If failures are instantaneous in this model, attempts start at
+0, 480 and 1,420 ms. A production system measures waits from the observed failure,
+not the original request start. Real jitter should be randomized.
+
+A rate limit restricts operations over a time interval. A server may return HTTP 429
+with Retry-After, expressed as delay-seconds or an HTTP date. A client should respect
+valid server guidance when retrying is appropriate; if the delay exceeds the remaining
+budget, stop and expose a recovery path rather than retry earlier. Also honor relevant
+503 guidance. Do not guess a server's quota from a single 429.
+
+Limit attempts, elapsed time, retryable outcomes, and concurrent retry pressure.
+Avoid nested retries at every layer. Three attempts in each of two independent
+retrying layers can multiply into nine downstream attempts for one action.
+
+<div id="lab-retry-policy" className="engineering-lab-anchor">
+  <RetryPolicyLab />
+</div>
+
+## 15. Partial failure and useful loading states
+
+A partial failure means one part of a feature fails while another succeeds.
+TaskSpace needs tasks to show the board, but member details may be optional.
+If the task read succeeds and the member read fails, do not hide useful tasks.
+Show a localized member error and a way to retry it.
+
+```js
+const [tasks, members] = await Promise.allSettled([
+  getTasks(),
+  getMembers(),
+]);
+
+if (tasks.status === "fulfilled") {
+  renderTasks(tasks.value);
+} else {
+  showTaskError(tasks.reason);
+}
+
+if (members.status === "fulfilled") {
+  renderMembers(members.value);
+} else {
+  showMemberError(members.reason);
+}
+```
+
+Promise.allSettled waits for every input to settle and returns each outcome with a
+status of fulfilled or rejected. Successful results have a value and failed ones a
+reason. This example chooses a view after both outcomes. If independent sections can
+render immediately as they settle, manage their state separately instead of waiting
+for allSettled. Keep authorization, dependencies and data consistency in mind;
+a successful optional section does not establish that the critical view is valid.
+
+A section should distinguish initial loading, successful empty data, data present,
+refreshing, and failure. If keeping old data during refresh, label it as stale or
+refreshing and do not display data from a previous identity or incompatible query.
+Provide a retry action where useful, announce meaningful changes without moving focus
+unexpectedly, and do not let indefinite skeletons replace failure feedback.
+
+<div id="lab-taskspace-recovery" className="engineering-lab-anchor">
+  <PartialBoardLab />
+</div>
+
+## 16. Circuit breakers and load shedding
+
+A circuit breaker prevents repeated attempts against a dependency that is persistently
+unhealthy. The conceptual states are closed (operations allowed), open (fail fast
+during a cooldown), and half-open (permit a limited probe to test recovery).
+
+Suppose a board service has failed several qualifying reads within a rolling time
+window. Instead of letting every refresh immediately send another failing operation,
+open the breaker for a limited interval and show the last permissible data or an
+explicit unavailable state. After cooldown, permit one controlled probe. A successful
+probe can close the breaker; a failed probe opens it again. Thresholds and scope
+depend on measured service behavior. Do not treat permission errors as availability
+failures or accidentally block unrelated users and endpoints.
+
+Load shedding rejects, delays or drops low-priority work when capacity is scarce.
+For the frontend, cancel obsolete searches, limit queues, avoid speculative requests,
+and stop automatic retries when the feature no longer needs them. Shared infrastructure
+often owns circuit breaking across clients; a browser-only breaker is local and
+cannot protect the whole service.
+
+## 17. Prefetch deliberately, not everywhere
+
+Prefetching obtains a resource before it is definitely needed. For example, when
+a user focuses a task card, the application may predict that they will open its
+details. Prefetch only if the benefit justifies the work and the user is allowed
+to read the data. It must use the same identity-scoped key, validation, freshness
+policy and request budget as a real navigation.
+
+Do not prefetch mutations or sensitive data merely because a button is visible.
+Avoid speculative requests on constrained networks or when the current feature is
+loading. Cancel or deprioritize obsolete prefetch work where safe, and let a real
+user action take priority. A prefetch failure should not create an error message
+for an action that the user has not taken. Revalidate or request the resource at
+navigation time when necessary.
+
+## 18. Design a resilient client boundary
+
+High-Level Design (HLD) describes the relationship between a user-facing screen,
+request coordinator, client service and server. Low-Level Design (LLD) describes
+the request identity, query key, cancellation ownership, result type and transitions.
+
+For TaskSpace, search input state belongs to the view. A feature coordinator owns
+the current intent and cancellation. The client service owns request construction,
+response parsing and normalized errors. The server owns permission and authoritative
+task state. A request registry can share equivalent reads within an explicit scope.
+Rendering should consume a typed state rather than inspect arbitrary network errors.
+
+Keep request policies explicit: define the critical reads, optional reads, dependency
+graph, maximum concurrency, timeout/deadline, retry budget, and whether each operation
+can be repeated. Do not log raw access tokens or sensitive search contents; correlate
+diagnostic events using an appropriate operation identifier. Track completion latency,
+timeout rate, retry amplification, aborted work, queue length and user-visible partial
+failures. Use real measurements, not the workshop's fixed clock.
+
+Libraries that manage server state can provide deduplication, retry configuration,
+cancellation and caching. They do not replace a correct key, endpoint contract or
+authorization boundary. Learn the underlying mechanisms before selecting a library.
+
+## 19. Debug a slow or incorrect interface
+
+Open the developer tools Network panel in an application that you control. Use its
+network throttling feature to reproduce a slow connection. Check the request initiator,
+start and finish times, request parameters, status and response body. A chain of
+unrelated requests beginning only after earlier requests finish is a candidate waterfall.
+Confirm the dependency before changing it.
+
+Test rapid search changes with controlled delayed responses. Verify that a late old
+success cannot overwrite a newer result, a late old failure cannot show an incorrect
+error, and cancellation does not clear current loading state. Test empty queries,
+navigation away, duplicate subscribers, permission denial, rate limiting, and a failed
+optional service. For writes, test a lost response after server commit, not only
+failures before the server receives the request.
+
+Use a mock server or deterministic browser route fixtures to reproduce ordering,
+then test actual integration in a safe test environment. Production measurements
+must cover representative devices, networks, and authorization scopes.
+
+## 20. Knowledge checks
+
+<KnowledgeCheck
+  activityId="quiz.19.07.waterfall"
+  question="Three independent requests take 400, 600 and 300 ms. With ideal overlap, when are all three complete?"
+  options={["1,300 ms", "600 ms", "300 ms"]}
+  correct={1}
+  explanation="All three start together in this model, so completion waits for the slowest request."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.07.stale"
+  question="Request 1 finishes after request 2, but request 2 represents the latest search. Which result should update the current view?"
+  options={["Request 1 because it arrived last", "Both without checking identity", "Request 2"]}
+  correct={2}
+  explanation="Arrival order is not the same as intent order. Guard the view with its active request identity."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.07.abort"
+  question="Does aborting fetch prove that the server did not process the request?"
+  options={["Yes, always", "No, processing may already have begun or completed", "Only for POST"]}
+  correct={1}
+  explanation="Client cancellation cannot establish the authoritative outcome of remote work."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.07.debounce"
+  question="Which policy sends a search after the user stops typing for 250 ms?"
+  options={["Trailing debounce", "Leading-only throttle", "Immediate request on every input"]}
+  correct={0}
+  explanation="Debouncing resets the wait when a new event arrives."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.07.deduplication"
+  question="When should two consumers share an in-flight read?"
+  options={["Whenever the URL starts with the same word", "When the logical key, scope and response requirements agree", "Whenever their users have the same display name"]}
+  correct={1}
+  explanation="Request sharing must preserve data identity, authorization scope and consumer lifetime."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.07.retry"
+  question="A task-creation POST times out after reaching the service. What is the safest next step without an idempotency contract?"
+  options={["Retry until it succeeds", "Report that the task definitely does not exist", "Reconcile authoritative state before deciding whether to repeat"]}
+  correct={2}
+  explanation="A timeout is not proof of a failed write. A blind retry can create duplicates."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.07.partial"
+  question="Tasks load successfully but optional member data fails. What should the interface do?"
+  options={["Hide the successful tasks", "Keep tasks visible and allow member recovery", "Treat failed members as an empty successful list"]}
+  correct={1}
+  explanation="Independent optional failures should be isolated while keeping useful valid data available."
+/>
+
+## 21. Interview questions with reasoning
+
+**Does Promise.all execute JavaScript in parallel?** It coordinates promises.
+The called operations can overlap; the promise combinator itself does not create
+parallel JavaScript execution or cancel failed siblings.
+
+**Why use an identity guard when fetch supports abort?** A result or later
+processing can race with cleanup, and not every operation is cancelable. Guard the
+state commit in addition to canceling unnecessary work.
+
+**When is leading throttling unsuitable for search?** When the final input matters
+and the last event may fall inside the suppressed interval. A trailing policy can
+retain the final intent, but it still needs protection against stale responses.
+
+**How would you protect a service during a failure?** Bound attempts and elapsed time,
+respect rate-limit guidance, use randomized backoff, share eligible reads, cancel
+obsolete requests, and coordinate circuit breaking where appropriate. Verify that
+retries are safe for the operation.
+
+**Why not put every board request in Promise.all?** It rejects on the first rejection.
+For independent optional data, use separately managed state or allSettled so a
+failed secondary section does not erase a useful board. For required dependencies,
+keep their relationship explicit.
+
+## 22. Practical assignment and acceptance
+
+Extend the TaskSpace checkpoint from the previous chapter. Write a small client
+design for loading the board and searching tasks. Use deterministic request fixtures
+before connecting a real service.
+
+1. Compare sequential, parallel and two-slot schedules. Predict 1,300, 600 and 700 ms.
+2. Reproduce the unguarded search race. The Review input must incorrectly display Design
+   after the older response arrives.
+3. Use the latest-request guard. Confirm that Review remains visible.
+4. Use cancellation plus the guard. Confirm that the old operation cannot change the view.
+5. Compare the five-event debounce and leading throttle. Explain why both send two requests
+   but at different times.
+6. Use the retry workshop to recover from 503, respect 429, stop on 403 and avoid blindly
+   repeating a timed-out write. Verify a persistent failure stops at the third attempt.
+7. Fail optional member data and retry only members. Verify tasks remain visible and the
+   total request count increases from two to three.
+8. Fail critical task data. Verify the board cannot be represented as successfully loaded;
+   retry only tasks and recover.
+9. Write automated tests for stale successes and errors, cancellation cleanup, deduplication
+   scope, retry budget and partial failure. Then verify keyboard operation, narrow mobile
+   layout, light and dark themes, and reduced motion.
+
+Completion means you can explain why every request starts, what data identity it serves,
+when its result is allowed to affect state, and how a failure changes the interface.
+The subsequent caching and invalidation chapter will add persistent query data and
+freshness policy; it is not implemented by this checkpoint.
+
+## Further reading
+
+- [MDN: Using the Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch)
+- [MDN: AbortController](https://developer.mozilla.org/en-US/docs/Web/API/AbortController)
+- [MDN: AbortSignal](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal)
+- [MDN: Promise.all](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all)
+- [MDN: Promise.allSettled](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled)
+- [RFC 9110: HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110)
+- [RFC 6585: Additional HTTP Status Codes](https://www.rfc-editor.org/rfc/rfc6585)
+- [React: Synchronizing with Effects](https://react.dev/learn/synchronizing-with-effects)
