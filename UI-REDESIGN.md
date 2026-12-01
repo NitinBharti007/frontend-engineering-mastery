@@ -88,6 +88,17 @@ our existing reader without importing or copying Telusko's code, assets, brandin
 - Keep the daily checklist in an optional native disclosure, with persistent completion and
   track data. Preserve keyboard focus and use only brief, reduced-motion-aware affordances.
 
+### Compact overview revision
+
+- Follow the reference welcome page's compact documentation hierarchy instead of a promotional
+  hero or dashboard. Use a short introduction, compact actions and an inline publication count.
+- Keep one quiet, unoutlined next-lesson surface. The topic directory and practice shortcuts
+  use a responsive two-column arrangement without individual card borders or shadows.
+- Use a 22-pixel desktop section gap and an 18-pixel narrow-screen gap. The daily checklist
+  remains collapsed by default; opening it preserves all existing task and track state.
+- Validate actual spacing, topic alignment, absence of dashboard widgets and horizontal overflow
+  at five viewport widths. Attach light and dark overview screenshots at 320 and 1440 pixels.
+
 ## Later batches
 
 1. Verify Fumadocs UI against the actual installed Fumadocs Core/MDX, Next.js and React versions,

@@ -1,11 +1,7 @@
-import { chapters, volumes } from "@/lib/curriculum";
+import { chapters } from "@/lib/curriculum";
 import { modules } from "@/lib/navigation";
 
 export function HomeStats() {
-  return (
-    <p className="doc-handbook-meta">
-      {chapters.length} published chapters · {volumes.length} volumes · {modules.length}{" "}
-      curriculum modules
-    </p>
-  );
+  const label = chapters.length + " published chapters · " + modules.length + " modules planned";
+  return <p className="doc-handbook-meta">{label}</p>;
 }
