@@ -1,0 +1,483 @@
+/* Roadmap and progress: compact documentation pages, not a grid of metric cards. */
+.fem-page:has(> .doc-study-page) {
+  max-width: 1100px;
+  padding: 22px clamp(16px, 2.4vw, 32px) 28px;
+}
+.doc-study-page {
+  max-width: 1036px;
+  min-width: 0;
+  margin-inline: auto;
+}
+.doc-study-page > .fem-breadcrumb {
+  margin: 0 0 12px;
+}
+.doc-study-header {
+  margin-bottom: 18px;
+}
+.doc-study-header h1 {
+  font: 700 clamp(28px, 3vw, 36px)/1.2 var(--font-interface);
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+.doc-study-header p {
+  margin-top: 8px;
+  max-width: 720px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.65;
+}
+.doc-track-settings {
+  min-width: 0;
+}
+.doc-track-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 7px;
+  background: var(--muted);
+}
+.doc-track-switch button {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 8px 28px 8px 10px;
+  border-radius: 5px;
+  text-align: start;
+  color: var(--muted-foreground);
+  transition: background-color 150ms ease;
+}
+.doc-track-switch button[aria-pressed="true"] {
+  color: var(--foreground);
+  background: var(--background);
+}
+.doc-track-switch button > span {
+  font-size: 14px;
+  font-weight: 600;
+}
+.doc-track-switch button > small {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.doc-track-switch button > svg {
+  position: absolute;
+  inset-inline-end: 10px;
+  top: 12px;
+  color: var(--primary);
+}
+.doc-track-description {
+  grid-column: 1 / -1;
+  padding: 2px 10px 4px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.doc-phase-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.doc-phase-index a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 28px;
+  max-width: 100%;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.doc-phase-index a > span {
+  color: var(--primary);
+  font: 11px/1.5 var(--font-code);
+}
+.doc-phase-index a:hover,
+.doc-module-chapters a:hover,
+.doc-progress-page a:hover {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.doc-roadmap-heading {
+  margin-top: 18px;
+  margin-bottom: 3px;
+}
+.doc-roadmap-help {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.doc-roadmap-phases {
+  margin-top: 18px;
+}
+.doc-roadmap-phase {
+  position: relative;
+  margin-top: 18px;
+  min-width: 0;
+}
+.doc-phase-header {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding-bottom: 8px;
+}
+.doc-phase-number {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font: 600 12px/1 var(--font-code);
+}
+.doc-phase-title {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.doc-phase-title h3 {
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+}
+.doc-phase-header .core-date {
+  max-width: none;
+  font: 12px/1.5 var(--font-interface);
+}
+.doc-phase-modules {
+  margin-inline-start: 15px;
+  padding-inline-start: 16px;
+  border-inline-start: 1px solid var(--border);
+}
+.doc-module-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 38px;
+  align-items: start;
+  gap: 9px;
+  min-width: 0;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+}
+.doc-module-row:last-child {
+  border-bottom: 0;
+}
+.doc-module-number {
+  padding-top: 2px;
+  color: var(--muted-foreground);
+  font: 12px/1.5 var(--font-code);
+}
+.doc-module-body {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.doc-module-body h4 {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.doc-module-body > p {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.doc-module-body .doc-module-publication {
+  font-size: 11px;
+}
+.doc-module-chapters {
+  display: grid;
+  gap: 1px;
+  margin-top: 4px;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.doc-module-chapters a {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 14px;
+  align-items: start;
+  gap: 7px;
+  padding: 5px 6px;
+  border-radius: 4px;
+  color: var(--primary);
+  font-size: 13px;
+  line-height: 1.5;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.doc-module-chapters a > span:first-child {
+  color: var(--muted-foreground);
+  font: 11px/1.75 var(--font-code);
+}
+.doc-module-chapters a > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.doc-module-chapters a:hover {
+  background: var(--muted);
+}
+.doc-module-toggle {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  min-height: 38px;
+  border: 0;
+  border-radius: 5px;
+  color: var(--muted-foreground);
+  background: transparent;
+  transition: background-color 150ms ease;
+}
+.doc-module-toggle:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.doc-module-toggle[aria-pressed="true"] {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.doc-roadmap-phase:target .doc-phase-header,
+.doc-module-row:target {
+  background: var(--accent);
+  border-radius: 5px;
+}
+.doc-progress-page {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.doc-progress-page h2 {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.doc-progress-overall {
+  padding: 14px;
+  border-radius: 7px;
+  background: var(--card);
+  min-width: 0;
+}
+.doc-progress-overall .doc-section-heading {
+  margin-bottom: 10px;
+}
+.doc-progress-percent {
+  color: var(--primary);
+  font: 650 18px/1.3 var(--font-interface);
+  font-variant-numeric: tabular-nums;
+}
+.doc-progress-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+  margin-top: 8px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.doc-progress-meta a {
+  color: var(--primary);
+  font-weight: 500;
+}
+.doc-progress-next {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+.doc-progress-next > span {
+  color: var(--muted-foreground);
+}
+.doc-progress-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 20px 28px;
+  min-width: 0;
+}
+.doc-progress-section {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+}
+.doc-phase-progress-list,
+.doc-completed-modules {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.doc-phase-progress-list li {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+.doc-progress-row-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.doc-progress-row-label > span {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.doc-practice-progress {
+  display: grid;
+  min-width: 0;
+}
+.doc-practice-progress > div,
+.doc-completed-modules li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.doc-practice-progress dt {
+  min-width: 0;
+}
+.doc-practice-progress dd {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.doc-practice-progress dd:not(.text-success),
+.doc-progress-empty {
+  color: var(--muted-foreground);
+}
+.doc-progress-empty {
+  font-size: 13px;
+}
+.doc-completed-modules {
+  gap: 0;
+}
+.doc-completed-modules li {
+  justify-content: flex-start;
+}
+.doc-completed-modules li > span {
+  margin-inline-start: auto;
+  color: var(--success);
+  font-size: 12px;
+}
+.doc-progress-sync {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.doc-progress-sync .learning-sync-status {
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.doc-progress-reset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.doc-progress-reset p {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.doc-reset-button {
+  min-height: 36px;
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--destructive);
+  font-size: 13px;
+}
+.doc-reset-button:hover:not(:disabled) {
+  background: var(--muted);
+}
+.doc-reset-button:disabled {
+  opacity: 0.55;
+}
+.doc-study-page > .core-footer {
+  margin-top: 24px;
+  padding-top: 12px;
+}
+@media (max-width: 560px) {
+  .fem-page:has(> .doc-study-page) {
+    padding: 16px 14px 24px;
+  }
+  .doc-study-header h1 {
+    font-size: clamp(26px, 7.5vw, 30px);
+  }
+  .doc-track-switch button {
+    padding: 8px 23px 8px 8px;
+  }
+  .doc-track-switch button > svg {
+    inset-inline-end: 5px;
+  }
+  .doc-phase-header {
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 6px 8px;
+  }
+  .doc-phase-number {
+    width: 28px;
+    height: 28px;
+  }
+  .doc-phase-header .core-date {
+    grid-column: 2;
+    margin-left: 0;
+    text-align: start;
+  }
+  .doc-phase-modules {
+    margin-inline-start: 0;
+    padding-inline-start: 8px;
+  }
+  .doc-module-row {
+    grid-template-columns: 20px minmax(0, 1fr) 40px;
+    gap: 6px;
+  }
+  .doc-module-toggle {
+    width: 40px;
+    min-height: 40px;
+  }
+  .doc-module-chapters a {
+    grid-template-columns: minmax(0, 1fr) 14px;
+    gap: 2px 5px;
+    padding: 6px 0;
+  }
+  .doc-module-chapters a > span:first-child {
+    grid-column: 1 / -1;
+  }
+  .doc-progress-page {
+    gap: 18px;
+  }
+  .doc-progress-overall {
+    padding: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .doc-track-switch button,
+  .doc-module-toggle {
+    transition: none;
+  }
+}

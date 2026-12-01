@@ -99,6 +99,19 @@ our existing reader without importing or copying Telusko's code, assets, brandin
 - Validate actual spacing, topic alignment, absence of dashboard widgets and horizontal overflow
   at five viewport widths. Attach light and dark overview screenshots at 320 and 1440 pixels.
 
+## Phase 14.6 — roadmap and learning progress
+
+- Use a compact study-track selector, phase jump links and a continuous curriculum outline
+  instead of seven bordered phase cards. Keep all 20 module anchors, chapter links,
+  self-reported module completion and relative study schedules.
+- Show publication status and chapter completion separately, including the existing 38-chapter
+  system design plan. Planned modules do not become published lessons.
+- Replace the large progress ring and nested dashboard cards with a linear curriculum summary,
+  phase progress, practice results and completed-module history. Keep reset confirmation,
+  pending-write protection, guest/account scope, manual synchronization and next-lesson links.
+- Add narrow and wide viewport tests for track persistence, chapter links, module completion,
+  separate chapter counts, reset cancellation/confirmation and compact layout screenshots.
+
 ## Later batches
 
 1. Verify Fumadocs UI against the actual installed Fumadocs Core/MDX, Next.js and React versions,

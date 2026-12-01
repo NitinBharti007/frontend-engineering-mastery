@@ -90,7 +90,8 @@ export function HomeLearning() {
               </Link>
             </h3>
             <p className="doc-chapter-time">
-              <Clock size={13} aria-hidden="true" /> {suggested.minutes} min · Chapter {suggested.id}
+              <Clock size={13} aria-hidden="true" /> {suggested.minutes} min · Chapter{" "}
+              {suggested.id}
             </p>
           </div>
           <p className="doc-home-progress">{summary}</p>

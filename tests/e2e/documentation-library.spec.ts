@@ -44,7 +44,9 @@ for (const width of [320, 768, 1024, 1440, 2560]) {
       await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
       await page.goto("/");
       const overview = page.locator(".doc-overview");
-      await expect(overview.locator(".core-panel, .fem-hero-art, [role=progressbar]")).toHaveCount(0);
+      await expect(overview.locator(".core-panel, .fem-hero-art, [role=progressbar]")).toHaveCount(
+        0,
+      );
       const surfaces = overview.locator(".doc-introduction, .doc-next-lesson, .doc-topic-entry");
       expect(await surfaces.count()).toBeGreaterThan(2);
       for (const surface of await surfaces.all()) {
@@ -71,9 +73,9 @@ for (const width of [320, 768, 1024, 1440, 2560]) {
       }
       const session = overview.getByRole("region", { name: "Today's study session" });
       await expect(session.locator("details")).toHaveJSProperty("open", false);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
-        true,
-      );
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+      ).toBe(true);
       if (width === 320 || width === 1440) {
         await info.attach("overview-light-" + width, {
           body: await page.screenshot({ fullPage: true, animations: "disabled" }),
@@ -93,9 +95,9 @@ for (const width of [320, 768, 1024, 1440, 2560]) {
       await session.locator("summary").focus();
       await page.keyboard.press("Enter");
       await expect(session.getByRole("checkbox")).toHaveCount(6);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
-        true,
-      );
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+      ).toBe(true);
     },
   );
 }

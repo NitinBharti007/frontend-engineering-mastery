@@ -10,6 +10,7 @@ import "../styles/core-pages.css";
 import "../styles/mdx-reader.css";
 import "../styles/documentation-components.css";
 import "../styles/documentation-landing.css";
+import "../styles/documentation-study.css";
 import "../styles/interactive-learning.css";
 import "../styles/auth.css";
 import "../styles/learning-sync.css";
