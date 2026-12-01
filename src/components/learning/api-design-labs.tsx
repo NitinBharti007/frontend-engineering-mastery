@@ -13,6 +13,7 @@ import {
   type Role,
 } from "@/lib/api-design-lab";
 import { StoryBeat, StoryProgress } from "./learning-story";
+import { LessonSelect } from "./lesson-select";
 
 const primary = "fem-action fem-action-primary core-smallbtn";
 const secondary = "fem-action core-smallbtn";
@@ -172,7 +173,10 @@ export function ApiWorkspaceLab() {
   }
 
   return (
-    <section className="core-panel mdx-interaction web-lab" aria-label="TaskSpace API workshop">
+    <section
+      className="core-panel mdx-interaction web-lab api-workspace-lab"
+      aria-label="TaskSpace API workshop"
+    >
       <div className="story-mission">
         <span className="eyebrow">TaskSpace · Checkpoint 1</span>
         <strong>Make a task move through an explicit API contract</strong>
@@ -186,46 +190,46 @@ export function ApiWorkspaceLab() {
         pose={!response ? "think" : response.status === 200 ? "happy" : "worried"}
         quote="The task changes only after the simulated service accepts my request."
       />
-      <div className="web-flow-detail">
+      <div className="web-flow-detail api-workspace-flow">
         <div className="architecture-provider-node">
           <strong>Request composer</strong>
-          <label className="block">
-            Operation
-            <select
-              className="block w-full min-w-0 rounded-md border border-current bg-background p-2"
-              value={operation}
-              onChange={(event) => {
-                setOperation(event.target.value);
-                setResponse(undefined);
-              }}
-            >
-              <option>GET /tasks</option>
-              <option>GET /tasks/t-1</option>
-              <option>GET /tasks/t-99</option>
-              <option>POST /tasks/t-1/move</option>
-              <option>DELETE /tasks/t-1</option>
-            </select>
-          </label>
-          <label className="block">
-            Simulated identity
-            <select
-              className="block w-full min-w-0 rounded-md border border-current bg-background p-2"
-              value={role}
-              onChange={(event) => {
-                setRole(event.target.value as Role);
-                setResponse(undefined);
-              }}
-            >
-              <option value="editor">Editor</option>
-              <option value="viewer">Viewer</option>
-              <option value="guest">Signed-out visitor</option>
-            </select>
-          </label>
+          <div className="api-request-fields">
+            <label className="lesson-field">
+              <span>Operation</span>
+              <LessonSelect
+                value={operation}
+                onChange={(event) => {
+                  setOperation(event.target.value);
+                  setResponse(undefined);
+                }}
+              >
+                <option>GET /tasks</option>
+                <option>GET /tasks/t-1</option>
+                <option>GET /tasks/t-99</option>
+                <option>POST /tasks/t-1/move</option>
+                <option>DELETE /tasks/t-1</option>
+              </LessonSelect>
+            </label>
+            <label className="lesson-field">
+              <span>Simulated identity</span>
+              <LessonSelect
+                value={role}
+                onChange={(event) => {
+                  setRole(event.target.value as Role);
+                  setResponse(undefined);
+                }}
+              >
+                <option value="editor">Editor</option>
+                <option value="viewer">Viewer</option>
+                <option value="guest">Signed-out visitor</option>
+              </LessonSelect>
+            </label>
+          </div>
           {method === "POST" && (
-            <label className="block">
-              JSON request body
+            <label className="lesson-field">
+              <span>JSON request body</span>
               <textarea
-                className="block w-full min-w-0 rounded-md border border-current bg-background p-2 font-mono"
+                className="lesson-textarea"
                 rows={4}
                 value={body}
                 onChange={(event) => {

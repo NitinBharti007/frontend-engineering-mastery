@@ -85,13 +85,20 @@ async function ChapterContent({ params }: Props) {
               <span className="core-tag">Published chapter</span>
             </div>
           </CoreHeading>
-          <details className="core-panel mdx-mobile-toc">
-            <summary>On this page</summary>
-            {page.data.toc.map((heading) => (
-              <a key={heading.url} href={heading.url}>
-                {heading.title}
-              </a>
-            ))}
+          <details className="mdx-mobile-toc">
+            <summary>
+              <span>On this page</span>
+              <span className="mdx-toc-count" aria-hidden="true">
+                {page.data.toc.length} sections
+              </span>
+            </summary>
+            <nav aria-label="Chapter sections" className="mdx-mobile-toc-links">
+              {page.data.toc.map((heading) => (
+                <a key={heading.url} href={heading.url} data-depth={heading.depth}>
+                  {heading.title}
+                </a>
+              ))}
+            </nav>
           </details>
           <div className="fem-mdx">
             <Body components={handbookComponents} />

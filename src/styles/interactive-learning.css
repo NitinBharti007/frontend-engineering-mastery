@@ -504,23 +504,127 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
   gap: 10px;
 }
-.capacity-controls label {
+/* Shared lesson fields: one understated boundary, not nested outlined boxes. */
+.lesson-field {
   display: grid;
   align-content: start;
   gap: 6px;
+  min-width: 0;
 }
-.capacity-controls select {
+.lesson-field > span:first-child {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+.lesson-select {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+.lesson-select::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 16px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
+  color: var(--muted-foreground);
+  pointer-events: none;
+  transform: translateY(-75%) rotate(45deg);
+}
+.lesson-select-control,
+.lesson-textarea {
+  display: block;
   width: 100%;
   min-width: 0;
-  padding: 8px;
-  border: 1px solid var(--input);
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-block-end-color: var(--input);
   border-radius: 6px;
-  background: var(--background);
+  background: var(--muted);
   color: var(--foreground);
+  padding: 10px 12px;
+  font: 14px/1.5 var(--font-interface);
 }
-.capacity-controls select:focus-visible {
-  outline: 2px solid var(--primary);
+.lesson-select-control {
+  appearance: none;
+  padding-inline-end: 36px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+.lesson-select-control option {
+  background: var(--popover);
+  color: var(--popover-foreground);
+}
+.lesson-textarea {
+  resize: vertical;
+  font: 13px/1.6 var(--font-code);
+}
+.lesson-select-control:not(:disabled):hover,
+.lesson-textarea:hover {
+  border-block-end-color: var(--primary);
+}
+.lesson-select-control:focus-visible,
+.lesson-textarea:focus-visible {
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
+}
+.lesson-select-control:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+/* Style the native popup where customizable selects are available.
+   Keep the operating system's picker on touch devices and older browsers. */
+@supports (appearance: base-select) {
+  @media (hover: hover) and (pointer: fine) {
+    .lesson-select-control,
+    .lesson-select-control::picker(select) {
+      appearance: base-select;
+    }
+    .lesson-select-control::picker-icon {
+      display: none;
+    }
+    .lesson-select-control::picker(select) {
+      margin-block: 5px;
+      max-block-size: min(280px, 50dvh);
+      padding: 5px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--popover);
+      color: var(--popover-foreground);
+      box-shadow: 0 12px 30px #16233124;
+      overflow-y: auto;
+    }
+    .lesson-select-control option {
+      min-height: 36px;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 4px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .lesson-select-control option:checked,
+    .lesson-select-control option:hover,
+    .lesson-select-control option:focus-visible {
+      background: var(--accent);
+      color: var(--accent-foreground);
+    }
+  }
+}
+@media (forced-colors: active) {
+  .lesson-select::after {
+    display: none;
+  }
+  .lesson-select-control,
+  .lesson-select-control::picker(select) {
+    appearance: auto;
+  }
+  .lesson-select-control,
+  .lesson-textarea {
+    border: 1px solid ButtonText;
+  }
 }
 .capacity-boundaries {
   display: grid;
@@ -834,21 +938,15 @@
   }
 }
 .story-details {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 10px;
-  background: var(--card);
-}
-.story-details summary {
-  cursor: pointer;
-  font-weight: 600;
+  min-width: 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  padding: 0 2px;
+  background: transparent;
 }
 .story-details[open] > summary {
   margin-bottom: 10px;
-}
-.story-details summary:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
 }
 .story-product {
   display: grid;
@@ -1362,4 +1460,33 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr));
   gap: 8px;
   min-width: 0;
+}
+
+/* TaskSpace request composer: use spacing and a single separator per group. */
+.api-workspace-lab .api-workspace-flow {
+  gap: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.api-workspace-flow > .architecture-provider-node,
+.api-workspace-flow > .story-insight {
+  padding: 16px 2px;
+  gap: 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.api-workspace-flow > * + * {
+  border-top: 1px solid var(--border);
+}
+.api-request-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+.api-workspace-flow .architecture-impact-node {
+  border: 0;
+  background: var(--muted);
 }
