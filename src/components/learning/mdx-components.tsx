@@ -32,6 +32,13 @@ import {
   ApiWorkspaceLab,
 } from "./api-design-labs";
 import {
+  InputRateLab,
+  PartialBoardLab,
+  RequestScheduleLab,
+  RetryPolicyLab,
+  SearchRaceLab,
+} from "./fetching-labs";
+import {
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
@@ -78,6 +85,11 @@ export const handbookComponents: MDXComponents = {
   ApiIntegrationLab,
   ApiPayloadLab,
   ApiWorkspaceLab,
+  InputRateLab,
+  PartialBoardLab,
+  RequestScheduleLab,
+  RetryPolicyLab,
+  SearchRaceLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,

@@ -137,6 +137,13 @@ export const chapters: readonly Chapter[] = [
     title: "API Design and Client–Server Integration",
     minutes: 120,
   },
+  {
+    id: "19.07",
+    moduleId: 19,
+    slug: "fetching-concurrency-and-resilience",
+    title: "Fetching, Concurrency and Resilience",
+    minutes: 120,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {

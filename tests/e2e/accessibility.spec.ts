@@ -64,6 +64,7 @@ for (const route of [
   "/learn/system-design-architecture/state-ownership-and-client-data-flow",
   "/learn/system-design-architecture/data-modeling-normalization-and-contracts",
   "/learn/system-design-architecture/api-design-and-client-server-integration",
+  "/learn/system-design-architecture/fetching-concurrency-and-resilience",
 ]) {
   test("mobile WCAG scan: " + route, async ({ page }, info) => {
     await page.setViewportSize({ width: 390, height: 844 });

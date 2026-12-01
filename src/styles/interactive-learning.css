@@ -1710,3 +1710,121 @@
     padding: 10px;
   }
 }
+
+/* Fetching workshop: common time scale; keep labels outside the moving bars. */
+.fetch-timeline-row {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.fetch-timeline-track {
+  height: 12px;
+  border-radius: 4px;
+  background: var(--border);
+}
+.fetch-timeline-track > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--primary);
+  transform-origin: left;
+}
+.fetch-event-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fetch-event-list > span {
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--background);
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fetch-timeline-track > span {
+    animation: fetch-timeline-reveal 240ms ease-out both;
+  }
+}
+@keyframes fetch-timeline-reveal {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Shared lesson controls: use available content width, not device-specific button sizes. */
+.web-lab .story-choice-grid {
+  align-items: stretch;
+}
+.web-lab .story-choice-grid > button {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  height: auto;
+  text-align: center;
+}
+.web-lab .story-action-row,
+.core-quiz > .core-row:has(> button),
+.learning-visualizer > .core-row:has(> button),
+.learning-experiment .core-code-head > .core-row {
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+}
+.web-lab .story-action-row > button.fem-action,
+.core-quiz > .core-row > button.fem-action,
+.learning-visualizer > .core-row > button.fem-action {
+  flex: 1 1 148px;
+}
+.web-lab .core-row[role="group"] > button.fem-action {
+  flex: 1 1 120px;
+}
+.learning-experiment .core-code-head > .core-row {
+  flex: 1 1 260px;
+  justify-content: flex-end;
+}
+.learning-experiment .core-code-head > .core-row > button,
+.learning-experiment .core-code-head > .core-row > .learning-copy {
+  flex: 1 1 92px;
+  min-width: 0;
+  max-width: 100%;
+}
+.learning-experiment .core-code-head .learning-copy > button {
+  width: 100%;
+}
+.learning-experiment .core-code-head .learning-copy-status:empty {
+  display: none;
+}
+.learning-experiment .core-code-head .learning-copy-status {
+  overflow-wrap: anywhere;
+}
+.web-lab .fem-action,
+.core-quiz .fem-action,
+.learning-visualizer .fem-action,
+.learning-experiment .core-code-head .fem-action {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.web-lab .fem-action > svg,
+.core-quiz .fem-action > svg,
+.learning-visualizer .fem-action > svg,
+.learning-experiment .core-code-head .fem-action > svg {
+  flex-shrink: 0;
+}
+.learning-visualizer .learning-steps > button {
+  min-width: 0;
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
