@@ -4,11 +4,16 @@ const chapter = "/learn/system-design-architecture/fetching-concurrency-and-resi
 const api = "/learn/system-design-architecture/api-design-and-client-server-integration";
 
 async function expectButtonsFit(group: Locator) {
+  // Streamed chapter content can exist before its controls are laid out.
+  await expect(group).toBeVisible();
+  await group.scrollIntoViewIfNeeded();
+  const controls = group.locator("button");
+  await expect(controls.first()).toBeVisible();
+  for (const button of await controls.all()) await expect(button).toBeVisible();
+
   const failures = await group.evaluate((element) => {
     const bounds = element.getBoundingClientRect();
-    const buttons = Array.from(element.querySelectorAll("button")).filter(
-      (button) => button.getClientRects().length > 0,
-    );
+    const buttons = Array.from(element.querySelectorAll("button"));
     const errors: string[] = [];
 
     for (const [index, button] of buttons.entries()) {
@@ -56,8 +61,12 @@ for (const width of [320, 360, 390, 480, 768, 1024, 1280, 1920, 2560]) {
     });
     await page.goto(chapter);
 
-    const groups = page.locator(controls);
-    expect(await groups.count()).toBeGreaterThan(10);
+    await expect(
+      page.getByRole("heading", { name: "Fetching, Concurrency and Resilience", exact: true }),
+    ).toBeVisible();
+    const groups = page.locator(".fem-mdx").locator(controls);
+    // Five labs have two groups each, plus seven quizzes and one editor.
+    await expect(groups).toHaveCount(18);
     for (const group of await groups.all()) await expectButtonsFit(group);
 
     const race = page.getByRole("region", { name: "Search race lab" });
