@@ -70,8 +70,8 @@ export default function PlaygroundPage() {
           <span className="doc-quiet-label">JavaScript</span>
         </div>
         <p className="doc-practice-intro">
-          Edit the code, select Run code, and read the console output below. Use console.log()
-          to inspect values, and Reset to restore the starting example.
+          Edit the code, select Run code, and read the console output below. Use console.log() to
+          inspect values, and Reset to restore the starting example.
         </p>
         <CodePlayground
           initialCode={starter}

@@ -31,7 +31,9 @@ https://shop.example.com:443/products?sort=price#reviews
 
 The fragment is not sent as part of a normal HTTP request target. Query parameters can reach servers and logs, so avoid placing secrets in them.
 
-<UrlExplorer />
+<div id="lab-url-explorer" className="engineering-lab-anchor">
+  <UrlExplorer />
+</div>
 
 Select any highlighted component to see its purpose. Try changing the hostname, adding a nondefault port such as 8443, and selecting a relative reference. The explorer uses the real browser URL Application Programming Interface (API) but never sends a request. An API provides defined operations that software can use; here, JavaScript code calls browser-provided operations to parse a URL.
 
@@ -120,7 +122,9 @@ The time-to-live (TTL) of a DNS record influences how long cached data can be re
   description="Follow the resolver, root, top-level-domain and authoritative servers. The video is an introductory model; cached records and real network configurations can change the exact lookup sequence."
 />
 
-<DnsResolutionLab />
+<div id="lab-dns-resolution" className="engineering-lab-anchor">
+  <DnsResolutionLab />
+</div>
 
 Follow a cold lookup, watching each question and reply travel between the browser, recursive resolver and name servers. Then enable the cached-answer option and compare which messages are skipped. A recursive resolver can perform
 iterative queries for the client. In the cold example, root and top-level-domain servers return

@@ -18,7 +18,9 @@ deciding which part is responsible for changing a particular value and which par
 In [Application Architecture, Boundaries and Patterns](/learn/system-design-architecture/application-architecture-boundaries-and-patterns),
 we separated responsibilities. Now we make the data inside those boundaries predictable.
 
-<CartOwnershipLab />
+<div id="lab-cart-ownership" className="engineering-lab-anchor">
+  <CartOwnershipLab />
+</div>
 
 Try Separate copies, add two keyboards and compare the header with the cart panel. Then
 choose Shared owner and repeat. The badge and panel agree because both read one quantity.
@@ -42,7 +44,9 @@ Uniform Resource Locator (URL) is the web address. A query parameter is part of 
 query string, such as category=keyboards. Persistence means keeping a value beyond
 the current in-memory lifetime.
 
-<StateHomeLab />
+<div id="lab-state-ownership" className="engineering-lab-anchor">
+  <StateHomeLab />
+</div>
 
 Do not pick a global state library before identifying the ownership problem. A global store
 is not automatically the best home for every input.
@@ -261,7 +265,9 @@ Our checkout model has idle, submitting, success and error. A submit event start
 work only from idle or error. A success or failure response changes submitting to
 the matching outcome. An unexpected event leaves the state unchanged.
 
-<CheckoutMachineLab />
+<div id="lab-checkout-machine" className="engineering-lab-anchor">
+  <CheckoutMachineLab />
+</div>
 
 Send Submit event twice. Accepted submissions remain one. Choose Service fails,
 then submit again. The count becomes two because retry is a new modeled attempt.

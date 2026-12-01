@@ -18,9 +18,7 @@ export function PracticeChallenge({ mode }: { mode: ChallengeMode }) {
     <div className="core-lab-grid learning-challenge-grid">
       <article className="core-challenge doc-challenge-description">
         <div className="doc-challenge-meta">
-          <span>
-            {challenge.difficulty}
-          </span>
+          <span>{challenge.difficulty}</span>
           <span className={completed ? "text-success" : ""}>
             {completed && <Check size={14} aria-hidden="true" />}
             {completed ? "Previously passed" : "Not yet passed"}

@@ -98,7 +98,9 @@ business operation.
 Before writing code, Ravi asks Asha what she needs. Select each question and see how her
 answer changes the design.
 
-<RequirementsStory />
+<div id="lab-requirements-story" className="engineering-lab-anchor">
+  <RequirementsStory />
+</div>
 
 A functional requirement says **what** the application must do. A non-functional requirement
 says **how well** it must do it or what quality it must meet. A constraint limits the choices
@@ -193,7 +195,9 @@ Here is the design of the small shop we will use throughout this lesson. Start a
 then follow the arrows down to the data owner and back up to the result. The browser contains
 both the visible interface and its search logic; the browser does not directly query the database.
 
-<ArchitectureMap />
+<div id="lab-architecture-map" className="engineering-lab-anchor">
+  <ArchitectureMap />
+</div>
 
 The search form collects a query. The controller manages the current query, pending state and
 response selection. The catalogue API accepts a query and limit, validates them, applies the
@@ -208,7 +212,9 @@ access. It does not require a class named Controller or a particular framework.
 Imagine typing "keyboard" into the shop. Before advancing, predict which part receives the
 search text first and which part actually knows the current product price.
 
-<SystemDesignFlowLab />
+<div id="lab-search-request-flow" className="engineering-lab-anchor">
+  <SystemDesignFlowLab />
+</div>
 
 The successful flow ends with one public product in the browser: a mechanical keyboard
 priced at 1,299 rupees. Switch to the unavailable-service scenario and advance to the reply.
@@ -360,7 +366,9 @@ Choose the out-of-order scenario and advance once to send "keyboard", then again
 "mouse". The mouse response comes back first. Predict what the screen will show when the
 keyboard response arrives last. Compare protected and unprotected response handling.
 
-<SearchStateLab />
+<div id="lab-search-interface-states" className="engineering-lab-anchor">
+  <SearchStateLab />
+</div>
 
 With protection, the late keyboard response is ignored; the shopper still sees mouse results.
 Without protection, the search input says mouse while a keyboard appears. That is a correctness
@@ -393,7 +401,9 @@ decimal units. A page of twenty records is 10 KB. A megabyte here equals one mil
 Start with 200 products and local filtering. Predict how much data must arrive before the
 browser can filter all products. Load the first page, then apply a new search.
 
-<CatalogStrategyLab />
+<div id="lab-catalog-strategy" className="engineering-lab-anchor">
+  <CatalogStrategyLab />
+</div>
 
 The small local catalogue transfers 100 KB once, then reuses those records. The large local
 catalogue transfers 50 MB. Server filtering transfers only 10 KB for the first page and

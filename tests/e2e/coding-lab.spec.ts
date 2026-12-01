@@ -33,9 +33,7 @@ for (const width of [320, 390, 768, 1440, 2560]) {
     await expect(main.locator(".core-count")).toHaveText("1");
     await main.getByRole("button", { name: "Mark closure practice complete" }).click();
     await page.reload();
-    await expect(
-      main.getByRole("button", { name: "Closure practice completed" }),
-    ).toBeVisible();
+    await expect(main.getByRole("button", { name: "Closure practice completed" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
       true,
     );
@@ -46,13 +44,42 @@ test("engineering lab opens the published experiment in context", async ({ page 
   await page.goto("/playground#labs");
   const link = page.getByRole("link", { name: "TaskSpace API workshop", exact: true });
   const href = await link.getAttribute("href");
-  expect(href).toContain("/learn/system-design-architecture/api-design-and-client-server-integration#");
+  expect(href).toContain(
+    "/learn/system-design-architecture/api-design-and-client-server-integration#",
+  );
   await link.click();
-  await expect(page).toHaveURL(new RegExp("/api-design-and-client-server-integration#"));
+  await expect(page).toHaveURL(
+    /\/api-design-and-client-server-integration#lab-taskspace-api-workshop$/,
+  );
+  await expect(
+    page
+      .locator("#lab-taskspace-api-workshop")
+      .getByRole("region", { name: "TaskSpace API workshop" }),
+  ).toBeVisible();
   await expect(page.getByRole("region", { name: "TaskSpace API workshop" })).toBeVisible();
   expect(
     await page.evaluate(() =>
       Boolean(document.getElementById(decodeURIComponent(location.hash.slice(1)))),
     ),
   ).toBe(true);
+});
+
+test("every engineering lab link resolves to one rendered experiment", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto("/playground#labs");
+  const hrefs = await page.locator(".doc-lab-links a").evaluateAll((links) =>
+    links.map((link) => (link as HTMLAnchorElement).getAttribute("href")!),
+  );
+  expect(hrefs).toHaveLength(29);
+  expect(new Set(hrefs).size).toBe(hrefs.length);
+  const groups = Map.groupBy(hrefs, (href) => href.split("#")[0]);
+  for (const [path, links] of groups) {
+    await page.goto(path);
+    for (const href of links) {
+      const id = href.split("#")[1];
+      const target = page.locator('[id="' + id + '"]');
+      await expect(target).toHaveCount(1);
+      await expect(target.locator(":scope > *").first()).toBeVisible();
+    }
+  }
 });

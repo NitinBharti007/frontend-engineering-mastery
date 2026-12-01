@@ -6,7 +6,8 @@ import { ClosureLesson } from "@/components/learning/closure-lesson";
 
 export const metadata: Metadata = {
   title: "JavaScript closures practice",
-  description: "Explore retained lexical bindings with an execution trace and JavaScript exercises.",
+  description:
+    "Explore retained lexical bindings with an execution trace and JavaScript exercises.",
   robots: { index: false, follow: false },
 };
 

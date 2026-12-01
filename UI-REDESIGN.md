@@ -167,8 +167,10 @@ including a simulated missing-feature path and a dark-mode picker screenshot.
 - Provide three clearly named destinations within the coding lab: tested coding challenges,
   a free JavaScript scratchpad and a directory of published engineering labs.
 - Group the two existing challenges by topic and difficulty without prototype numbering.
-  Link the engineering directory to compiled handbook headings so each experiment retains
-  its original explanation and context. Do not present planned topics as available.
+  Link the engineering directory to stable, explicitly named anchors wrapping the real
+  MDX experiments. Do not depend on generated heading text, which may be a React node.
+  A source test checks all registry entries; a browser test verifies every rendered target.
+  Do not present planned topics as available.
 - Move the closure theory, trace, prediction, editor and quiz to a dedicated practice page
   until the Advanced JavaScript chapter is published. Preserve legacy fragments, search
   discovery, all existing completion identifiers and the isolated JavaScript runner.

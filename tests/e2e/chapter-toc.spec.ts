@@ -34,6 +34,15 @@ for (const width of [360, 390, 1024]) {
       const mobile = page.locator(".mdx-mobile-toc");
       const trigger = mobile.locator("summary");
       await expect(trigger).toBeVisible();
+      expect(
+        await page.evaluate(() => {
+          const header = document.querySelector(".fem-header")!;
+          return Math.abs(
+            parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) -
+              header.getBoundingClientRect().height,
+          );
+        }),
+      ).toBeLessThan(1);
       await trigger.click();
       await expect(mobile).toHaveJSProperty("open", true);
       const link = mobile.getByRole("link", { name: /11\. Data Transfer Objects/ });

@@ -62,7 +62,9 @@ that endpoint. For example, HTTPS commonly uses port 443. The port is not a phys
   description="Follow the physical journey of data across networks. Identify the role of cables, routers and data centers, then compare this overview with the packet simulation below."
 />
 
-<PacketJourneyLab />
+<div id="lab-packet-journey" className="engineering-lab-anchor">
+  <PacketJourneyLab />
+</div>
 
 First follow the normal delivery path. Then turn on packet loss and follow the recovery path. The moving message represents data being forwarded, while the explanation shows what happens to it. Notice that the routing layer does not
 repair the lost packet. In a TCP connection, the transport layer detects missing data and can
@@ -111,7 +113,9 @@ When you enter a URL, the browser determines how to locate and retrieve a resour
 
 Follow the animated request and response below. Each step identifies who sends the message, who receives it, and what the message contains. Use Play or advance one message at a time. The addresses and responses are fictional, and the animation duration is not a network measurement.
 
-<RequestJourney />
+<div id="lab-request-journey" className="engineering-lab-anchor">
+  <RequestJourney />
+</div>
 
 DNS helps resolve the hostname to records such as IP addresses. A cache is stored information that can be reused. A service worker is a browser-managed script that can intercept requests within its scope. Once HTML starts arriving, the browser can parse it (interpret its syntax), construct the Document Object Model (DOM), discover stylesheets written in Cascading Style Sheets (CSS) and scripts, and perform layout, painting and compositing as appropriate. The DOM represents the document as a tree of objects. Layout calculates element geometry; painting creates visual output; compositing combines visual layers. These operations may overlap with network activity. Rendering is not a single final operation after every resource has downloaded.
 
