@@ -92,17 +92,15 @@ for (const width of [320, 1440]) {
     await expect(answer).toHaveJSProperty("open", true);
     await expect(answer.locator("p")).toBeVisible();
     await question.getByRole("button", { name: /^Mark reviewed:/ }).click();
-    await expect(question.getByRole("button", { name: /^Reviewed — undo review:/ })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await expect(
+      question.getByRole("button", { name: /^Reviewed — undo review:/ }),
+    ).toHaveAttribute("aria-pressed", "true");
     await expect(list.getByRole("status")).toHaveText("2 questions · 1/6 reviewed");
     await page.reload();
     await filters.getByRole("button", { name: "React", exact: true }).click();
-    await expect(question.getByRole("button", { name: /^Reviewed — undo review:/ })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await expect(
+      question.getByRole("button", { name: /^Reviewed — undo review:/ }),
+    ).toHaveAttribute("aria-pressed", "true");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
       true,
     );

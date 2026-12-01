@@ -626,50 +626,140 @@
   cursor: not-allowed;
   opacity: 0.65;
 }
-/* Style the native popup where customizable selects are available.
-   Keep the operating system's picker on touch devices and older browsers. */
+/* Use the same customizable native picker on touch and mouse devices. */
 @supports (appearance: base-select) {
-  @media (hover: hover) and (pointer: fine) {
-    .lesson-select-control,
-    .lesson-select-control::picker(select) {
-      appearance: base-select;
+  select.lesson-select-control,
+  select.lesson-select-control::picker(select) {
+    appearance: base-select;
+  }
+  select.lesson-select-control::picker-icon {
+    display: none;
+  }
+  select.lesson-select-control::picker(select) {
+    margin-block: 5px;
+    max-block-size: min(280px, 50dvh);
+    padding: 5px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: 0 12px 30px #16233124;
+    overflow-y: auto;
+  }
+  select.lesson-select-control option {
+    min-height: 36px;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  select.lesson-select-control option:checked,
+  select.lesson-select-control option:hover,
+  select.lesson-select-control option:focus-visible {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+}
+@media (pointer: coarse) {
+  .lesson-select-control {
+    font-size: 16px;
+  }
+  @supports (appearance: base-select) {
+    select.lesson-select-control::picker(select) {
+      max-inline-size: calc(100vw - 24px);
     }
-    .lesson-select-control::picker-icon {
-      display: none;
-    }
-    .lesson-select-control::picker(select) {
-      margin-block: 5px;
-      max-block-size: min(280px, 50dvh);
-      padding: 5px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--popover);
-      color: var(--popover-foreground);
-      box-shadow: 0 12px 30px #16233124;
-      overflow-y: auto;
-    }
-    .lesson-select-control option {
-      min-height: 36px;
-      gap: 8px;
-      padding: 8px 10px;
-      border-radius: 4px;
-      white-space: normal;
-      overflow-wrap: anywhere;
-    }
-    .lesson-select-control option:checked,
-    .lesson-select-control option:hover,
-    .lesson-select-control option:focus-visible {
-      background: var(--accent);
-      color: var(--accent-foreground);
+    select.lesson-select-control option {
+      min-height: 44px;
+      padding-block: 10px;
     }
   }
+}
+/* Older touch browsers use a compact, theme-matched modal instead of an OS picker. */
+.lesson-select-trigger {
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.lesson-touch-picker {
+  position: fixed;
+  inset: 0;
+  width: min(340px, calc(100% - 24px));
+  max-height: min(360px, 55dvh);
+  margin: auto;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 12px 30px #16233124;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.lesson-touch-picker::backdrop {
+  background: #00000040;
+}
+.lesson-touch-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px 4px 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.lesson-touch-picker-header button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  color: var(--muted-foreground);
+}
+.lesson-touch-picker-options {
+  display: grid;
+  gap: 2px;
+  padding-top: 4px;
+}
+.lesson-touch-picker-options button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 4px;
+  text-align: start;
+  color: var(--popover-foreground);
+  font: 14px/1.5 var(--font-interface);
+  overflow-wrap: anywhere;
+}
+.lesson-touch-picker-options button > span {
+  min-width: 0;
+}
+.lesson-touch-picker-options button > svg {
+  flex-shrink: 0;
+}
+.lesson-touch-picker-options button[aria-pressed="true"],
+.lesson-touch-picker-options button:focus-visible,
+.lesson-touch-picker-options button:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.lesson-touch-picker button:focus-visible {
+  outline-offset: -2px;
 }
 @media (forced-colors: active) {
   .lesson-select::after {
     display: none;
   }
-  .lesson-select-control,
-  .lesson-select-control::picker(select) {
+  select.lesson-select-control {
+    appearance: auto;
+  }
+  select.lesson-select-control::picker(select) {
     appearance: auto;
   }
   .lesson-select-control,

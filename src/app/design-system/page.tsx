@@ -24,7 +24,9 @@ export default function DesignSystemPage() {
       <Breadcrumb area="Handbook" title="Design system" />
       <header className="doc-study-header">
         <h1>Design system</h1>
-        <p>Implementation reference for the handbook&apos;s shared theme and accessible components.</p>
+        <p>
+          Implementation reference for the handbook&apos;s shared theme and accessible components.
+        </p>
       </header>
       <section className="doc-progress-section" aria-labelledby="theme-tokens">
         <h2 id="theme-tokens" className="text-lg font-semibold">
@@ -53,8 +55,8 @@ export default function DesignSystemPage() {
       <section className="doc-home-section">
         <h2 className="text-lg font-semibold">Component usage</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Chapter navigation, code, callouts, exercises and controls use shared semantic tokens.
-          See the actual published lessons for their implementation in context.
+          Chapter navigation, code, callouts, exercises and controls use shared semantic tokens. See
+          the actual published lessons for their implementation in context.
         </p>
         <Link href="/learn" className="doc-inline-link mt-3 text-sm">
           Browse published lessons →

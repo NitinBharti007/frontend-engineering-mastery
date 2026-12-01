@@ -154,6 +154,14 @@ our existing reader without importing or copying Telusko's code, assets, brandin
 - Address mobile contents selection, review button accessibility and mobile test navigation.
 - Release remains gated on CI, preview inspection and live authentication acceptance.
 
+### Touch dropdown consistency
+
+Enable the existing customizable native select on touch devices as well as desktop. Older
+touch browsers without customizable select support use an accessible themed dialog with explicit
+selection, a close action, Escape dismissal and focus restoration. Retain native controls in
+forced-colors mode and on older desktop browsers. Exercise real touch input in browser tests,
+including a simulated missing-feature path and a dark-mode picker screenshot.
+
 ## Acceptance
 
 Keep issue #56 open until all batches pass. Preserve #39 and #47. Verify all nine published

@@ -132,8 +132,8 @@ export function ClosureLesson() {
         <h3>What is a closure?</h3>
         <p>
           A closure is the combination of a function and access to its surrounding lexical
-          environment. The returned function can continue to access an outer variable even after
-          the outer function returns.
+          environment. The returned function can continue to access an outer variable even after the
+          outer function returns.
         </p>
         <ClosureDiagram />
         <div className="core-note mt-4">
@@ -159,8 +159,8 @@ export function ClosureLesson() {
         <h3>From counter to debouncing.</h3>
         <p>
           In a search field, a closure can preserve a timer between calls. Debouncing reduces
-          repeated requests by waiting until the user stops typing. A production implementation
-          also needs to consider cancellation, stale responses and component cleanup.
+          repeated requests by waiting until the user stops typing. A production implementation also
+          needs to consider cancellation, stale responses and component cleanup.
         </p>
         <div className="core-note">
           <strong>Trade-off.</strong> Debouncing reduces redundant calls but introduces delay.

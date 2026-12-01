@@ -82,3 +82,67 @@ test("desktop uses the sidebar contents instead of the mobile disclosure", async
   await expect(page.locator(".mdx-mobile-toc")).toBeHidden();
   await expect(page.getByRole("complementary", { name: "On this page" })).toBeVisible();
 });
+
+test.describe("touchscreen lesson dropdowns", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test("supported touch browsers retain the styled native picker", async ({ page }) => {
+    await page.goto(api);
+    expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
+    const workshop = page.getByRole("region", { name: "TaskSpace API workshop" });
+    const operation = workshop.getByLabel("Operation", { exact: true });
+    await expect(operation).toHaveCSS("appearance", "base-select");
+    await operation.tap();
+    await expect.poll(() => operation.evaluate((el) => el.matches(":open"))).toBe(true);
+    await page.keyboard.press("Escape");
+    await operation.selectOption("POST /tasks/t-1/move");
+    await expect(workshop.getByLabel("JSON request body")).toBeVisible();
+  });
+
+  test("older touch browsers use a themed accessible picker", async ({ page }, info) => {
+    await page.setViewportSize({ width: 320, height: 720 });
+    await page.addInitScript(() => {
+      const supports = CSS.supports.bind(CSS);
+      CSS.supports = (property: string, value?: string) => {
+        if (property === "appearance" && value === "base-select") return false;
+        return value === undefined ? supports(property) : supports(property, value);
+      };
+    });
+    await page.goto(api);
+    const workshop = page.getByRole("region", { name: "TaskSpace API workshop" });
+    const trigger = workshop.getByRole("button", { name: "Operation", exact: true });
+    await trigger.tap();
+    const picker = page.getByRole("dialog", { name: "Operation", exact: true });
+    await expect(picker).toBeVisible();
+    await expect(picker.locator('button[aria-pressed="true"]')).toHaveCount(1);
+    const bounds = await picker.boundingBox();
+    expect(bounds!.x).toBeGreaterThanOrEqual(0);
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(320);
+    await picker.getByRole("button", { name: "POST /tasks/t-1/move", exact: true }).tap();
+    await expect(picker).toBeHidden();
+    await expect(trigger).toHaveAccessibleDescription("POST /tasks/t-1/move");
+    await expect(workshop.getByLabel("JSON request body")).toBeVisible();
+    await expect(trigger).toBeFocused();
+    await page.locator(".fem-appearance > summary").click();
+    await page
+      .getByRole("group", { name: "Choose appearance" })
+      .getByRole("button", { name: "Dark", exact: true })
+      .click();
+    await trigger.tap();
+    await expect(picker.getByRole("button", { name: "POST /tasks/t-1/move" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(results.violations.map((item) => item.id)).toEqual([]);
+    await info.attach("touch-picker-dark", {
+      body: await page.screenshot({ animations: "disabled" }),
+      contentType: "image/png",
+    });
+    await page.keyboard.press("Escape");
+    await expect(picker).toBeHidden();
+    await expect(trigger).toBeFocused();
+  });
+});
