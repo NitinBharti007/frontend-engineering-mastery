@@ -41,14 +41,7 @@ try {
   }
   assert.ok(ready, "Deployment fixture did not start.");
 
-  const routes = [
-    "/",
-    "/learn",
-    "/roadmap",
-    "/playground",
-    "/interviews",
-    ...chapters.map(chapterHref),
-  ];
+  const routes = ["/", "/learn", "/roadmap", "/interviews", ...chapters.map(chapterHref)];
   for (const path of routes) {
     const response = await get(path);
     const html = await response.text();
@@ -66,6 +59,21 @@ try {
     console.log("PASS metadata", path);
   }
 
+  // Retired Coding Lab bookmarks must redirect to the published handbook.
+  const legacy = await fetch(origin + "/playground", {
+    redirect: "manual",
+    signal: AbortSignal.timeout(15000),
+  });
+  assert.equal(legacy.status, 307, "Legacy coding lab must redirect");
+  assert.equal(new URL(legacy.headers.get("location"), origin).href, origin + "/learn");
+  await legacy.body?.cancel();
+  console.log("PASS legacy coding lab redirect");
+
+  // Module-specific practice remains accessible but is not a published chapter.
+  const closure = await get("/playground/closures");
+  assert.match(await closure.text(), /name="robots" content="[^"]*noindex/);
+  console.log("PASS unindexed closure practice");
+
   for (const path of ["/auth", "/dashboard", "/design-system"]) {
     const response = await get(path);
     assert.match(await response.text(), /name="robots" content="[^"]*noindex/, path);
@@ -78,8 +86,14 @@ try {
   const sitemap = await (await get("/sitemap.xml")).text();
   assert.equal((sitemap.match(/<loc>/g) ?? []).length, production ? routes.length : 0);
   if (production) {
-    for (const path of routes) assert.ok(sitemap.includes("<loc>" + canonical + path + "</loc>"));
+    for (const path of routes) {
+      assert.ok(sitemap.includes("<loc>" + new URL(path, canonical).href + "</loc>"), path);
+    }
   }
+  assert.ok(
+    !sitemap.includes(canonical + "/playground"),
+    "Retired practice routes must not be indexed",
+  );
   const health = await get("/api/health");
   assert.deepEqual(await health.json(), { status: "ok" });
   assert.match(health.headers.get("cache-control") ?? "", /no-store/);
