@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { sitePolicy } from "@/lib/site-metadata";
+import { siteDescription, sitePolicy } from "@/lib/site-metadata";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { AppShell } from "@/components/layout/app-shell";
 import { handbookSearchEntries } from "@/lib/handbook-source";
@@ -25,8 +25,7 @@ export const metadata: Metadata = {
     default: "Frontend Engineering Mastery",
     template: "%s | Frontend Engineering Mastery",
   },
-  description:
-    "Build things. Understand why. From web fundamentals to senior frontend engineering.",
+  description: siteDescription,
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {

@@ -368,8 +368,12 @@ body:has(.fem-mobile-drawer[open], .fem-search-dialog[open]) {
 .fem-side-group-heading .fem-icon-button {
   width: 36px;
   height: 36px;
-  border-color: transparent;
+  border: 0;
+  background: transparent;
   color: var(--muted-foreground);
+}
+.fem-mobile-drawer [data-drawer-start]:focus {
+  outline: none;
 }
 .fem-side-group-heading .fem-icon-button svg {
   width: 15px;
@@ -936,6 +940,16 @@ body:has(.fem-mobile-drawer[open], .fem-search-dialog[open]) {
 .fem-appearance-panel > button[aria-pressed="true"] {
   color: var(--primary);
   background: var(--accent);
+}
+@media (max-width: 850px) {
+  .fem-appearance-panel {
+    width: min(176px, calc(100vw - 24px));
+  }
+  .fem-appearance-panel > button {
+    min-height: 44px;
+    font-size: 14px;
+    touch-action: manipulation;
+  }
 }
 .fem-side-bottom .learning-sync-status {
   margin-top: 0;

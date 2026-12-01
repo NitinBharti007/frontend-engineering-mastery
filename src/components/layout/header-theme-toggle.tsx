@@ -48,7 +48,17 @@ export function HeaderThemeToggle() {
         }
       }}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+        // Touch browsers may blur the summary before dispatching an option's click,
+        // without assigning focus to that button. Outside pointerdown is handled above.
+        const next = event.relatedTarget;
+        if (
+          next instanceof HTMLElement &&
+          next !== document.body &&
+          next !== document.documentElement &&
+          !event.currentTarget.contains(next)
+        ) {
+          event.currentTarget.open = false;
+        }
       }}
     >
       <summary ref={trigger} className="fem-icon-button" aria-label="Appearance" title="Appearance">
