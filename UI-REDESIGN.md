@@ -30,6 +30,19 @@ our existing reader without importing or copying Telusko's code, assets, brandin
 - The existing chapter content, labs, sidebar, search, progress and authentication remain.
   This batch adds no dependencies and leaves the lockfile unchanged.
 
+## Phase 14.2 — documentation navigation
+
+- The existing shell now uses a compact brand/header, quieter icon buttons and search dialog,
+  and direct repository access. The native search and navigation dialogs retain their keyboard
+  and focus behavior.
+- The handbook sidebar derives its published hierarchy from the curriculum registry, expands
+  the current module on direct navigation and marks the exact chapter as current. Completion
+  indicators read the existing progress store. Unpublished chapters do not gain dead routes.
+- The learning track, account and synchronization status remain accessible, without a nested
+  outlined track card. Light, dark and system appearance controls are available in navigation.
+- All redesign work stays on the same feature branch until the full milestone is accepted.
+  The Fumadocs UI dependency compatibility proof remains pending; no dependencies were added.
+
 ## Later batches
 
 1. Verify Fumadocs UI against the actual installed Fumadocs Core/MDX, Next.js and React versions,

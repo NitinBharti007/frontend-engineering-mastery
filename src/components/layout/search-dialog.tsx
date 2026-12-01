@@ -75,7 +75,7 @@ export function SearchDialog({
             autoComplete="off"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search modules, lessons or tools..."
+            placeholder="Search the handbook…"
           />
           <button
             type="button"
@@ -87,9 +87,10 @@ export function SearchDialog({
             <X size={16} aria-hidden="true" />
           </button>
         </div>
-        <p role="status" className="sr-only">
-          {results.length} results
-        </p>
+        <div className="fem-search-meta">
+          <span>{query.trim() ? "Matching pages" : "Browse the handbook"}</span>
+          <p role="status">{results.length} results</p>
+        </div>
         <div ref={listRef} className="fem-search-results">
           {results.length === 0 ? (
             <p className="px-3 py-6 text-center text-sm text-muted-foreground">

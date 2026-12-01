@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, Search } from "lucide-react";
+import { Menu, Search, UserRound } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -122,8 +122,16 @@ export function AppShell({
           >
             <Search size={17} aria-hidden="true" />
             <span className="fem-search-label">Search handbook</span>
-            <kbd>Ctrl K</kbd>
+            <kbd aria-hidden="true">Ctrl K</kbd>
           </button>
+          <a
+            href="https://github.com/NitinBharti007/frontend-engineering-mastery"
+            target="_blank"
+            rel="noreferrer"
+            className="fem-header-repository"
+          >
+            GitHub ↗
+          </a>
           <HeaderThemeToggle />
           <Link
             href="/account"
@@ -131,7 +139,7 @@ export function AppShell({
             className="fem-avatar"
             aria-label="FE — My account"
           >
-            FE
+            <UserRound size={18} aria-hidden="true" />
           </Link>
         </div>
       </header>

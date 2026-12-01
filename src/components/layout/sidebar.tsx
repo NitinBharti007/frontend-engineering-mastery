@@ -19,6 +19,8 @@ import { isRouteActive, quickLinks, workspaceLinks } from "@/lib/navigation";
 import { useLearningTrack } from "@/lib/learning-track";
 import { SyncStatus } from "@/components/learning/learning-sync-status";
 import { useLearningProgress } from "@/lib/learning-progress";
+import { ThemeSwitcher } from "@/components/theme-switcher";
+import { HandbookNavigation } from "./handbook-navigation";
 
 const icons = {
   home: House,
@@ -71,7 +73,7 @@ function NavGroup({
             key={href}
             href={href}
             className="fem-side-link"
-            aria-current={active ? "page" : undefined}
+            aria-current={pathname === href ? "page" : active ? "location" : undefined}
             onClick={onNavigate}
           >
             <Icon aria-hidden="true" />
@@ -103,6 +105,12 @@ export function Sidebar({
         onNavigate={onNavigate}
         onClose={onClose}
       />
+      <HandbookNavigation
+        key={pathname}
+        pathname={pathname}
+        completed={progress.chapters}
+        onNavigate={onNavigate}
+      />
       <section className="fem-side-track" aria-label="Your learning track">
         <div className="flex items-center justify-between gap-2">
           <span className="eyebrow">Your learning track</span>
@@ -128,18 +136,19 @@ export function Sidebar({
         onNavigate={onNavigate}
       />
       <div className="fem-side-bottom">
-        <Link
-          href="/account"
-          prefetch={false}
-          onClick={onNavigate}
-          className="fem-action core-smallbtn mb-3"
-        >
-          My account →
-        </Link>
-        <div className="flex items-center gap-2">
-          <span className="fem-status-dot" aria-hidden="true" />
-          <strong>Handbook · v0.8</strong>
+        <div className="fem-side-footer-links">
+          <Link href="/account" prefetch={false} onClick={onNavigate}>
+            My account
+          </Link>
+          <a
+            href="https://github.com/NitinBharti007/frontend-engineering-mastery"
+            target="_blank"
+            rel="noreferrer"
+          >
+            GitHub ↗
+          </a>
         </div>
+        <ThemeSwitcher compact />
         <SyncStatus compact />
       </div>
     </div>
