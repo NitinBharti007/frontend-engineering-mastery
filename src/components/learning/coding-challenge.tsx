@@ -34,7 +34,9 @@ export function PracticeChallenge({ mode }: { mode: ChallengeMode }) {
           <h3>Examples</h3>
           {challenge.cases.slice(0, 2).map(({ name, input, expected }, i) => (
             <div className="doc-challenge-example" key={name}>
-              <p>Example {i + 1} · {name}</p>
+              <p>
+                Example {i + 1} · {name}
+              </p>
               <dl>
                 <div>
                   <dt>Input</dt>

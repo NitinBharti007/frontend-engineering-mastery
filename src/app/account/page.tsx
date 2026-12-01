@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Check } from "lucide-react";
 import { serverAuth } from "@/lib/supabase/server";
-
+import { AuthLayout } from "@/components/auth/auth-layout";
 import { AccountSyncPanel } from "@/components/learning/learning-sync-status";
 
 export const metadata: Metadata = { title: "My account", robots: { index: false, follow: false } };
@@ -13,27 +13,31 @@ async function AccountContent() {
   if (!client) redirect("/auth");
   const { data, error } = await client.auth.getUser();
   if (error || !data.user?.email_confirmed_at) redirect("/auth");
+
   return (
-    <div className="auth-layout">
-      <section className="auth-intro">
-        <p className="eyebrow !text-primary">Account / Identity</p>
+    <AuthLayout title="My account" account>
+      <header className="auth-intro">
         <h1>My account</h1>
-        <p>Your learning progress follows your verified account across devices.</p>
-      </section>
-      <section className="core-panel auth-card">
-        <h2>Account details</h2>
+        <p>Manage your account and learning progress across devices.</p>
+      </header>
+      <section className="auth-account-section" aria-labelledby="account-details-title">
+        <h2 id="account-details-title">Account details</h2>
         <dl className="auth-details">
-          <dt>Email</dt>
-          <dd>{data.user.email ?? "Not provided"}</dd>
-          <dt>Email verification</dt>
-          <dd>{data.user.email_confirmed_at ? "Verified" : "Pending"}</dd>
+          <div>
+            <dt>Email address</dt>
+            <dd>{data.user.email ?? "Not provided"}</dd>
+          </div>
+          <div>
+            <dt>Email verification</dt>
+            <dd className="auth-verified">
+              <Check size={15} aria-hidden="true" />
+              Verified
+            </dd>
+          </div>
         </dl>
-        <AccountSyncPanel />
-        <Link href="/dashboard" className="fem-action">
-          Open learning progress
-        </Link>
       </section>
-    </div>
+      <AccountSyncPanel />
+    </AuthLayout>
   );
 }
 
@@ -41,9 +45,11 @@ export default function AccountPage() {
   return (
     <Suspense
       fallback={
-        <p role="status" className="core-panel core-pad">
-          Checking your account…
-        </p>
+        <AuthLayout title="My account" account>
+          <p role="status" className="auth-loading">
+            Checking your account…
+          </p>
+        </AuthLayout>
       }
     >
       <AccountContent />

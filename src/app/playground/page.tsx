@@ -17,9 +17,7 @@ export default function PlaygroundPage() {
       <Breadcrumb area="Practice" title="Coding lab" />
       <header className="doc-study-header">
         <h1>Coding playground</h1>
-        <p>
-          Solve JavaScript challenges, test your implementation and trace how programs execute.
-        </p>
+        <p>Solve JavaScript challenges, test your implementation and trace how programs execute.</p>
         <nav className="doc-practice-index" aria-label="Practice sections">
           <a href="#arrays">Coding challenges</a>
           <a href="#experiments">Trace and experiment</a>

@@ -126,6 +126,23 @@ our existing reader without importing or copying Telusko's code, assets, brandin
 - Regression tests cover challenge switching, execution and result persistence, solution
   loading, interview filtering, disclosure, review persistence and responsive dark mode.
 
+## Phase 14.8 — authentication and account settings
+
+- Replace the oversized split hero and bordered authentication cards with a compact single-column
+  form, consistent heading, labeled fields and quiet contextual actions. Keep one global
+  account entry and appearance menu in the application header.
+- Show sign-in, registration, confirmation resend and password recovery as focused forms.
+  Preserve server actions, field names, validation, password requirements, browser-specific
+  email-link instructions and recovery authorization. Move focus to the heading when the
+  learner intentionally changes forms.
+- Use shared message layouts for unavailable email links, password updates and failed sign-out.
+  Account settings use unboxed identity, synchronization, explicit guest import and session
+  sections. Preserve verified-account gating and the unsaved-change sign-out warning.
+- Test both screen sizes and themes, authentication form transitions, invalid credentials,
+  unauthenticated recovery denial, account settings and existing sync isolation. Browser
+  fixtures cannot prove live provider email delivery; retain the installed SDK PKCE and
+  runtime security checks and require live email-flow acceptance before release.
+
 ## Later batches
 
 1. Verify Fumadocs UI against the actual installed Fumadocs Core/MDX, Next.js and React versions,

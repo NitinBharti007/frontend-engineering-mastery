@@ -131,43 +131,63 @@ export function AccountSyncPanel() {
   const sync = useLearningSync();
   return (
     <>
-      <SyncStatus />
-      <button
-        type="button"
-        className="fem-action"
-        disabled={sync.mode !== "account"}
-        onClick={() => {
-          if (
-            window.confirm(
-              "Import guest completions from this browser into your account? Only do this if they belong to you.",
-            )
-          )
-            learningProgress.importGuest();
-        }}
-      >
-        Import guest progress
-      </button>
-      <p className="core-small core-muted">
-        Import combines completed items without deleting guest history or changing your account
-        study track. Unsaved account changes are held in memory only.
-      </p>
-      <form
-        action={signOut}
-        onSubmit={(event) => {
-          if (
-            learningSync.get().pending &&
-            !window.confirm("Some account changes are unsaved. Sign out and discard them?")
-          ) {
-            event.preventDefault();
-            return;
-          }
-          learningSync.forget();
-        }}
-      >
-        <Button type="submit" variant="secondary">
-          Sign out
-        </Button>
-      </form>
+      <section className="auth-account-section" aria-labelledby="account-learning-title">
+        <h2 id="account-learning-title">Learning progress</h2>
+        <SyncStatus />
+        <div className="auth-account-row">
+          <div>
+            <h3>Import from this device</h3>
+            <p>
+              Import combines completed items without deleting guest history or changing your
+              account study track. Unsaved account changes are held in memory only.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="fem-action"
+            disabled={sync.mode !== "account"}
+            onClick={() => {
+              if (
+                window.confirm(
+                  "Import guest completions from this browser into your account? Only do this if they belong to you.",
+                )
+              )
+                learningProgress.importGuest();
+            }}
+          >
+            Import guest progress
+          </button>
+        </div>
+        <Link href="/dashboard" className="auth-text-link">
+          Open learning progress →
+        </Link>
+      </section>
+      <section className="auth-account-section" aria-labelledby="account-session-title">
+        <h2 id="account-session-title">Session</h2>
+        <div className="auth-account-row">
+          <div>
+            <h3>Sign out of this device</h3>
+            <p>Your saved account progress will remain available when you sign in again.</p>
+          </div>
+          <form
+            action={signOut}
+            onSubmit={(event) => {
+              if (
+                learningSync.get().pending &&
+                !window.confirm("Some account changes are unsaved. Sign out and discard them?")
+              ) {
+                event.preventDefault();
+                return;
+              }
+              learningSync.forget();
+            }}
+          >
+            <Button type="submit" variant="secondary">
+              Sign out
+            </Button>
+          </form>
+        </div>
+      </section>
     </>
   );
 }

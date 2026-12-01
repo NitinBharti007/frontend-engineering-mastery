@@ -16,11 +16,15 @@ export function ResetPasswordForm() {
           name="password"
           type="password"
           autoComplete="new-password"
+          aria-describedby="recovery-password-hint"
           minLength={12}
           maxLength={128}
           required
         />
       </label>
+      <p id="recovery-password-hint" className="auth-field-hint">
+        Use at least 12 characters.
+      </p>
       <label>
         Confirm password
         <Input

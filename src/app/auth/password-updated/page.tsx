@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { signOut } from "@/app/auth/actions";
 import { Button } from "@/components/ui/button";
+import { AuthMessage } from "@/components/auth/auth-layout";
 
 export const metadata: Metadata = {
   title: "Password updated",
@@ -10,12 +11,11 @@ export const metadata: Metadata = {
 
 export default function PasswordUpdatedPage() {
   return (
-    <section className="core-panel auth-card max-w-lg mx-auto">
-      <h1 className="text-2xl font-semibold">Password updated</h1>
-      <p>
-        Sign in with your new password. If your previous session is still active, sign out before
-        continuing.
-      </p>
+    <AuthMessage
+      breadcrumb="Recovery"
+      title="Password updated"
+      description="Sign in with your new password. If your previous session is still active, sign out before continuing."
+    >
       <Link href="/auth" prefetch={false} className="fem-action fem-action-primary">
         Return to sign in
       </Link>
@@ -24,6 +24,6 @@ export default function PasswordUpdatedPage() {
           Sign out
         </Button>
       </form>
-    </section>
+    </AuthMessage>
   );
 }
