@@ -56,6 +56,18 @@ our existing reader without importing or copying Telusko's code, assets, brandin
 - The design-system page previews the actual components and updated palette. Native
   disclosure and select semantics, visible keyboard focus and reduced motion remain.
 
+## Phase 14.4 — navigation cleanup and interactive learning surfaces
+
+- Keep account access, repository access and one light/dark/system appearance control in the
+  global header. The header account link remains available on narrow screens. Remove the
+  duplicate sidebar actions, header navigation links, roadmap shortcut and study-track card.
+  The existing roadmap, dashboard and search retain their functions and destinations.
+- The sidebar contains one workspace link per destination, the published chapter hierarchy,
+  and compact synchronization status. No duplicate appearance control on the design-system page.
+- Refine shared learning surfaces, story panels, network actors, explanatory results, architecture
+  cards and interactive controls without changing the existing lesson scenarios, animation paths,
+  persistence or activity IDs.
+
 ## Later batches
 
 1. Verify Fumadocs UI against the actual installed Fumadocs Core/MDX, Next.js and React versions,

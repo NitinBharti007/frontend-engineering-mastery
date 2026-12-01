@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { headerLinks, isRouteActive, type SearchEntry } from "@/lib/navigation";
+import type { SearchEntry } from "@/lib/navigation";
 import { Brand } from "./brand";
 import { HeaderThemeToggle } from "./header-theme-toggle";
 import { Sidebar } from "./sidebar";
@@ -98,21 +98,6 @@ export function AppShell({
           <Menu aria-hidden="true" />
         </button>
         <Brand />
-        <nav className="fem-header-links" aria-label="Main navigation">
-          {headerLinks.map(({ href, label, sections }) => {
-            const active = sections.some((section) => isRouteActive(pathname, section));
-            return (
-              <Link
-                key={href}
-                href={href}
-                data-active={active}
-                aria-current={pathname === href ? "page" : active ? "location" : undefined}
-              >
-                {label}
-              </Link>
-            );
-          })}
-        </nav>
         <div className="fem-header-tools">
           <button
             type="button"
@@ -137,7 +122,7 @@ export function AppShell({
             href="/account"
             prefetch={false}
             className="fem-avatar"
-            aria-label="FE — My account"
+            aria-label="My account"
           >
             <UserRound size={18} aria-hidden="true" />
           </Link>

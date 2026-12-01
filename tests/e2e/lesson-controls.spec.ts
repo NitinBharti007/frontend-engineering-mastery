@@ -50,7 +50,11 @@ test("shared select and disclosure work in dark mode without hiding keyboard foc
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(capacity);
-  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await page.locator(".fem-appearance > summary").click();
+  await page
+    .getByRole("group", { name: "Choose appearance" })
+    .getByRole("button", { name: "Dark", exact: true })
+    .click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   const lab = page.getByRole("region", { name: "Capacity estimate lab" });
   const assumptions = lab.locator("summary").filter({ hasText: "Change the assumptions" });

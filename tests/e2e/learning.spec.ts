@@ -29,7 +29,11 @@ test("keyboard search, mobile navigation and theme switch", async ({ page }) => 
   await input.fill("Understanding the Internet and the Web");
   await input.press("Enter");
   await expect(page).toHaveURL(chapter);
-  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await page.locator(".fem-appearance > summary").click();
+  await page
+    .getByRole("group", { name: "Choose appearance" })
+    .getByRole("button", { name: "Dark", exact: true })
+    .click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole("button", { name: "Search handbook", exact: true })).toBeVisible();
@@ -83,7 +87,11 @@ test("overview hero and study checklist", async ({ page }) => {
   await expect(session.getByRole("status")).toHaveText("1 of 6 tasks complete");
   await page.reload();
   await expect(task).toBeChecked();
-  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await page.locator(".fem-appearance > summary").click();
+  await page
+    .getByRole("group", { name: "Choose appearance" })
+    .getByRole("button", { name: "Dark", exact: true })
+    .click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   await expect(mark.locator("svg")).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });

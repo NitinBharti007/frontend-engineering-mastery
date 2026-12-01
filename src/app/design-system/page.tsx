@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { ArrowUpRight } from "lucide-react";
-import { ThemeSwitcher } from "@/components/theme-switcher";
 import { Panel } from "@/components/ui/panel";
 import { CodeBlock } from "@/components/ui/code-block";
 import { DesignSystemDemo } from "./design-system-demo";
@@ -51,9 +50,6 @@ export default function DesignSystemPage() {
           A calm reading surface, clear navigation and reusable documentation components. All
           controls follow the shared light and dark theme tokens.
         </p>
-      </div>
-      <div className="mb-5">
-        <ThemeSwitcher />
       </div>
       <section
         aria-label="Design foundations"

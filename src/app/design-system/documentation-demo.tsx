@@ -18,7 +18,8 @@ export function DocumentationDemo() {
     <section className="min-w-0 max-w-[850px]" aria-label="Documentation components">
       <h2 className="text-xl font-semibold tracking-tight">Documentation components</h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        The same components are available to every handbook chapter. Try the controls in both themes.
+        The same components are available to every handbook chapter. Try the controls in both
+        themes.
       </p>
       <Tabs
         label="Request examples"
@@ -28,7 +29,9 @@ export function DocumentationDemo() {
             content: (
               <CodeBlock
                 filename="request.js"
-                code={'const response = await fetch("/api/tasks");\nconst tasks = await response.json();'}
+                code={
+                  'const response = await fetch("/api/tasks");\nconst tasks = await response.json();'
+                }
               />
             ),
           },

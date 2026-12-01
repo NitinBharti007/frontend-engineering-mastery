@@ -27,7 +27,11 @@ for (const route of ["/", "/roadmap", "/auth", "/dashboard", "/playground"]) {
 }
 test("dark mode accessibility", async ({ page }, info) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await page.locator(".fem-appearance > summary").click();
+  await page
+    .getByRole("group", { name: "Choose appearance" })
+    .getByRole("button", { name: "Dark", exact: true })
+    .click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   const result = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

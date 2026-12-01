@@ -32,7 +32,11 @@ for (const width of [320, 1440]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
       true,
     );
-    await page.getByRole("button", { name: "Switch to dark theme" }).click();
+    await page.locator(".fem-appearance > summary").click();
+    await page
+      .getByRole("group", { name: "Choose appearance" })
+      .getByRole("button", { name: "Dark", exact: true })
+      .click();
     await expect(page.locator("html")).toHaveClass(/dark/);
     const results = await new AxeBuilder({ page })
       .include('[aria-label="Documentation components"]')
@@ -54,7 +58,11 @@ test("compiled handbook snippets preserve code and copy it", async ({ page, cont
   await snippet.getByRole("button", { name: "Copy", exact: true }).click();
   await expect(snippet.getByRole("status")).toHaveText("Copied");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(source);
-  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await page.locator(".fem-appearance > summary").click();
+  await page
+    .getByRole("group", { name: "Choose appearance" })
+    .getByRole("button", { name: "Dark", exact: true })
+    .click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   await expect(pre).toContainText("GET /tasks/t-1 HTTP/1.1");
 });

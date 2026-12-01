@@ -1541,3 +1541,86 @@
   border: 0;
   background: var(--muted);
 }
+
+/* Documentation-first lab surfaces. Keep semantic state borders and travel lanes intact. */
+.fem-mdx .mdx-interaction.web-lab {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  gap: 18px;
+}
+.web-lab .story-beat {
+  border: 0;
+  border-radius: 7px;
+  background: var(--card);
+  padding: 14px;
+}
+.web-lab .story-mission > strong {
+  font-size: 17px;
+  font-weight: 650;
+}
+.web-lab .story-mission > p {
+  color: var(--muted-foreground);
+}
+.web-lab .web-flow-stage {
+  border: 0;
+  background: var(--card);
+  border-radius: 7px;
+}
+.web-lab .web-flow-endpoint {
+  background: var(--background);
+  border-color: var(--border);
+  border-radius: 6px;
+}
+.web-lab .story-experience {
+  border: 0;
+  border-radius: 7px;
+  background: var(--card);
+}
+.web-lab .web-flow-detail,
+.web-lab .story-insight,
+.web-lab .lab-guide {
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  padding: 12px 2px 0;
+}
+.web-lab .architecture-provider-node,
+.web-lab .architecture-impact-node,
+.web-lab .traffic-branch,
+.web-lab .story-transfer-end {
+  border-color: transparent;
+  background: var(--card);
+  border-radius: 6px;
+}
+.web-lab .architecture-impact-node[data-review="true"] {
+  background: var(--accent);
+  border-color: var(--primary);
+}
+.web-lab .story-choice-grid button:not([aria-pressed="true"]):not(.fem-action-primary) {
+  background: var(--card);
+  border-color: var(--border);
+}
+.web-lab .story-choice-grid button[aria-pressed="true"] {
+  color: var(--accent-foreground);
+  background: var(--accent);
+  border-color: var(--primary);
+}
+.web-lab .story-action-row {
+  padding-top: 8px;
+}
+.web-lab .api-workspace-flow > .architecture-provider-node {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+@media (max-width: 480px) {
+  .fem-mdx .mdx-interaction.web-lab {
+    gap: 14px;
+    padding: 10px;
+  }
+  .web-lab .story-beat {
+    padding: 10px;
+  }
+}

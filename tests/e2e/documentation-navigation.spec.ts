@@ -48,21 +48,44 @@ test("mobile chapter navigation opens and closes without losing the current modu
   );
 });
 
-test("navigation appearance supports system and explicit themes", async ({ page }) => {
+test("one global appearance control supports system and explicit themes", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto(intro);
-  const appearance = page
-    .getByRole("complementary", { name: "Learning navigation" })
-    .getByRole("group", { name: "Navigation appearance" });
-  const system = appearance.getByRole("button", { name: "Use system theme" });
-  await system.click();
-  await expect(system).toHaveAttribute("aria-pressed", "true");
+  const trigger = page.locator(".fem-appearance > summary");
+  const appearance = page.getByRole("group", { name: "Choose appearance" });
+  await expect(trigger).toHaveCount(1);
+  await expect(page.getByRole("link", { name: "My account", exact: true })).toHaveCount(1);
+  await trigger.click();
+  await appearance.getByRole("button", { name: "System", exact: true }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
-  const light = appearance.getByRole("button", { name: "Use light theme" });
-  await light.click();
-  await expect(light).toHaveAttribute("aria-pressed", "true");
+  await expect(trigger).toBeFocused();
+  await trigger.press("Enter");
+  await expect(appearance.getByRole("button", { name: "System", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await appearance.getByRole("button", { name: "Light", exact: true }).click();
   await expect(page.locator("html")).not.toHaveClass(/dark/);
   await page.reload();
-  await expect(light).toHaveAttribute("aria-pressed", "true");
+  await trigger.click();
+  await expect(appearance.getByRole("button", { name: "Light", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await trigger.press("Escape");
+  await expect(appearance).toBeHidden();
+  await page.setViewportSize({ width: 320, height: 720 });
+  await expect(page.getByRole("link", { name: "My account", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  const drawer = page.getByRole("dialog", { name: "Navigation" });
+  await expect(drawer.getByRole("link", { name: "My account", exact: true })).toHaveCount(0);
+  await expect(drawer.locator(".fem-appearance")).toHaveCount(0);
+  await expect(drawer.getByRole("link", { name: "Learning roadmap" })).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await trigger.click();
+  await expect(appearance).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+    true,
+  );
 });

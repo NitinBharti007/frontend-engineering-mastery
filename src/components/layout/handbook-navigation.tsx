@@ -4,7 +4,7 @@ import { Check, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { chapterHref, chaptersForModule, volumes } from "@/lib/curriculum";
-import { moduleAnchor, modules } from "@/lib/navigation";
+import { modules } from "@/lib/navigation";
 
 type Props = {
   pathname: string;
@@ -47,7 +47,7 @@ export function HandbookNavigation({ pathname, completed, onNavigate }: Props) {
           {volume.modules.map((module) => {
             const active = module.chapters.some((chapter) => chapterHref(chapter) === pathname);
             return (
-              <details key={module.id} open={active} className="fem-tree-folder">
+              <details key={module.id} open={active || pathname === "/learn"} className="fem-tree-folder">
                 <summary data-current-module={active}>
                   <ChevronRight size={15} aria-hidden="true" />
                   <span>{module.title}</span>
@@ -78,9 +78,6 @@ export function HandbookNavigation({ pathname, completed, onNavigate }: Props) {
           })}
         </div>
       ))}
-      <Link href={"/roadmap#" + moduleAnchor(1)} className="fem-tree-roadmap" onClick={onNavigate}>
-        Explore all 20 modules →
-      </Link>
     </nav>
   );
 }
