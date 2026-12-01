@@ -29,11 +29,6 @@ export default function LearnPage() {
             View all planned modules in the roadmap →
           </Link>
         </div>
-        <div id="closures" className="doc-library-more">
-          <Link href="/playground/closures" className="doc-inline-link">
-            Practice JavaScript closures in the coding lab →
-          </Link>
-        </div>
       </div>
       <CoreFooter
         note="The handbook contains published chapters only."

@@ -68,7 +68,7 @@ test("compiled chapter search entries participate in the existing keyboard searc
     keywords: "packet switching request journey",
   };
   assert.equal(searchHandbook("packet switching", [entry])[0]?.href, entry.href);
-  assert.equal(searchHandbook("", [entry]).length, 29);
+  assert.equal(searchHandbook("", [entry]).length, 26);
 });
 
 test("intensive plan covers thirty consecutive study days and all twenty modules", () => {

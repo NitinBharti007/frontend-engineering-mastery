@@ -235,8 +235,8 @@ export function ClosureLesson() {
           <Check size={17} aria-hidden="true" />
           {progress.lesson ? "Closure practice completed" : "Mark closure practice complete"}
         </button>
-        <Link className="fem-action fem-action-primary" href="/playground#arrays">
-          Return to coding challenges <ArrowRight size={17} aria-hidden="true" />
+        <Link className="fem-action fem-action-primary" href="/roadmap#module-05">
+          Back to module roadmap <ArrowRight size={17} aria-hidden="true" />
         </Link>
       </div>
     </article>

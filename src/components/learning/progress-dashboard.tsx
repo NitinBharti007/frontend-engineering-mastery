@@ -28,8 +28,6 @@ export function ProgressDashboard() {
   const practice = [
     ["Published chapters", chapterCount, chapters.length, "/learn"],
     ["Knowledge checks & predictions", assessmentCount, assessmentIds.length, "/learn"],
-    ["Closure practice", Number(progress.lesson), 1, "/playground/closures"],
-    ["Coding challenges", challengeCount, challengeModes.length, "/playground"],
     ["Today's study tasks", progress.tasks.length, studyTasks.length, "/"],
     ["Interview questions reviewed", progress.reviewed.length, questions.length, "/interviews"],
   ] as const;
@@ -104,15 +102,23 @@ export function ProgressDashboard() {
                 </dt>
                 <dd className={done === total ? "text-success" : ""}>
                   {done === total && <Check size={14} aria-hidden="true" />}
-                  {label === "Closure practice"
-                    ? done
-                      ? "Completed"
-                      : "Not completed"
-                    : done + "/" + total}
+                  {done}/{total}
                 </dd>
               </div>
             ))}
           </dl>
+          {(progress.lesson || challengeCount > 0) && (
+            <div className="doc-quiet-label">
+              <p>Earlier JavaScript practice records</p>
+              {progress.lesson && <p>Closure practice: completed.</p>}
+              {challengeCount > 0 && (
+                <p>
+                  Array exercises: {challengeCount}/{challengeModes.length} passed.
+                </p>
+              )}
+              <p>Your records are preserved for the relevant JavaScript chapters.</p>
+            </div>
+          )}
         </section>
       </div>
       <section className="doc-progress-section" aria-labelledby="history-title">

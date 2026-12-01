@@ -176,6 +176,22 @@ including a simulated missing-feature path and a dark-mode picker screenshot.
   discovery, all existing completion identifiers and the isolated JavaScript runner.
 - Test navigation, execution, error recovery, deep links and the responsive layout in both themes.
 
+### Chapter-first learning cleanup
+
+- Retire the standalone coding lab, its duplicate experiment directory and its navigation/search
+  entries. Old playground bookmarks redirect to the handbook. Published experiments remain in
+  their original chapters, including all 29 stable anchors.
+- Preserve the reusable JavaScript editor, challenge component, trusted cases, activity IDs
+  and saved progress. Keep the existing closure exercise linked only from its Advanced JavaScript
+  module and progress history until the relevant chapter is published. The two array challenges
+  remain in source for future JavaScript chapters, rather than being presented as a separate product.
+- Keep past challenge results visible only when learners have completed them. Do not publish
+  placeholder content or count future exercises as published chapters.
+- Measure the published URL and DNS chapter with its actual JavaScript editor in place of the
+  retired playground in performance and deployment smoke checks. Keep the same budgets.
+- Validate navigation, legacy routing, real browser execution, saved progress, and all published
+  experiment anchors without restoring the retired directory.
+
 ## Acceptance
 
 Keep issue #56 open until all batches pass. Preserve #39 and #47. Verify all nine published

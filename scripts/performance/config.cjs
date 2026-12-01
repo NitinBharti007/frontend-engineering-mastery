@@ -19,7 +19,7 @@ module.exports = {
             "/",
             "/roadmap",
             "/learn/web-internet-fundamentals/understanding-the-internet-and-the-web",
-            "/playground",
+            "/learn/web-internet-fundamentals/urls-domains-and-dns",
           ]
       ).map((route) => "http://127.0.0.1:3931" + route),
       numberOfRuns: mode === "quick" ? 1 : 3,

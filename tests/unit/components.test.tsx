@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { Progress } from "@/components/ui/progress";
 import { ChapterCompletion } from "@/components/learning/chapter-completion";
+import { PracticeChallenge } from "@/components/learning/coding-challenge";
+import { challengeModes, challengeSpecs } from "@/lib/practice-model";
 import { CurriculumRoadmap } from "@/components/learning/curriculum-roadmap";
 import { Tabs } from "@/components/learning/documentation-tabs";
 import { KnowledgeCheck, StepVisualizer } from "@/components/learning/mdx-interactions";
@@ -65,6 +67,24 @@ describe("learning components", () => {
     expect(js).toHaveFocus();
     expect(input).toHaveValue("one two");
   });
+  for (const mode of challengeModes) {
+    it("retains the reusable challenge controls for " + mode, async () => {
+      const user = userEvent.setup();
+      const spec = challengeSpecs[mode];
+      render(<PracticeChallenge mode={mode} />);
+      const editor = within(screen.getByRole("region", { name: "Challenge editor" }));
+      const input = editor.getByRole("textbox");
+      expect(input).toHaveValue(spec.starter);
+      await user.click(screen.getByText("Hint 1", { exact: true }));
+      expect(screen.getByText(spec.hints[0])).toBeVisible();
+      await user.click(screen.getByText("Reveal a reference solution"));
+      await user.click(screen.getByRole("button", { name: "Load into editor" }));
+      expect(input).toHaveValue(spec.solution);
+      await user.click(editor.getByRole("button", { name: "Reset", exact: true }));
+      expect(input).toHaveValue(spec.starter);
+      expect(editor.getByRole("status")).toHaveTextContent("Not run");
+    });
+  }
   it("records only correct quiz completion and resets selection", async () => {
     const user = userEvent.setup();
     render(

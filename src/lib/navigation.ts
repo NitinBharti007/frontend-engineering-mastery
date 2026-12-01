@@ -2,20 +2,13 @@
 export const workspaceLinks = [
   { href: "/", label: "Overview", icon: "home" },
   { href: "/roadmap", label: "Learning roadmap", icon: "map", badge: "20" },
-  { href: "/learn", label: "Lesson reader", icon: "book" },
-  { href: "/playground", label: "Coding lab", icon: "terminal" },
+  { href: "/learn", label: "Learning handbook", icon: "book" },
   { href: "/interviews", label: "Interview prep", icon: "message" },
   { href: "/dashboard", label: "My progress", icon: "chart" },
 ] as const;
 
-export const quickLinks = [
-  { href: "/playground/closures", label: "JavaScript closures practice", icon: "code" },
-  { href: "/playground#arrays", label: "Array challenges", icon: "flask" },
-] as const;
-
 export const headerLinks = [
   { href: "/roadmap", label: "Learn", sections: ["/roadmap", "/learn"] },
-  { href: "/playground", label: "Practice", sections: ["/playground"] },
   { href: "/interviews", label: "Interview prep", sections: ["/interviews"] },
   { href: "/dashboard", label: "Progress", sections: ["/dashboard"] },
 ] as const;
@@ -55,7 +48,6 @@ export type SearchEntry = { href: string; label: string; detail: string; keyword
 
 export const searchItems: SearchEntry[] = [
   ...workspaceLinks.map(({ href, label }) => ({ href, label, detail: "Page" })),
-  ...quickLinks.map(({ href, label }) => ({ href, label, detail: "Quick access" })),
   ...modules.map(({ id, title, description }) => ({
     href: "/roadmap#" + moduleAnchor(id),
     label: title,

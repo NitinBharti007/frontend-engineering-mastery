@@ -14,10 +14,10 @@ export const metadata: Metadata = {
 export default function ClosuresPracticePage() {
   return (
     <div className="doc-study-page doc-practice-page">
-      <Breadcrumb area="Coding lab" title="Closures" />
+      <Breadcrumb area="Advanced JavaScript" title="Closures" />
       <header className="doc-study-header">
-        <Link href="/playground" className="doc-inline-link mb-3 text-sm">
-          <ArrowLeft size={15} aria-hidden="true" /> Back to coding lab
+        <Link href="/roadmap#module-05" className="doc-inline-link mb-3 text-sm">
+          <ArrowLeft size={15} aria-hidden="true" /> Advanced JavaScript roadmap
         </Link>
         <h1>JavaScript closures</h1>
         <p>
@@ -26,7 +26,11 @@ export default function ClosuresPracticePage() {
         </p>
       </header>
       <ClosureLesson />
-      <CoreFooter note="Module 05 · Practice exercise" href="/playground" label="Coding lab" />
+      <CoreFooter
+        note="Module 05 · Practice exercise"
+        href="/roadmap#module-05"
+        label="Back to module"
+      />
     </div>
   );
 }

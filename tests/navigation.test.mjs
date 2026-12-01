@@ -20,8 +20,8 @@ test("all 20 modules have stable, unique anchors", () => {
   assert.equal(new Set(modules.map(({ id }) => moduleAnchor(id))).size, 20);
 });
 
-test("all 28 indexed destinations are unique and route files exist", () => {
-  assert.equal(searchItems.length, 28);
+test("all 25 indexed destinations are unique and route files exist", () => {
+  assert.equal(searchItems.length, 25);
   assert.equal(new Set(searchItems.map(({ href }) => href)).size, 28);
   for (const { href } of searchItems) {
     const path = href.split("#")[0];
@@ -31,9 +31,10 @@ test("all 28 indexed destinations are unique and route files exist", () => {
 
 test("search supports case-insensitive multiword queries and empty results", () => {
   assert.equal(searchHandbook("  EVENT loop ")[0]?.href, "/roadmap#module-06");
-  assert.ok(searchHandbook("closures").some(({ href }) => href === "/playground/closures"));
+  assert.ok(searchHandbook("closures").some(({ href }) => href === "/roadmap#module-05"));
   assert.equal(searchHandbook("does-not-exist").length, 0);
-  assert.equal(searchHandbook("").length, 28);
+  assert.ok(searchItems.every(({ href }) => !href.startsWith("/playground")));
+  assert.equal(searchHandbook("").length, 25);
 });
 
 test("route matching respects segment boundaries and excludes hash shortcuts", () => {

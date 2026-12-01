@@ -11,7 +11,6 @@ import {
   Globe,
   Layers,
   MessageSquareText,
-  SquareTerminal,
 } from "lucide-react";
 import { studyTasks } from "@/lib/core-data";
 import { chapters, chapterHref, chaptersForModule } from "@/lib/curriculum";
@@ -129,14 +128,6 @@ export function HomeLearning() {
       <section className="doc-home-section doc-practice-section" aria-labelledby="practice-title">
         <h2 id="practice-title">Put it into practice</h2>
         <div className="doc-practice-links">
-          <Link href="/playground" className="doc-practice-link">
-            <SquareTerminal size={19} strokeWidth={1.7} aria-hidden="true" />
-            <span>
-              <strong>Coding playground</strong>
-              <small>Run examples and solve challenges.</small>
-            </span>
-            <ArrowRight size={15} className="doc-link-arrow" aria-hidden="true" />
-          </Link>
           <Link href="/interviews" className="doc-practice-link">
             <MessageSquareText size={19} strokeWidth={1.7} aria-hidden="true" />
             <span>

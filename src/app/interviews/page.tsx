@@ -21,9 +21,9 @@ export default function InterviewsPage() {
       </header>
       <InterviewQuestions />
       <CoreFooter
-        note="Sample question bank · 6 questions, full bank planned"
-        href="/playground"
-        label="Try coding challenges"
+        note="Question bank · Additional questions will accompany published chapters"
+        href="/learn"
+        label="Return to the handbook"
       />
     </div>
   );

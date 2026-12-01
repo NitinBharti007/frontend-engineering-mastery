@@ -17,7 +17,13 @@ async function get(path) {
   return response;
 }
 
-for (const path of ["/", "/roadmap", "/learn", "/playground", "/interviews"]) {
+for (const path of [
+  "/",
+  "/roadmap",
+  "/learn",
+  "/learn/web-internet-fundamentals/urls-domains-and-dns",
+  "/interviews",
+]) {
   const response = await get(path);
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
   assert.equal(response.headers.get("x-frame-options"), "DENY");
@@ -36,7 +42,7 @@ const robots = await (await get("/robots.txt")).text();
 assert.equal(robots.includes("Disallow: /\n"), !indexable);
 const sitemap = await (await get("/sitemap.xml")).text();
 assert.equal(sitemap.includes("<loc>"), indexable);
-assert.ok(!/\/account<|\/auth<|\/dashboard</.test(sitemap));
+assert.ok(!/\/account<|\/auth<|\/dashboard<|\/playground(?:\/[^<]*)?</.test(sitemap));
 const auth = await get("/auth");
 assert.equal((await auth.text()).includes("Accounts not configured"), !accounts);
 const image = await get("/opengraph-image");

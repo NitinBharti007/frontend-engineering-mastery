@@ -5,7 +5,7 @@ import { ArrowRight, Check, ChevronDown } from "lucide-react";
 import { CopyablePre } from "./copyable-pre";
 import { CodeEditor } from "./code-editor";
 import { usePreview } from "./use-preview";
-import { challengeModes, challengeSpecs, type ChallengeMode } from "@/lib/practice-model";
+import { challengeSpecs, type ChallengeMode } from "@/lib/practice-model";
 import { learningProgress, useLearningProgress } from "@/lib/learning-progress";
 
 export function PracticeChallenge({ mode }: { mode: ChallengeMode }) {
@@ -99,50 +99,3 @@ export function PracticeChallenge({ mode }: { mode: ChallengeMode }) {
   );
 }
 
-export function CodingChallenge() {
-  const [mode, setMode] = useState<ChallengeMode>("test");
-  const progress = useLearningProgress();
-  return (
-    <section id="arrays" className="learning-practice" aria-labelledby="challenges-title">
-      <div className="core-row core-between core-wrap">
-        <h2 id="challenges-title" className="doc-practice-heading">
-          Coding challenges
-        </h2>
-        <span className="core-small core-muted">
-          {
-            challengeModes.filter((item) => progress.activities.includes(challengeSpecs[item].id))
-              .length
-          }
-          /{challengeModes.length} passed
-        </span>
-      </div>
-      <p className="doc-practice-intro">
-        Choose a problem, read its examples, write your solution and run the tests. If you get
-        stuck, reveal a hint before looking at the reference solution.
-      </p>
-      <p className="doc-challenge-group-label">JavaScript · Arrays · Easy</p>
-      <div className="learning-challenge-picker" role="group" aria-label="Coding challenges">
-        {challengeModes.map((item) => (
-          <button
-            key={item}
-            type="button"
-            className="learning-challenge-option"
-            aria-pressed={item === mode}
-            onClick={() => setMode(item)}
-          >
-            <span className="doc-challenge-option-name">
-              <strong>{challengeSpecs[item].title}</strong>
-              <small>{challengeSpecs[item].cases.length} test cases</small>
-            </span>
-            {progress.activities.includes(challengeSpecs[item].id) ? (
-              <Check size={16} className="text-success" aria-label="Passed" />
-            ) : (
-              <ArrowRight size={16} aria-hidden="true" />
-            )}
-          </button>
-        ))}
-      </div>
-      <PracticeChallenge key={mode} mode={mode} />
-    </section>
-  );
-}

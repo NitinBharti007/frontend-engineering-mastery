@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-for (const route of ["/", "/roadmap", "/auth", "/dashboard", "/playground"]) {
+for (const route of ["/", "/roadmap", "/auth", "/dashboard", "/learn", "/interviews"]) {
   test("WCAG A/AA accessibility and responsive layout: " + route, async ({ page }, info) => {
     await page.goto(route);
     await expect(page.getByRole("main")).toBeVisible();
@@ -53,7 +53,9 @@ for (const route of [
   "/roadmap",
   "/auth",
   "/dashboard",
-  "/playground",
+  "/learn",
+  "/interviews",
+  "/playground/closures",
   "/learn/web-internet-fundamentals/understanding-the-internet-and-the-web",
   "/learn/web-internet-fundamentals/http-https-and-connection-lifecycle",
   "/learn/system-design-architecture/introduction-to-frontend-system-design",

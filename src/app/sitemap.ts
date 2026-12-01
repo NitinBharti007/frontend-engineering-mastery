@@ -9,7 +9,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/",
     "/roadmap",
     "/learn",
-    "/playground",
     "/interviews",
     ...chapters.map(chapterHref),
   ].map((path) => ({ url: new URL(path, origin).href }));

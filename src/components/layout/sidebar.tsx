@@ -7,7 +7,6 @@ import {
   House,
   Map,
   MessageSquareText,
-  SquareTerminal,
   X,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
@@ -20,7 +19,6 @@ const icons = {
   home: House,
   map: Map,
   book: BookOpen,
-  terminal: SquareTerminal,
   message: MessageSquareText,
   chart: ChartNoAxesColumnIncreasing,
 };

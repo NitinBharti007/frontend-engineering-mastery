@@ -54,17 +54,16 @@ test("keyboard search, mobile navigation and theme switch", async ({ page }) => 
   await page.keyboard.press("Escape");
   await expect(drawer).not.toBeVisible();
 });
-test("coding challenge executes in the browser sandbox", async ({ page }) => {
-  await page.goto("/playground");
-  await expect(page.getByText("Guest · this device").first()).toBeVisible();
-  const editor = page.getByRole("region", { name: "Challenge editor" });
-  await editor
-    .getByRole("textbox")
-    .fill("function removeDuplicates(arr) { return [...new Set(arr)]; }");
-  await editor.getByRole("button", { name: "Run tests" }).click();
-  await expect(editor.getByRole("status").filter({ hasText: /^5\/5 passed$/ })).toBeVisible();
-  await expect(editor.getByText("PASS", { exact: true })).toHaveCount(5);
-  await expect(page.getByText("Previously passed")).toBeVisible();
+test("published URL example executes in the browser sandbox", async ({ page }) => {
+  await page.goto("/learn/web-internet-fundamentals/urls-domains-and-dns");
+  const editor = page.getByRole("region", { name: "JavaScript experiment" });
+  await editor.getByRole("button", { name: "Run code" }).click();
+  await expect(editor.locator(".core-console pre")).toHaveText(
+    "shop.example.com\nhttps://shop.example.com\nprice",
+  );
+  await editor.getByRole("textbox").fill('console.log(new URL("https://example.com/a").pathname);');
+  await editor.getByRole("button", { name: "Run code" }).click();
+  await expect(editor.locator(".core-console pre")).toHaveText("/a");
 });
 
 test("overview hero and study checklist", async ({ page }) => {

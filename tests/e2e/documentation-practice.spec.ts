@@ -2,49 +2,21 @@ import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 for (const width of [320, 1440]) {
-  test("coding playground remains usable at " + width + "px", async ({ page }, info) => {
+  test("published JavaScript practice remains usable at " + width + "px", async ({ page }, info) => {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
-    await page.goto("/playground");
-    if (width === 320) {
-      await page.getByRole("button", { name: "Open navigation" }).click();
-      const drawer = page.getByRole("dialog", { name: "Navigation" });
-      await expect(drawer.getByRole("status")).toHaveText("Guest · this device");
-      await page.keyboard.press("Escape");
-      await expect(drawer).not.toBeVisible();
-    } else {
-      await expect(page.getByText("Guest · this device").first()).toBeVisible();
-    }
-    const picker = page.getByRole("group", { name: "Coding challenges" });
-    const editor = page.getByRole("region", { name: "Challenge editor" });
+    await page.goto("/learn/web-internet-fundamentals/urls-domains-and-dns");
+    const editor = page.getByRole("region", { name: "JavaScript experiment" });
     const input = editor.getByRole("textbox");
-    const first = picker.getByRole("button", { name: /Remove duplicates/ });
-    const second = picker.getByRole("button", { name: /Sum positive numbers/ });
-    await expect(first).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".doc-challenge-description")).toHaveCSS("border-top-width", "0px");
-    await input.fill("function removeDuplicates(arr) { return [...new Set(arr)]; }");
-    await editor.getByRole("button", { name: "Run tests" }).click();
-    await expect(editor.getByRole("status").filter({ hasText: /^5\/5 passed$/ })).toBeVisible();
-    await expect(editor.getByText("PASS", { exact: true })).toHaveCount(5);
-    await second.click();
-    await expect(second).toHaveAttribute("aria-pressed", "true");
-    await expect(input).toHaveValue(/function sumPositive/);
-    await expect(editor.getByText("Not run", { exact: true })).toBeVisible();
-    const prompt = page.locator(".doc-challenge-description");
-    await prompt.getByText("Hint 1", { exact: true }).click();
-    await expect(prompt.getByText(/Zero is not positive/)).toBeVisible();
-    await prompt.getByText("Reveal a reference solution", { exact: true }).click();
-    await prompt.getByRole("button", { name: "Load into editor" }).click();
-    await expect(input).toHaveValue(/numbers\.reduce/);
-    await editor.getByRole("button", { name: "Run tests" }).click();
-    await expect(editor.getByRole("status").filter({ hasText: /^5\/5 passed$/ })).toBeVisible();
+    await expect(input).toHaveValue(/new URL/);
+    await input.fill("console.log(6 * 7);");
+    await editor.getByRole("button", { name: "Run code" }).click();
+    await expect(editor.locator(".core-console pre")).toHaveText("42");
+    await input.fill("const =");
+    await editor.getByRole("button", { name: "Run code" }).click();
+    await expect(editor.locator(".core-console pre.error")).toBeVisible();
     await editor.getByRole("button", { name: "Reset", exact: true }).click();
-    await expect(input).toHaveValue(/return 0;/);
-    await page.reload();
-    await expect(first).toHaveAttribute("aria-pressed", "true");
-    await expect(first).toContainText("Remove duplicates");
-    await expect(page.getByText("Previously passed", { exact: true })).toBeVisible();
-    await expect(second.locator('[aria-label="Passed"]')).toHaveCount(1);
+    await expect(input).toHaveValue(/shop\.example\.com/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
       true,
     );
@@ -60,8 +32,8 @@ for (const width of [320, 1440]) {
     expect(
       axe.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((n) => n.target) })),
     ).toEqual([]);
-    await info.attach("playground-dark-" + width, {
-      body: await page.screenshot({ fullPage: true, animations: "disabled" }),
+    await info.attach("chapter-editor-dark-" + width, {
+      body: await editor.screenshot({ animations: "disabled" }),
       contentType: "image/png",
     });
   });
