@@ -1,89 +1,87 @@
 import { publicMetadata } from "@/lib/site-metadata";
 import { Breadcrumb, CoreFooter } from "@/components/learning/core-ui";
 import { CodingChallenge } from "@/components/learning/coding-challenge";
-import { ClosureLesson } from "@/components/learning/closure-lesson";
-import { PredictOutput, StepVisualizer } from "@/components/learning/mdx-interactions";
-import { lessonCode } from "@/lib/preview-runner";
+import { CodePlayground } from "@/components/learning/code-playground";
+import { EngineeringLabs } from "@/components/learning/engineering-labs";
+import { ArrowDownRight, CodeXml, FlaskConical, SquareTerminal } from "lucide-react";
 
 export const metadata = publicMetadata(
   "/playground",
   "Coding lab",
-  "Practice JavaScript with browser-based coding challenges and interactive execution traces.",
+  "Practice frontend engineering with tested JavaScript challenges, a free code editor and interactive handbook experiments.",
 );
+
+const starter = [
+  "// Change the numbers and run the code.",
+  "const numbers = [1, 2, 3];",
+  "const doubled = numbers.map((number) => number * 2);",
+  "",
+  "console.log(doubled);",
+].join("\n");
+
+const sections = [
+  {
+    href: "#arrays",
+    title: "Coding challenges",
+    description: "Solve a problem and run its test cases.",
+    Icon: SquareTerminal,
+  },
+  {
+    href: "#experiments",
+    title: "Code playground",
+    description: "Write your own JavaScript and inspect the output.",
+    Icon: CodeXml,
+  },
+  {
+    href: "#labs",
+    title: "Engineering labs",
+    description: "Explore interactive experiments from the handbook.",
+    Icon: FlaskConical,
+  },
+];
 
 export default function PlaygroundPage() {
   return (
-    <div className="doc-study-page doc-practice-page">
+    <div className="doc-study-page doc-practice-page doc-coding-lab">
       <Breadcrumb area="Practice" title="Coding lab" />
       <header className="doc-study-header">
-        <h1>Coding playground</h1>
-        <p>Solve JavaScript challenges, test your implementation and trace how programs execute.</p>
-        <nav className="doc-practice-index" aria-label="Practice sections">
-          <a href="#arrays">Coding challenges</a>
-          <a href="#experiments">Trace and experiment</a>
+        <h1>Coding lab</h1>
+        <p>
+          Practice what you learn. Solve problems, experiment with code, and investigate how
+          frontend systems behave.
+        </p>
+        <nav className="doc-lab-index" aria-label="Practice sections">
+          {sections.map(({ href, title, description, Icon }) => (
+            <a key={href} href={href}>
+              <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
+              <span>
+                <strong>{title}</strong>
+                <small>{description}</small>
+              </span>
+              <ArrowDownRight size={15} aria-hidden="true" />
+            </a>
+          ))}
         </nav>
       </header>
       <CodingChallenge />
-      <section className="learning-lab-section" id="experiments">
+      <section className="doc-lab-section" id="experiments" aria-labelledby="scratchpad-title">
         <div className="doc-section-heading">
-          <h2>Trace and experiment</h2>
+          <h2 id="scratchpad-title">Code playground</h2>
+          <span className="doc-quiet-label">JavaScript</span>
         </div>
         <p className="doc-practice-intro">
-          Follow the closure example step by step, predict its output and then run your own code.
+          Edit the code, select Run code, and read the console output below. Use console.log()
+          to inspect values, and Reset to restore the starting example.
         </p>
-        <StepVisualizer
-          title="Closure execution trace"
-          steps={[
-            {
-              title: "Create",
-              description: "Calling createCounter creates a lexical binding for count.",
-              code: "let count = 0;",
-              state: [
-                { label: "count", value: "0" },
-                { label: "Output", value: "—" },
-              ],
-            },
-            {
-              title: "Return",
-              description: "The returned function retains access to the binding.",
-              code: "return () => ++count;",
-              state: [
-                { label: "count", value: "0" },
-                { label: "Retained binding", value: "count" },
-              ],
-            },
-            {
-              title: "First call",
-              description: "The first call increments count and returns 1.",
-              code: "console.log(next());",
-              state: [
-                { label: "count", value: "1" },
-                { label: "Output", value: "1" },
-              ],
-            },
-            {
-              title: "Second call",
-              description: "The same retained binding is updated again.",
-              code: "console.log(next());",
-              state: [
-                { label: "count", value: "2" },
-                { label: "Output", value: "1, 2" },
-              ],
-            },
-          ]}
+        <CodePlayground
+          initialCode={starter}
+          filename="scratchpad.js"
+          title="JavaScript scratchpad"
         />
-        <PredictOutput
-          activityId="prediction.lab.closure"
-          code={lessonCode}
-          question="What is the output of the two console.log calls?"
-          options={["1, then 1", "1, then 2", "0, then 1"]}
-          correct={1}
-          explanation="Both calls update the same retained count binding."
-        />
-        <ClosureLesson />
       </section>
+      <EngineeringLabs />
       <CoreFooter
-        note="Local synchronous JavaScript only · practice evaluator, not a secure grader"
+        note="Practice exercises run locally in your browser."
         href="/interviews"
         label="Practice interviews"
       />

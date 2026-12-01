@@ -135,7 +135,7 @@ export function CurriculumRoadmap() {
                           </ul>
                         )}
                         {id === 5 && (
-                          <Link className="doc-inline-link text-xs" href="/playground#closures">
+                          <Link className="doc-inline-link text-xs" href="/playground/closures">
                             Practice closures <ArrowRight size={14} aria-hidden="true" />
                           </Link>
                         )}

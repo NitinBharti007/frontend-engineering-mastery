@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Check, ChevronDown } from "lucide-react";
 import { CopyablePre } from "./copyable-pre";
@@ -20,18 +19,18 @@ export function PracticeChallenge({ mode }: { mode: ChallengeMode }) {
       <article className="core-challenge doc-challenge-description">
         <div className="doc-challenge-meta">
           <span>
-            Challenge {challenge.number} · {challenge.difficulty}
+            {challenge.difficulty}
           </span>
           <span className={completed ? "text-success" : ""}>
             {completed && <Check size={14} aria-hidden="true" />}
             {completed ? "Previously passed" : "Not yet passed"}
           </span>
         </div>
-        <h2>{challenge.title}</h2>
+        <h3>{challenge.title}</h3>
         <p>{challenge.description}</p>
         <code className="doc-challenge-signature">{challenge.signature}</code>
         <section className="doc-challenge-examples" aria-label="Example inputs and outputs">
-          <h3>Examples</h3>
+          <h4>Examples</h4>
           {challenge.cases.slice(0, 2).map(({ name, input, expected }, i) => (
             <div className="doc-challenge-example" key={name}>
               <p>
@@ -106,9 +105,11 @@ export function CodingChallenge() {
   const [mode, setMode] = useState<ChallengeMode>("test");
   const progress = useLearningProgress();
   return (
-    <section id="arrays" className="learning-practice">
+    <section id="arrays" className="learning-practice" aria-labelledby="challenges-title">
       <div className="core-row core-between core-wrap">
-        <h2 className="doc-practice-heading">Choose a challenge</h2>
+        <h2 id="challenges-title" className="doc-practice-heading">
+          Coding challenges
+        </h2>
         <span className="core-small core-muted">
           {
             challengeModes.filter((item) => progress.activities.includes(challengeSpecs[item].id))
@@ -117,6 +118,11 @@ export function CodingChallenge() {
           /{challengeModes.length} passed
         </span>
       </div>
+      <p className="doc-practice-intro">
+        Choose a problem, read its examples, write your solution and run the tests. If you get
+        stuck, reveal a hint before looking at the reference solution.
+      </p>
+      <p className="doc-challenge-group-label">JavaScript · Arrays · Easy</p>
       <div className="learning-challenge-picker" role="group" aria-label="Coding challenges">
         {challengeModes.map((item) => (
           <button
@@ -126,10 +132,9 @@ export function CodingChallenge() {
             aria-pressed={item === mode}
             onClick={() => setMode(item)}
           >
-            <span className="doc-challenge-option-number">{challengeSpecs[item].number}</span>
             <span className="doc-challenge-option-name">
               <strong>{challengeSpecs[item].title}</strong>
-              <small>{challengeSpecs[item].difficulty}</small>
+              <small>{challengeSpecs[item].cases.length} test cases</small>
             </span>
             {progress.activities.includes(challengeSpecs[item].id) ? (
               <Check size={16} className="text-success" aria-label="Passed" />
@@ -140,9 +145,6 @@ export function CodingChallenge() {
         ))}
       </div>
       <PracticeChallenge key={mode} mode={mode} />
-      <Link href="/learn#closures" className="core-small text-primary">
-        ← Return to sample lesson
-      </Link>
     </section>
   );
 }

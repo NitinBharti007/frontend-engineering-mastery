@@ -33,7 +33,7 @@
 }
 .doc-practice-page .learning-challenge-option {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 9px;
   min-height: 52px;
@@ -48,9 +48,6 @@
 .doc-practice-page .learning-challenge-option[aria-pressed="true"] {
   background: var(--background);
   color: var(--foreground);
-}
-.doc-challenge-option-number {
-  font: 12px/1.5 var(--font-code);
 }
 .doc-challenge-option-name {
   display: grid;
@@ -101,7 +98,7 @@
 .doc-question-meta .text-success {
   color: var(--success);
 }
-.doc-challenge-description h2 {
+.doc-challenge-description h3 {
   font: 650 21px/1.3 var(--font-interface);
   letter-spacing: -0.025em;
   overflow-wrap: anywhere;
@@ -125,7 +122,7 @@
   gap: 7px;
   min-width: 0;
 }
-.doc-challenge-examples h3 {
+.doc-challenge-examples h4 {
   font-size: 14px;
   font-weight: 600;
 }
@@ -476,7 +473,7 @@
   letter-spacing: -0.025em;
   margin: 6px 0 8px;
 }
-.doc-closure-practice .core-lesson-section h3 {
+.doc-closure-practice .core-lesson-section h2 {
   font-size: 17px;
   font-weight: 600;
 }
@@ -488,4 +485,212 @@
 }
 .doc-closure-practice .core-lesson-section {
   margin-top: 16px;
+}
+
+/* Coding lab: three tasks, one compact directory, and no prototype widgets. */
+.doc-coding-lab .doc-study-header {
+  margin-bottom: 18px;
+}
+.doc-lab-index {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 10px;
+  margin-top: 12px;
+  padding-block: 6px;
+  border-block: 1px solid var(--border);
+}
+.doc-lab-index a {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 8px 6px;
+  border-radius: 5px;
+  transition: background-color 150ms ease;
+}
+.doc-lab-index a:hover {
+  background: var(--muted);
+}
+.doc-lab-index a > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--primary);
+}
+.doc-lab-index a > svg:last-child {
+  color: var(--muted-foreground);
+}
+.doc-lab-index a > span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.doc-lab-index strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.doc-lab-index small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.doc-coding-lab .learning-practice > .doc-practice-intro {
+  margin: 0;
+}
+.doc-challenge-group-label {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.doc-lab-section {
+  min-width: 0;
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.doc-lab-section .learning-experiment {
+  margin: 0;
+}
+.doc-lab-section .learning-experiment > .core-row > strong {
+  font-size: 13px;
+}
+.doc-lab-section .core-codebox {
+  min-width: 0;
+}
+.doc-lab-section .core-editor {
+  min-height: 180px;
+}
+.doc-lab-directory {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.doc-lab-category {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.doc-lab-category h3 {
+  font-size: 15px;
+  font-weight: 650;
+  margin: 0 0 4px;
+}
+.doc-lab-chapters {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.doc-lab-chapter {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 8px;
+  padding: 10px 0;
+  min-width: 0;
+  border-bottom: 1px solid var(--border);
+}
+.doc-lab-chapter:last-child {
+  border-bottom: 0;
+}
+.doc-lab-chapter-id {
+  color: var(--muted-foreground);
+  font: 11px/1.8 var(--font-code);
+}
+.doc-lab-chapter-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.doc-lab-chapter-body h4 {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.doc-lab-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  list-style: none;
+  padding: 0;
+  margin: 2px 0 0;
+}
+.doc-lab-links li {
+  min-width: 0;
+  max-width: 100%;
+}
+.doc-lab-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  color: var(--primary);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.doc-lab-links a > svg {
+  flex-shrink: 0;
+}
+.doc-lab-links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.doc-lab-extra {
+  display: grid;
+  gap: 5px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.doc-lab-extra h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.doc-lab-extra p {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.doc-lab-extra a {
+  min-height: 36px;
+  font-size: 13px;
+}
+.doc-closure-practice {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+@media (max-width: 760px) {
+  .doc-lab-index {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .doc-lab-index a {
+    min-height: 44px;
+    padding-block: 7px;
+  }
+  .doc-lab-links a {
+    min-height: 40px;
+  }
+}
+@media (max-width: 560px) {
+  .doc-lab-section {
+    margin-top: 18px;
+    padding-top: 12px;
+  }
+  .doc-lab-chapter {
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 6px;
+  }
+  .doc-lab-links {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .doc-lab-links a,
+  .doc-lab-extra a {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .doc-lab-index a {
+    transition: none;
+  }
 }

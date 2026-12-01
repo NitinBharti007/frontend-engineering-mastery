@@ -31,7 +31,7 @@ test("all 28 indexed destinations are unique and route files exist", () => {
 
 test("search supports case-insensitive multiword queries and empty results", () => {
   assert.equal(searchHandbook("  EVENT loop ")[0]?.href, "/roadmap#module-06");
-  assert.ok(searchHandbook("closures").some(({ href }) => href === "/playground#closures"));
+  assert.ok(searchHandbook("closures").some(({ href }) => href === "/playground/closures"));
   assert.equal(searchHandbook("does-not-exist").length, 0);
   assert.equal(searchHandbook("").length, 28);
 });

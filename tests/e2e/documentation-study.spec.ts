@@ -23,9 +23,9 @@ for (const width of [320, 768, 1440]) {
       "aria-pressed",
       "true",
     );
-    const module = roadmap.locator("#module-01");
-    await module.getByRole("button").click();
-    await expect(module.getByRole("button")).toHaveAttribute("aria-pressed", "true");
+    const moduleRow = roadmap.locator("#module-01");
+    await moduleRow.getByRole("button").click();
+    await expect(moduleRow.getByRole("button")).toHaveAttribute("aria-pressed", "true");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
       true,
     );

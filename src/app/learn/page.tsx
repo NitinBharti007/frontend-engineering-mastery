@@ -30,7 +30,7 @@ export default function LearnPage() {
           </Link>
         </div>
         <div id="closures" className="doc-library-more">
-          <Link href="/playground#closures" className="doc-inline-link">
+          <Link href="/playground/closures" className="doc-inline-link">
             Practice JavaScript closures in the coding lab →
           </Link>
         </div>

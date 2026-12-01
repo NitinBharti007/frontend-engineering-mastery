@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { useState } from "react";
-import { CoreHeading } from "./core-ui";
 import { CodePlayground } from "./code-playground";
-import { KnowledgeCheck } from "./mdx-interactions";
+import { KnowledgeCheck, PredictOutput, StepVisualizer } from "./mdx-interactions";
 import { lessonCode } from "@/lib/preview-runner";
 import { learningProgress, useLearningProgress } from "@/lib/learning-progress";
 
@@ -121,15 +120,9 @@ export function ClosureLesson() {
   const progress = useLearningProgress();
   return (
     <article className="core-lesson-content doc-closure-practice" id="closures">
-      <CoreHeading
-        level={2}
-        eyebrow="JavaScript / Practice"
-        title="Closure practice"
-        description="How JavaScript retains access to lexical bindings and how that concept powers practical frontend engineering."
-      />
       <section className="core-lesson-section" id="mental">
         <p className="eyebrow !text-primary">01 / Mental model</p>
-        <h3>What is a closure?</h3>
+        <h2>What is a closure?</h2>
         <p>
           A closure is the combination of a function and access to its surrounding lexical
           environment. The returned function can continue to access an outer variable even after the
@@ -143,11 +136,60 @@ export function ClosureLesson() {
       </section>
       <section className="core-lesson-section" id="experiment">
         <p className="eyebrow !text-primary">02 / Experiment</p>
-        <h3>Make the code your own.</h3>
+        <h2>Make the code your own.</h2>
         <p>
           Change the initial value or call the function again. Run the example and compare the
           output with your prediction.
         </p>
+        <StepVisualizer
+          title="Closure execution trace"
+          steps={[
+            {
+              title: "Create",
+              description: "Calling createCounter creates a lexical binding for count.",
+              code: "let count = 0;",
+              state: [
+                { label: "count", value: "0" },
+                { label: "Output", value: "—" },
+              ],
+            },
+            {
+              title: "Return",
+              description: "The returned function retains access to the binding.",
+              code: "return () => ++count;",
+              state: [
+                { label: "count", value: "0" },
+                { label: "Retained binding", value: "count" },
+              ],
+            },
+            {
+              title: "First call",
+              description: "The first call increments count and returns 1.",
+              code: "console.log(next());",
+              state: [
+                { label: "count", value: "1" },
+                { label: "Output", value: "1" },
+              ],
+            },
+            {
+              title: "Second call",
+              description: "The same retained binding is updated again.",
+              code: "console.log(next());",
+              state: [
+                { label: "count", value: "2" },
+                { label: "Output", value: "1, 2" },
+              ],
+            },
+          ]}
+        />
+        <PredictOutput
+          activityId="prediction.lab.closure"
+          code={lessonCode}
+          question="What is the output of the two console.log calls?"
+          options={["1, then 1", "1, then 2", "0, then 1"]}
+          correct={1}
+          explanation="Both calls update the same retained count binding."
+        />
         <CodePlayground
           initialCode={lessonCode}
           filename="counter.js"
@@ -156,7 +198,7 @@ export function ClosureLesson() {
       </section>
       <section className="core-lesson-section" id="production">
         <p className="eyebrow !text-primary">03 / Production thinking</p>
-        <h3>From counter to debouncing.</h3>
+        <h2>From counter to debouncing.</h2>
         <p>
           In a search field, a closure can preserve a timer between calls. Debouncing reduces
           repeated requests by waiting until the user stops typing. A production implementation also
@@ -170,7 +212,7 @@ export function ClosureLesson() {
       </section>
       <section className="core-lesson-section" id="knowledge">
         <p className="eyebrow !text-primary">04 / Check your understanding</p>
-        <h3>Why does the count persist?</h3>
+        <h2>Why does the count persist?</h2>
         <KnowledgeCheck
           activityId="quiz.closure-binding"
           question="Why does the count persist?"

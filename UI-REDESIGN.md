@@ -162,6 +162,18 @@ selection, a close action, Escape dismissal and focus restoration. Retain native
 forced-colors mode and on older desktop browsers. Exercise real touch input in browser tests,
 including a simulated missing-feature path and a dark-mode picker screenshot.
 
+### Coding lab organization
+
+- Provide three clearly named destinations within the coding lab: tested coding challenges,
+  a free JavaScript scratchpad and a directory of published engineering labs.
+- Group the two existing challenges by topic and difficulty without prototype numbering.
+  Link the engineering directory to compiled handbook headings so each experiment retains
+  its original explanation and context. Do not present planned topics as available.
+- Move the closure theory, trace, prediction, editor and quiz to a dedicated practice page
+  until the Advanced JavaScript chapter is published. Preserve legacy fragments, search
+  discovery, all existing completion identifiers and the isolated JavaScript runner.
+- Test navigation, execution, error recovery, deep links and the responsive layout in both themes.
+
 ## Acceptance
 
 Keep issue #56 open until all batches pass. Preserve #39 and #47. Verify all nine published
