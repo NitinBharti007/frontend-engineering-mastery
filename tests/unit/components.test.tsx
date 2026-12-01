@@ -82,7 +82,7 @@ describe("learning components", () => {
       expect(input).toHaveValue(spec.solution);
       await user.click(editor.getByRole("button", { name: /^Reset$/ }));
       expect(input).toHaveValue(spec.starter);
-      expect(editor.getByRole("status")).toHaveTextContent("Not run");
+      expect(editor.getByText("Not run", { exact: true })).toHaveAttribute("role", "status");
     });
   }
   it("records only correct quiz completion and resets selection", async () => {

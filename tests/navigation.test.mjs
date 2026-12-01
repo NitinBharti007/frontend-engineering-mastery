@@ -22,7 +22,7 @@ test("all 20 modules have stable, unique anchors", () => {
 
 test("all 25 indexed destinations are unique and route files exist", () => {
   assert.equal(searchItems.length, 25);
-  assert.equal(new Set(searchItems.map(({ href }) => href)).size, 28);
+  assert.equal(new Set(searchItems.map(({ href }) => href)).size, searchItems.length);
   for (const { href } of searchItems) {
     const path = href.split("#")[0];
     assert.ok(existsSync("src/app" + (path === "/" ? "" : path) + "/page.tsx"), href);

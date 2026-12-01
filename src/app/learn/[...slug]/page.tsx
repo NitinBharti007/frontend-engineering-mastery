@@ -49,7 +49,6 @@ export default function ChapterPage({ params }: Props) {
   );
 }
 
-
 async function ChapterContent({ params }: Props) {
   const { chapter, page } = findChapter((await params).slug);
   const Body = page.data.body;

@@ -110,10 +110,11 @@
   color: color-mix(in srgb, var(--shiki-light, var(--foreground)) 70%, var(--foreground));
   font-style: var(--shiki-light-font-style, normal);
 }
+/* Shiki emits inline light-theme colors. Override them when the dark theme is active. */
 .dark .learning-snippet .shiki code span,
 .dark .learning-snippet code.shiki span,
 .dark .fem-mdx code.shiki span {
-  color: var(--shiki-dark, inherit);
+  color: color-mix(in srgb, var(--shiki-dark, var(--foreground)) 70%, var(--foreground)) !important;
   font-style: var(--shiki-dark-font-style, normal);
 }
 .learning-snippet .line.highlighted {

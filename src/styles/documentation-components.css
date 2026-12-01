@@ -287,7 +287,6 @@
 .fem-mdx .core-quiz label {
   border-color: transparent;
   border-radius: 5px;
-  min-height: 42px;
   background: var(--background);
 }
 .fem-mdx .core-quiz label:has(input:checked) {
