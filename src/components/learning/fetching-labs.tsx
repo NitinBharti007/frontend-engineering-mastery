@@ -97,9 +97,9 @@ export function RequestScheduleLab() {
         <span className="eyebrow">Mission · Open the workspace</span>
         <strong>Can Ravi load three independent sections faster?</strong>
         <p>
-          Predict which strategy finishes first. Change the strategy and compare the start and finish
-          times on the same 1,300 millisecond scale. A bar is a request in flight, not downloaded
-          bytes.
+          Predict which strategy finishes first. Change the strategy and compare the start and
+          finish times on the same 1,300 millisecond scale. A bar is a request in flight, not
+          downloaded bytes.
         </p>
       </div>
       <Choices label="Request strategy" choices={schedules} value={mode} onChange={setMode} />
@@ -117,12 +117,17 @@ export function RequestScheduleLab() {
           <div className="fetch-timeline-row" key={name}>
             <div className="core-row core-between core-wrap">
               <strong>{name}</strong>
-              <span>{start}–{end} ms</span>
+              <span>
+                {start}–{end} ms
+              </span>
             </div>
             <div className="fetch-timeline-track" aria-hidden="true">
               <span
                 key={mode}
-                style={{ marginLeft: (start / 1300) * 100 + "%", width: ((end - start) / 1300) * 100 + "%" }}
+                style={{
+                  marginLeft: (start / 1300) * 100 + "%",
+                  width: ((end - start) / 1300) * 100 + "%",
+                }}
               />
             </div>
           </div>
@@ -139,8 +144,8 @@ export function RequestScheduleLab() {
             ? "All three durations are added."
             : mode === "limited"
               ? "Activity starts at 400 ms when the first slot becomes free."
-              : "All three start at zero; the slowest request sets the completion time."}
-          {" "}These are simulated durations, not measurements of a real network.
+              : "All three start at zero; the slowest request sets the completion time."}{" "}
+          These are simulated durations, not measurements of a real network.
         </p>
       </div>
       <div className="story-action-row">
@@ -210,7 +215,11 @@ export function SearchRaceLab() {
         </div>
         {step > 0 && (
           <div className="architecture-provider-arrow fetch-message" key={step + policy}>
-            {step <= 2 ? <ArrowDown size={22} aria-hidden="true" /> : <ArrowUp size={22} aria-hidden="true" />}
+            {step <= 2 ? (
+              <ArrowDown size={22} aria-hidden="true" />
+            ) : (
+              <ArrowUp size={22} aria-hidden="true" />
+            )}
             <span>
               {step === 1
                 ? "Browser to service · GET /tasks?q=Design · Request 1"
@@ -232,7 +241,14 @@ export function SearchRaceLab() {
         </div>
       </div>
       <div className="story-insight" role="status">
-        <strong>At {state.time} ms · {state.mismatch ? "Wrong result" : step === 4 ? "Latest result preserved" : raceSteps[step]}</strong>
+        <strong>
+          At {state.time} ms ·{" "}
+          {state.mismatch
+            ? "Wrong result"
+            : step === 4
+              ? "Latest result preserved"
+              : raceSteps[step]}
+        </strong>
         <p>{messages[step]}</p>
       </div>
       <StepControls step={step} last={4} onChange={setStep} />
@@ -344,14 +360,22 @@ export function RetryPolicyLab() {
       <div className="web-flow-detail">
         {attempts.map((attempt, index) => (
           <div className="architecture-provider-node" key={index}>
-            <strong>Attempt {index + 1} · Start at {attempt.start} ms</strong>
+            <strong>
+              Attempt {index + 1} · Start at {attempt.start} ms
+            </strong>
             <p>Result: {attempt.outcome}</p>
             <p>{attempt.note}</p>
           </div>
         ))}
       </div>
       <div className="story-insight" role="status">
-        <strong>{current.outcome === "200" ? "Recovered" : step === trace.length - 1 ? "Stop retrying" : "Retry scheduled"}</strong>
+        <strong>
+          {current.outcome === "200"
+            ? "Recovered"
+            : step === trace.length - 1
+              ? "Stop retrying"
+              : "Retry scheduled"}
+        </strong>
         <p>{current.note}</p>
       </div>
       <StepControls step={step} last={trace.length - 1} onChange={setStep} />
@@ -394,15 +418,27 @@ export function PartialBoardLab() {
           <strong>Task list · {board.taskRequests} request(s)</strong>
           {board.tasks === "ready" ? (
             initialTasks().map((task) => (
-              <p key={task.id}>{task.title} · {task.status}</p>
+              <p key={task.id}>
+                {task.title} · {task.status}
+              </p>
             ))
           ) : (
-            <p>{board.tasks === "failed" ? "Task service unavailable. Cannot show the board." : "Not loaded"}</p>
+            <p>
+              {board.tasks === "failed"
+                ? "Task service unavailable. Cannot show the board."
+                : "Not loaded"}
+            </p>
           )}
         </div>
         <div className="architecture-provider-node">
           <strong>Members · {board.memberRequests} request(s)</strong>
-          <p>{board.members === "ready" ? "Ravi · Available" : board.members === "failed" ? "Member data unavailable" : "Not loaded"}</p>
+          <p>
+            {board.members === "ready"
+              ? "Ravi · Available"
+              : board.members === "failed"
+                ? "Member data unavailable"
+                : "Not loaded"}
+          </p>
         </div>
       </div>
       <StoryBeat
@@ -427,8 +463,10 @@ export function PartialBoardLab() {
                 : "Board ready"}
         </strong>
         <p>
-          {board.taskRequests + board.memberRequests} total requests.
-          {" "}{stage === 2 ? "Only the failed section was retried; recovery succeeded in this fixture." : "Each section has an independent outcome."}
+          {board.taskRequests + board.memberRequests} total requests.{" "}
+          {stage === 2
+            ? "Only the failed section was retried; recovery succeeded in this fixture."
+            : "Each section has an independent outcome."}
         </p>
       </div>
       <div className="story-action-row">

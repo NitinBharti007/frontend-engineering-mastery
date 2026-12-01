@@ -100,6 +100,12 @@ Credit inspiration without reproducing third-party material; build original demo
   Test at narrow mobile widths, use comfortable touch targets, prevent overflow, and keep
   visual and textual state consistent. Animate only state changes, only when the learner
   permits motion, and never block reading or controls on completion of animation.
+- Interactive lesson action buttons must adapt to their available content width, not just the
+  viewport breakpoint. Use a minimum 44 CSS pixel touch target, wrap long labels without
+  truncation, keep icons readable and buttons separated, and preserve keyboard focus and
+  disabled/selected states. Test narrow phones, tablets, desktop and wide layouts, including
+  touch interactions, dark mode and all major success and failure states. Do not hide overflow
+  as a substitute for fitting the controls.
 - Reserve the entire movement path around each request, response or illustrated delivery.
   Allow long payloads and endpoint names to wrap without clipping. Verify sender, receiver,
   arrow and message remain separate at the start, middle and end of each animation. Check

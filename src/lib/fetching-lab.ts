@@ -62,7 +62,8 @@ export function inputSchedule(policy: InputPolicy) {
   return { events, sends, interval };
 }
 
-export type RetryScenario = "temporary" | "limited" | "timeout" | "forbidden" | "write" | "persistent";
+export type RetryScenario =
+  "temporary" | "limited" | "timeout" | "forbidden" | "write" | "persistent";
 
 type Attempt = { start: number; outcome: string; note: string };
 
@@ -106,8 +107,7 @@ export type BoardScenario = "healthy" | "members" | "tasks";
 
 export function boardRecovery(scenario: BoardScenario, stage: number) {
   const tasks = stage === 0 ? "idle" : stage === 1 && scenario === "tasks" ? "failed" : "ready";
-  const members =
-    stage === 0 ? "idle" : stage === 1 && scenario === "members" ? "failed" : "ready";
+  const members = stage === 0 ? "idle" : stage === 1 && scenario === "members" ? "failed" : "ready";
   const taskRequests = stage === 0 ? 0 : stage === 2 && scenario === "tasks" ? 2 : 1;
   const memberRequests = stage === 0 ? 0 : stage === 2 && scenario === "members" ? 2 : 1;
   return { tasks, members, taskRequests, memberRequests };

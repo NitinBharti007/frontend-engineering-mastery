@@ -15,7 +15,9 @@ test("independent requests overlap and two slots enforce the illustrated limit",
   assert.equal(limited.total, 700);
   assert.deepEqual(limited.timeline[2], { name: "Activity", start: 400, end: 700 });
   for (let time = 0; time < limited.total; time++) {
-    assert.ok(limited.timeline.filter((request) => request.start <= time && time < request.end).length <= 2);
+    assert.ok(
+      limited.timeline.filter((request) => request.start <= time && time < request.end).length <= 2,
+    );
   }
 });
 
@@ -36,7 +38,10 @@ test("debounce preserves the final burst value while leading throttle can suppre
 });
 
 test("retry trace honors bounded attempts, sample jitter, rate guidance and safe methods", () => {
-  assert.deepEqual(retryTrace("temporary").map((attempt) => attempt.start), [0, 480, 1420]);
+  assert.deepEqual(
+    retryTrace("temporary").map((attempt) => attempt.start),
+    [0, 480, 1420],
+  );
   assert.equal(retryTrace("temporary").at(-1).outcome, "200");
   assert.equal(retryTrace("persistent").length, 3);
   assert.equal(retryTrace("persistent").at(-1).outcome, "503");

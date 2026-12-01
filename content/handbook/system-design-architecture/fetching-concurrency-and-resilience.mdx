@@ -72,11 +72,7 @@ The third starts at 1,000 ms and finishes at 1,300 ms.
 If the reads do not depend on one another, start them together:
 
 ```js
-const [tasks, members, activity] = await Promise.all([
-  getTasks(),
-  getMembers(),
-  getActivity(),
-]);
+const [tasks, members, activity] = await Promise.all([getTasks(), getMembers(), getActivity()]);
 ```
 
 The array expressions call all three functions before the outer await. Promise.all
@@ -134,10 +130,7 @@ status indicates failure. A response body can also be malformed or fail validati
 
 ```js
 async function getTask(id, signal) {
-  const response = await fetch(
-    "/api/tasks/" + encodeURIComponent(id),
-    { signal },
-  );
+  const response = await fetch("/api/tasks/" + encodeURIComponent(id), { signal });
 
   if (!response.ok) {
     throw new Error("HTTP " + response.status);
@@ -165,12 +158,12 @@ response represent different states. Do not interpret a failed read as an empty 
 A race condition occurs when the outcome depends on the timing or ordering of operations.
 Here is the exact order of a TaskSpace search:
 
-| Clock | Event | User intent |
-| --- | --- | --- |
-| 0 ms | Request 1 starts for Design | Design |
-| 100 ms | Request 2 starts for Review | Review |
-| 300 ms | Request 2 returns Review data model | Review |
-| 900 ms | Request 1 returns Design task API | Review |
+| Clock  | Event                               | User intent |
+| ------ | ----------------------------------- | ----------- |
+| 0 ms   | Request 1 starts for Design         | Design      |
+| 100 ms | Request 2 starts for Review         | Review      |
+| 300 ms | Request 2 returns Review data model | Review      |
+| 900 ms | Request 1 returns Design task API   | Review      |
 
 If every result writes directly to the same state, the older Design result replaces the
 correct Review result at 900 ms. This is a logical race, not a broken network.
@@ -224,7 +217,9 @@ real network. It runs synchronously in the handbook's isolated JavaScript worker
 
 <CodePlayground
   title="Run the latest-request guard"
-  initialCode={'let latest = 0;\nlet visible = "";\nconst first = ++latest;\nconst second = ++latest;\nfunction receive(id, title) {\n  if (id === latest) visible = title;\n}\nreceive(second, "Review data model");\nreceive(first, "Design task API");\nconsole.log(visible);'}
+  initialCode={
+    'let latest = 0;\nlet visible = "";\nconst first = ++latest;\nconst second = ++latest;\nfunction receive(id, title) {\n  if (id === latest) visible = title;\n}\nreceive(second, "Review data model");\nreceive(first, "Design task API");\nconsole.log(visible);'
+  }
 />
 
 Expected output: Review data model. Remove the condition and run again: Design task
@@ -246,10 +241,9 @@ async function runSearch(query) {
   controller = current;
 
   try {
-    const response = await fetch(
-      "/api/tasks?q=" + encodeURIComponent(query),
-      { signal: current.signal },
-    );
+    const response = await fetch("/api/tasks?q=" + encodeURIComponent(query), {
+      signal: current.signal,
+    });
 
     if (!response.ok) {
       throw new Error("HTTP " + response.status);
@@ -431,17 +425,17 @@ operation and allow the server to return a previously recorded outcome, within i
 defined scope and retention. Otherwise, reconcile authoritative state before retrying.
 A revision precondition prevents a stale overwrite; it is not an idempotency key.
 
-| Failure | Typical recovery decision |
-| --- | --- |
-| Network failure on a read | Bounded retry if still relevant |
-| HTTP 503 Service Unavailable | Bounded retry, respecting server guidance |
-| HTTP 429 Too Many Requests | Honor Retry-After when supplied |
-| HTTP 401 Unauthorized | Follow the defined authentication recovery flow |
-| HTTP 403 Forbidden | Do not repeatedly retry unchanged permissions |
-| HTTP 404 Not Found | Normally show a missing resource |
-| HTTP 409 Conflict | Reconcile state and ask for a new intent if needed |
-| Validation failure | Diagnose the contract, not a blind retry |
-| Timed-out non-idempotent write | Outcome unknown; reconcile or use a safe contract |
+| Failure                        | Typical recovery decision                          |
+| ------------------------------ | -------------------------------------------------- |
+| Network failure on a read      | Bounded retry if still relevant                    |
+| HTTP 503 Service Unavailable   | Bounded retry, respecting server guidance          |
+| HTTP 429 Too Many Requests     | Honor Retry-After when supplied                    |
+| HTTP 401 Unauthorized          | Follow the defined authentication recovery flow    |
+| HTTP 403 Forbidden             | Do not repeatedly retry unchanged permissions      |
+| HTTP 404 Not Found             | Normally show a missing resource                   |
+| HTTP 409 Conflict              | Reconcile state and ask for a new intent if needed |
+| Validation failure             | Diagnose the contract, not a blind retry           |
+| Timed-out non-idempotent write | Outcome unknown; reconcile or use a safe contract  |
 
 These are default design decisions, not universal status-code rules. The endpoint
 contract and the operation's semantics determine whether an attempt can safely repeat.
@@ -480,10 +474,7 @@ If the task read succeeds and the member read fails, do not hide useful tasks.
 Show a localized member error and a way to retry it.
 
 ```js
-const [tasks, members] = await Promise.allSettled([
-  getTasks(),
-  getMembers(),
-]);
+const [tasks, members] = await Promise.allSettled([getTasks(), getMembers()]);
 
 if (tasks.status === "fulfilled") {
   renderTasks(tasks.value);
@@ -629,7 +620,11 @@ must cover representative devices, networks, and authorization scopes.
 <KnowledgeCheck
   activityId="quiz.19.07.deduplication"
   question="When should two consumers share an in-flight read?"
-  options={["Whenever the URL starts with the same word", "When the logical key, scope and response requirements agree", "Whenever their users have the same display name"]}
+  options={[
+    "Whenever the URL starts with the same word",
+    "When the logical key, scope and response requirements agree",
+    "Whenever their users have the same display name",
+  ]}
   correct={1}
   explanation="Request sharing must preserve data identity, authorization scope and consumer lifetime."
 />
@@ -637,7 +632,11 @@ must cover representative devices, networks, and authorization scopes.
 <KnowledgeCheck
   activityId="quiz.19.07.retry"
   question="A task-creation POST times out after reaching the service. What is the safest next step without an idempotency contract?"
-  options={["Retry until it succeeds", "Report that the task definitely does not exist", "Reconcile authoritative state before deciding whether to repeat"]}
+  options={[
+    "Retry until it succeeds",
+    "Report that the task definitely does not exist",
+    "Reconcile authoritative state before deciding whether to repeat",
+  ]}
   correct={2}
   explanation="A timeout is not proof of a failed write. A blind retry can create duplicates."
 />
@@ -645,7 +644,11 @@ must cover representative devices, networks, and authorization scopes.
 <KnowledgeCheck
   activityId="quiz.19.07.partial"
   question="Tasks load successfully but optional member data fails. What should the interface do?"
-  options={["Hide the successful tasks", "Keep tasks visible and allow member recovery", "Treat failed members as an empty successful list"]}
+  options={[
+    "Hide the successful tasks",
+    "Keep tasks visible and allow member recovery",
+    "Treat failed members as an empty successful list",
+  ]}
   correct={1}
   explanation="Independent optional failures should be isolated while keeping useful valid data available."
 />
