@@ -937,6 +937,16 @@ body:has(.fem-mobile-drawer[open], .fem-search-dialog[open]) {
   color: var(--primary);
   background: var(--accent);
 }
+@media (max-width: 850px) {
+  .fem-appearance-panel {
+    width: min(176px, calc(100vw - 24px));
+  }
+  .fem-appearance-panel > button {
+    min-height: 44px;
+    font-size: 14px;
+    touch-action: manipulation;
+  }
+}
 .fem-side-bottom .learning-sync-status {
   margin-top: 0;
 }
