@@ -144,6 +144,13 @@ export const chapters: readonly Chapter[] = [
     title: "Fetching, Concurrency and Resilience",
     minutes: 120,
   },
+  {
+    id: "19.08",
+    moduleId: 19,
+    slug: "caching-and-invalidation",
+    title: "Caching and Invalidation",
+    minutes: 135,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {

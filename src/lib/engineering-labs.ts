@@ -56,4 +56,11 @@ export const engineeringLabs: Readonly<Record<string, readonly EngineeringLab[]>
     ["lab-retry-policy", "Retry policy", "RetryPolicyLab"],
     ["lab-taskspace-recovery", "TaskSpace recovery", "PartialBoardLab"],
   ],
+  "19.08": [
+    ["lab-http-cache", "HTTP cache", "HttpCacheLab"],
+    ["lab-cache-key", "Cache key isolation", "CacheKeyLab"],
+    ["lab-stale-refresh", "Stale refresh", "StaleRefreshLab"],
+    ["lab-cache-invalidation", "TaskSpace invalidation", "CacheInvalidationLab"],
+    ["lab-cache-eviction", "Cache eviction", "CacheEvictionLab"],
+  ],
 };

@@ -39,6 +39,13 @@ import {
   SearchRaceLab,
 } from "./fetching-labs";
 import {
+  CacheEvictionLab,
+  CacheInvalidationLab,
+  CacheKeyLab,
+  HttpCacheLab,
+  StaleRefreshLab,
+} from "./caching-labs";
+import {
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
@@ -90,6 +97,11 @@ export const handbookComponents: MDXComponents = {
   RequestScheduleLab,
   RetryPolicyLab,
   SearchRaceLab,
+  CacheEvictionLab,
+  CacheInvalidationLab,
+  CacheKeyLab,
+  HttpCacheLab,
+  StaleRefreshLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,

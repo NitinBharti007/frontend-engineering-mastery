@@ -7,6 +7,7 @@
     "state-ownership-and-client-data-flow",
     "data-modeling-normalization-and-contracts",
     "api-design-and-client-server-integration",
-    "fetching-concurrency-and-resilience"
+    "fetching-concurrency-and-resilience",
+    "caching-and-invalidation"
   ]
 }
