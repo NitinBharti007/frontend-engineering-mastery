@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, Clock } from "lucide-react";
 import { CoreFooter, CoreHeading } from "@/components/learning/core-ui";
 import { ChapterCompletion } from "@/components/learning/chapter-completion";
+import { ChapterLoading } from "@/components/learning/chapter-loading";
 import {
   ChapterContentsProvider,
   ChapterTocDesktop,
@@ -48,15 +49,6 @@ export default function ChapterPage({ params }: Props) {
   );
 }
 
-function ChapterLoading() {
-  return (
-    <section className="core-panel core-pad core-stack" role="status" aria-live="polite">
-      <p className="eyebrow !text-primary">Learning handbook</p>
-      <p className="text-sm font-semibold">Loading chapter…</p>
-      <p className="core-small core-muted">Preparing the lesson and its interactive examples.</p>
-    </section>
-  );
-}
 
 async function ChapterContent({ params }: Props) {
   const { chapter, page } = findChapter((await params).slug);
