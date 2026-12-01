@@ -118,15 +118,15 @@ client is not requesting a change to the resource. Idempotent means repeating
 the same request has the same intended effect as executing it once; individual
 responses and incidental logging may differ.
 
-| Method | Example | Meaning |
-| --- | --- | --- |
-| GET | /tasks/t-1 | Read a representation; safe and idempotent |
-| HEAD | /tasks/t-1 | GET-like metadata without a response body; safe and idempotent |
-| POST | /tasks | Submit data for processing, often create; not inherently idempotent |
-| PUT | /tasks/t-1 | Create or replace the target representation; idempotent |
-| PATCH | /tasks/t-1 | Apply a partial modification; not inherently idempotent |
-| DELETE | /tasks/t-1 | Remove the target association; idempotent |
-| OPTIONS | /tasks | Ask about communication options; safe and idempotent |
+| Method  | Example    | Meaning                                                             |
+| ------- | ---------- | ------------------------------------------------------------------- |
+| GET     | /tasks/t-1 | Read a representation; safe and idempotent                          |
+| HEAD    | /tasks/t-1 | GET-like metadata without a response body; safe and idempotent      |
+| POST    | /tasks     | Submit data for processing, often create; not inherently idempotent |
+| PUT     | /tasks/t-1 | Create or replace the target representation; idempotent             |
+| PATCH   | /tasks/t-1 | Apply a partial modification; not inherently idempotent             |
+| DELETE  | /tasks/t-1 | Remove the target association; idempotent                           |
+| OPTIONS | /tasks     | Ask about communication options; safe and idempotent                |
 
 A second DELETE may return 404 even if the first returned 204. Both leave the
 task absent. Conversely, a POST that charges a customer twice is not safe to
@@ -145,24 +145,24 @@ is outside this checkpoint's requirements.
 A status code reports the outcome of an HTTP exchange, not every business fact.
 For example, a 200 list response with an empty items array can be a normal result.
 
-| Code | Example | Client action |
-| --- | --- | --- |
-| 200 | Task returned | Validate and render |
-| 201 | Task created | Read the created representation or Location header |
-| 202 | Export accepted for later processing | Show pending and follow the job contract |
-| 204 | Successful deletion with no content | Do not parse a JSON body |
-| 304 | Cached representation still valid | Use the validated cached representation |
-| 400 | Invalid request | Show actionable input feedback |
-| 401 | Missing or invalid authentication | Offer sign-in or supported renewal |
-| 403 | Caller not permitted | Explain denial; do not retry blindly |
-| 404 | Missing or deliberately undisclosed resource | Show not found |
-| 405 | Unsupported method for target | Fix the client contract; server provides Allow |
-| 409 | Conflict with current state | Read current state and resolve |
-| 412 | Failed precondition, such as If-Match | Refresh or resolve conflict |
-| 422 | Valid syntax but unprocessable content | Show semantic validation errors |
-| 429 | Too many requests | Respect the service retry policy |
-| 500 | Unexpected server failure | Show controlled error and report safely |
-| 503 | Temporarily unavailable | Allow bounded recovery when safe |
+| Code | Example                                      | Client action                                      |
+| ---- | -------------------------------------------- | -------------------------------------------------- |
+| 200  | Task returned                                | Validate and render                                |
+| 201  | Task created                                 | Read the created representation or Location header |
+| 202  | Export accepted for later processing         | Show pending and follow the job contract           |
+| 204  | Successful deletion with no content          | Do not parse a JSON body                           |
+| 304  | Cached representation still valid            | Use the validated cached representation            |
+| 400  | Invalid request                              | Show actionable input feedback                     |
+| 401  | Missing or invalid authentication            | Offer sign-in or supported renewal                 |
+| 403  | Caller not permitted                         | Explain denial; do not retry blindly               |
+| 404  | Missing or deliberately undisclosed resource | Show not found                                     |
+| 405  | Unsupported method for target                | Fix the client contract; server provides Allow     |
+| 409  | Conflict with current state                  | Read current state and resolve                     |
+| 412  | Failed precondition, such as If-Match        | Refresh or resolve conflict                        |
+| 422  | Valid syntax but unprocessable content       | Show semantic validation errors                    |
+| 429  | Too many requests                            | Respect the service retry policy                   |
+| 500  | Unexpected server failure                    | Show controlled error and report safely            |
+| 503  | Temporarily unavailable                      | Allow bounded recovery when safe                   |
 
 Status classes group outcomes: 1xx informational, 2xx successful, 3xx redirection
 or other representation handling, 4xx client-error class, and 5xx server-error
@@ -190,7 +190,7 @@ console.log(typeof wire, decoded.title);
 The first line creates an object. stringify creates a string. parse interprets
 that string as JSON. The last line prints string Review API. A malformed string
 throws during parsing. Valid syntax is not proof of a valid contract:
-{"revision":"1"} is valid JSON but the revision is text, not a number.
+`{"revision":"1"}` is valid JSON but the revision is text, not a number.
 
 Specify units (integer paise rather than unspecified price), timestamps with a
 defined time zone and numeric precision. Do not silently coerce an invalid amount
@@ -412,7 +412,7 @@ query TaskCard($id: ID!) {
 
 TaskCard names the operation. The variable id has the non-null identifier type.
 The task field receives the variable. The nested selection asks for three fields.
-The client sends variables separately, such as {"id":"t-1"}. The service validates
+The client sends variables separately, such as `{"id":"t-1"}`. The service validates
 the query against its schema and returns a matching data shape.
 
 A mutation could be moveTask with a task identifier, destination and expected
@@ -448,13 +448,13 @@ public webhook receiver. Receive and verify webhook signatures on a trusted
 server, deduplicate deliveries and notify connected clients using polling,
 Server-Sent Events or WebSockets when required.
 
-| Style | Typical fit | Important cost |
-| --- | --- | --- |
-| Resource-oriented HTTP | Products, task lists and public resources | Shape and relationship design |
-| GraphQL | Multiple clients with different data requirements | Schema, execution and cache complexity |
-| RPC | Explicit business operations or strongly typed service calls | Coupling to operation contracts |
-| gRPC-Web | Existing gRPC services with browser-compatible integration | Proxy, tooling and streaming constraints |
-| Webhook | Server-to-server event delivery | Signature verification, retries and deduplication |
+| Style                  | Typical fit                                                  | Important cost                                    |
+| ---------------------- | ------------------------------------------------------------ | ------------------------------------------------- |
+| Resource-oriented HTTP | Products, task lists and public resources                    | Shape and relationship design                     |
+| GraphQL                | Multiple clients with different data requirements            | Schema, execution and cache complexity            |
+| RPC                    | Explicit business operations or strongly typed service calls | Coupling to operation contracts                   |
+| gRPC-Web               | Existing gRPC services with browser-compatible integration   | Proxy, tooling and streaming constraints          |
+| Webhook                | Server-to-server event delivery                              | Signature verification, retries and deduplication |
 
 No style replaces authorization or a well-defined failure contract.
 

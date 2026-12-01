@@ -18,34 +18,63 @@ const primary = "fem-action fem-action-primary core-smallbtn";
 const secondary = "fem-action core-smallbtn";
 
 function Payload({ value }: { value: unknown }) {
-  return <code className="block whitespace-pre-wrap break-all">{JSON.stringify(value, null, 2)}</code>;
+  return (
+    <code className="block whitespace-pre-wrap break-all">{JSON.stringify(value, null, 2)}</code>
+  );
 }
 
 export function ApiExchangeLab() {
   const [step, setStep] = useState(0);
   const [missing, setMissing] = useState(false);
   const path = missing ? "/tasks/t-99" : "/tasks/t-1";
-  const response = handleTaskRequest(initialTasks(), { method: "GET", path, body: "", role: "editor" });
+  const response = handleTaskRequest(initialTasks(), {
+    method: "GET",
+    path,
+    body: "",
+    role: "editor",
+  });
   const labels = ["Choose task", "Send request", "Resolve task", "Return response", "Render"];
   const explanations = [
     "Ravi selects a task. No request has left the browser yet.",
     "The browser asks the server for this task identifier.",
     "The server checks the session and looks up the requested task.",
-    missing ? "No task exists at this address. The server returns 404." : "The server returns a task and a 200 status.",
-    missing ? "Show an understandable missing-task message, not a broken card." : "Validate the response and render the task title.",
+    missing
+      ? "No task exists at this address. The server returns 404."
+      : "The server returns a task and a 200 status.",
+    missing
+      ? "Show an understandable missing-task message, not a broken card."
+      : "Validate the response and render the task title.",
   ];
   return (
     <section className="core-panel mdx-interaction web-lab" aria-label="API exchange lab">
       <div className="story-mission">
         <span className="eyebrow">Mission · Follow a task request</span>
         <strong>Help Ravi open the right task</strong>
-        <p>Choose an existing or missing task. Predict the response, then step through the exchange.</p>
+        <p>
+          Choose an existing or missing task. Predict the response, then step through the exchange.
+        </p>
       </div>
       <div className="story-choice-grid" role="group" aria-label="Requested task">
-        <button type="button" className={secondary} aria-pressed={!missing} onClick={() => { setMissing(false); setStep(0); }}>
+        <button
+          type="button"
+          className={secondary}
+          aria-pressed={!missing}
+          onClick={() => {
+            setMissing(false);
+            setStep(0);
+          }}
+        >
           Existing task
         </button>
-        <button type="button" className={secondary} aria-pressed={missing} onClick={() => { setMissing(true); setStep(0); }}>
+        <button
+          type="button"
+          className={secondary}
+          aria-pressed={missing}
+          onClick={() => {
+            setMissing(true);
+            setStep(0);
+          }}
+        >
           Missing task
         </button>
       </div>
@@ -59,7 +88,13 @@ export function ApiExchangeLab() {
         <div className="architecture-provider-node">
           <Monitor size={22} aria-hidden="true" />
           <strong>Browser · Task details</strong>
-          <p>{step === 4 ? (missing ? "Task not found" : "Design task API") : "Waiting for task data"}</p>
+          <p>
+            {step === 4
+              ? missing
+                ? "Task not found"
+                : "Design task API"
+              : "Waiting for task data"}
+          </p>
         </div>
         {step === 1 && (
           <div className="architecture-provider-arrow">
@@ -76,19 +111,33 @@ export function ApiExchangeLab() {
         <div className="architecture-provider-node">
           <Database size={22} aria-hidden="true" />
           <strong>Task service</strong>
-          <p>{step < 2 ? "Awaiting request" : missing ? "No matching identifier" : "Found task t-1"}</p>
+          <p>
+            {step < 2 ? "Awaiting request" : missing ? "No matching identifier" : "Found task t-1"}
+          </p>
           {step >= 3 && <Payload value={response.body} />}
         </div>
         <div className="story-insight">
-          <strong>Step {step + 1}: {labels[step]}</strong>
+          <strong>
+            Step {step + 1}: {labels[step]}
+          </strong>
           <p>{explanations[step]}</p>
         </div>
       </div>
       <div className="story-action-row">
-        <button type="button" className={secondary} disabled={step === 0} onClick={() => setStep(step - 1)}>
+        <button
+          type="button"
+          className={secondary}
+          disabled={step === 0}
+          onClick={() => setStep(step - 1)}
+        >
           Previous step
         </button>
-        <button type="button" className={primary} disabled={step === 4} onClick={() => setStep(step + 1)}>
+        <button
+          type="button"
+          className={primary}
+          disabled={step === 4}
+          onClick={() => setStep(step + 1)}
+        >
           Next step
         </button>
         <button type="button" className={secondary} onClick={() => setStep(0)}>
@@ -127,7 +176,10 @@ export function ApiWorkspaceLab() {
       <div className="story-mission">
         <span className="eyebrow">TaskSpace · Checkpoint 1</span>
         <strong>Make a task move through an explicit API contract</strong>
-        <p>Read the board, switch to the move operation, and send the default body. Try it twice, then update the expected revision. Try the viewer role and malformed JSON.</p>
+        <p>
+          Read the board, switch to the move operation, and send the default body. Try it twice,
+          then update the expected revision. Try the viewer role and malformed JSON.
+        </p>
       </div>
       <StoryBeat
         person="ravi"
@@ -142,7 +194,10 @@ export function ApiWorkspaceLab() {
             <select
               className="block w-full min-w-0 rounded-md border border-current bg-background p-2"
               value={operation}
-              onChange={(event) => { setOperation(event.target.value); setResponse(undefined); }}
+              onChange={(event) => {
+                setOperation(event.target.value);
+                setResponse(undefined);
+              }}
             >
               <option>GET /tasks</option>
               <option>GET /tasks/t-1</option>
@@ -156,7 +211,10 @@ export function ApiWorkspaceLab() {
             <select
               className="block w-full min-w-0 rounded-md border border-current bg-background p-2"
               value={role}
-              onChange={(event) => { setRole(event.target.value as Role); setResponse(undefined); }}
+              onChange={(event) => {
+                setRole(event.target.value as Role);
+                setResponse(undefined);
+              }}
             >
               <option value="editor">Editor</option>
               <option value="viewer">Viewer</option>
@@ -170,13 +228,20 @@ export function ApiWorkspaceLab() {
                 className="block w-full min-w-0 rounded-md border border-current bg-background p-2 font-mono"
                 rows={4}
                 value={body}
-                onChange={(event) => { setBody(event.target.value); setResponse(undefined); }}
+                onChange={(event) => {
+                  setBody(event.target.value);
+                  setResponse(undefined);
+                }}
               />
             </label>
           )}
           <div className="story-action-row">
-            <button type="button" className={primary} onClick={send}>Send request</button>
-            <button type="button" className={secondary} onClick={reset}>Reset workshop</button>
+            <button type="button" className={primary} onClick={send}>
+              Send request
+            </button>
+            <button type="button" className={secondary} onClick={reset}>
+              Reset workshop
+            </button>
           </div>
         </div>
         <div className="architecture-provider-node" role="status">
@@ -189,19 +254,27 @@ export function ApiWorkspaceLab() {
             {(["todo", "in-progress", "done"] as const).map((status) => (
               <div key={status} className="architecture-impact-node min-w-0">
                 <strong>{status}</strong>
-                {tasks.filter((task) => task.status === status).map((task) => (
-                  <div key={task.id}>
-                    <p>{task.title}</p>
-                    <span className="core-small">Revision {task.revision}</span>
-                  </div>
-                ))}
+                {tasks
+                  .filter((task) => task.status === status)
+                  .map((task) => (
+                    <div key={task.id}>
+                      <p>{task.title}</p>
+                      <span className="core-small">Revision {task.revision}</span>
+                    </div>
+                  ))}
               </div>
             ))}
           </div>
-          <p>Only an accepted move changes the board. A revision conflict requires a fresh read and a new decision.</p>
+          <p>
+            Only an accepted move changes the board. A revision conflict requires a fresh read and a
+            new decision.
+          </p>
         </div>
       </div>
-      <p>Nothing leaves this page. The identity selector models server-side decisions; a real service must derive identity from trusted credentials, not a browser field.</p>
+      <p>
+        Nothing leaves this page. The identity selector models server-side decisions; a real service
+        must derive identity from trusted credentials, not a browser field.
+      </p>
     </section>
   );
 }
@@ -221,7 +294,9 @@ export function ApiPayloadLab() {
       <div className="story-mission">
         <span className="eyebrow">Mission · Deliver the right catalogue data</span>
         <strong>Asha needs only the name and price of a keyboard</strong>
-        <p>Choose a contract and request its data. Predict whether another request will be needed.</p>
+        <p>
+          Choose a contract and request its data. Predict whether another request will be needed.
+        </p>
       </div>
       <div className="story-choice-grid" role="group" aria-label="Response shape">
         {options.map(([value, label]) => (
@@ -230,7 +305,10 @@ export function ApiPayloadLab() {
             type="button"
             className={secondary}
             aria-pressed={mode === value}
-            onClick={() => { setMode(value); setSent(false); }}
+            onClick={() => {
+              setMode(value);
+              setSent(false);
+            }}
           >
             {label}
           </button>
@@ -241,11 +319,15 @@ export function ApiPayloadLab() {
         pose={sent ? "happy" : "wait"}
         quote={sent ? "Keyboard · Rs. 1,299" : "I want the price, not every product detail."}
       />
-      <button type="button" className={primary} onClick={() => setSent(true)}>Load product card</button>
+      <button type="button" className={primary} onClick={() => setSent(true)}>
+        Load product card
+      </button>
       <div className="web-flow-detail" role="status">
         {sent ? (
           <>
-            <strong>{result.requests} response(s) · {result.bytes} body bytes</strong>
+            <strong>
+              {result.requests} response(s) · {result.bytes} body bytes
+            </strong>
             {result.payloads.map((payload, index) => (
               <div className="architecture-provider-node" key={index}>
                 <strong>Response {index + 1}</strong>
@@ -254,13 +336,33 @@ export function ApiPayloadLab() {
             ))}
             <div className="story-insight">
               <strong>Keyboard · Rs. {result.row.priceInPaise / 100}</strong>
-              <p>{mode === "over" ? "Unused details traveled with the response." : mode === "under" ? "A second request was necessary to obtain the price." : "One response provides the fields this card needs."}</p>
+              <p>
+                {mode === "over"
+                  ? "Unused details traveled with the response."
+                  : mode === "under"
+                    ? "A second request was necessary to obtain the price."
+                    : "One response provides the fields this card needs."}
+              </p>
             </div>
           </>
-        ) : <p>Awaiting request. The product card is not ready.</p>}
+        ) : (
+          <p>Awaiting request. The product card is not ready.</p>
+        )}
       </div>
-      <button type="button" className={secondary} onClick={() => { setMode("fit"); setSent(false); }}>Reset</button>
-      <p>Byte counts use UTF-8 encoded JSON bodies. Headers, compression and transport overhead are excluded.</p>
+      <button
+        type="button"
+        className={secondary}
+        onClick={() => {
+          setMode("fit");
+          setSent(false);
+        }}
+      >
+        Reset
+      </button>
+      <p>
+        Byte counts use UTF-8 encoded JSON bodies. Headers, compression and transport overhead are
+        excluded.
+      </p>
     </section>
   );
 }
@@ -275,22 +377,65 @@ export function ApiIntegrationLab() {
       <div className="story-mission">
         <span className="eyebrow">Mission · Assemble a workspace board</span>
         <strong>Compare browser orchestration with a Backend for Frontend</strong>
-        <p>Load the board through each design. Turn the member service off and predict what still works.</p>
+        <p>
+          Load the board through each design. Turn the member service off and predict what still
+          works.
+        </p>
       </div>
       <div className="story-choice-grid" role="group" aria-label="Integration architecture">
-        <button type="button" className={secondary} aria-pressed={!bff} onClick={() => { setBff(false); setLoaded(false); }}>Direct services</button>
-        <button type="button" className={secondary} aria-pressed={bff} onClick={() => { setBff(true); setLoaded(false); }}>Backend for Frontend</button>
+        <button
+          type="button"
+          className={secondary}
+          aria-pressed={!bff}
+          onClick={() => {
+            setBff(false);
+            setLoaded(false);
+          }}
+        >
+          Direct services
+        </button>
+        <button
+          type="button"
+          className={secondary}
+          aria-pressed={bff}
+          onClick={() => {
+            setBff(true);
+            setLoaded(false);
+          }}
+        >
+          Backend for Frontend
+        </button>
       </div>
-      <button type="button" className={secondary} aria-pressed={failure} onClick={() => { setFailure(!failure); setLoaded(false); }}>
+      <button
+        type="button"
+        className={secondary}
+        aria-pressed={failure}
+        onClick={() => {
+          setFailure(!failure);
+          setLoaded(false);
+        }}
+      >
         Member service: {failure ? "unavailable" : "available"}
       </button>
-      <StoryBeat person="ravi" pose={loaded ? failure ? "worried" : "happy" : "think"} quote={loaded && failure ? "Tasks are available; member names need recovery." : "I need tasks and members to build the board."} />
+      <StoryBeat
+        person="ravi"
+        pose={loaded ? (failure ? "worried" : "happy") : "think"}
+        quote={
+          loaded && failure
+            ? "Tasks are available; member names need recovery."
+            : "I need tasks and members to build the board."
+        }
+      />
       <div className="web-flow-detail" role="status">
         {loaded ? (
           <>
             <div className="architecture-provider-node">
               <strong>Browser · {result.browser.length} request(s)</strong>
-              {result.browser.map((entry) => <p key={entry.path}>{entry.path} · {entry.status}</p>)}
+              {result.browser.map((entry) => (
+                <p key={entry.path}>
+                  {entry.path} · {entry.status}
+                </p>
+              ))}
             </div>
             {bff && (
               <div className="architecture-provider-node">
@@ -300,30 +445,67 @@ export function ApiIntegrationLab() {
             )}
             <div className="architecture-provider-node">
               <strong>Upstream services · {result.upstream.length} operations</strong>
-              {result.upstream.map((entry) => <p key={entry.path}>{entry.path} · {entry.status}</p>)}
+              {result.upstream.map((entry) => (
+                <p key={entry.path}>
+                  {entry.path} · {entry.status}
+                </p>
+              ))}
             </div>
             <div className="story-insight">
               <strong>Board preview</strong>
-              <p>{result.board.tasks.length} tasks · {result.partial ? "Member data unavailable" : "Ravi"}</p>
-              <p>{bff ? "One browser request does not remove the two upstream operations." : "The browser coordinates the two independent results."}</p>
+              <p>
+                {result.board.tasks.length} tasks ·{" "}
+                {result.partial ? "Member data unavailable" : "Ravi"}
+              </p>
+              <p>
+                {bff
+                  ? "One browser request does not remove the two upstream operations."
+                  : "The browser coordinates the two independent results."}
+              </p>
             </div>
           </>
-        ) : <p>Choose an architecture, then load the board.</p>}
+        ) : (
+          <p>Choose an architecture, then load the board.</p>
+        )}
       </div>
       <div className="story-action-row">
-        <button type="button" className={primary} onClick={() => setLoaded(true)}>Load board</button>
-        <button type="button" className={secondary} onClick={() => { setBff(false); setFailure(false); setLoaded(false); }}>Reset</button>
+        <button type="button" className={primary} onClick={() => setLoaded(true)}>
+          Load board
+        </button>
+        <button
+          type="button"
+          className={secondary}
+          onClick={() => {
+            setBff(false);
+            setFailure(false);
+            setLoaded(false);
+          }}
+        >
+          Reset
+        </button>
       </div>
-      <p>This fixture deliberately permits partial success. If member data is required for authorization, fail closed instead.</p>
+      <p>
+        This fixture deliberately permits partial success. If member data is required for
+        authorization, fail closed instead.
+      </p>
     </section>
   );
 }
 
 const contractSamples = [
-  { label: "Valid task", value: { id: "t-1", title: "Design task API", status: "todo", revision: 1 } },
-  { label: "Wrong revision type", value: { id: "t-1", title: "Design task API", status: "todo", revision: "1" } },
+  {
+    label: "Valid task",
+    value: { id: "t-1", title: "Design task API", status: "todo", revision: 1 },
+  },
+  {
+    label: "Wrong revision type",
+    value: { id: "t-1", title: "Design task API", status: "todo", revision: "1" },
+  },
   { label: "Missing title", value: { id: "t-1", status: "todo", revision: 1 } },
-  { label: "Additional field", value: { id: "t-1", title: "Design task API", status: "todo", revision: 1, color: "blue" } },
+  {
+    label: "Additional field",
+    value: { id: "t-1", title: "Design task API", status: "todo", revision: 1, color: "blue" },
+  },
 ];
 
 export function ApiContractLab() {
@@ -347,24 +529,57 @@ export function ApiContractLab() {
       </div>
       <div className="story-choice-grid" role="group" aria-label="Task response">
         {contractSamples.map((sample, index) => (
-          <button key={sample.label} type="button" className={secondary} aria-pressed={selected === index} onClick={() => { setSelected(index); setChecked(false); }}>{sample.label}</button>
+          <button
+            key={sample.label}
+            type="button"
+            className={secondary}
+            aria-pressed={selected === index}
+            onClick={() => {
+              setSelected(index);
+              setChecked(false);
+            }}
+          >
+            {sample.label}
+          </button>
         ))}
       </div>
       <div className="architecture-provider-node">
         <strong>Response from service</strong>
         <Payload value={contractSamples[selected].value} />
       </div>
-      <StoryBeat person="ravi" pose={!checked ? "think" : task ? "happy" : "worried"} quote="I validate external data before rendering it." />
+      <StoryBeat
+        person="ravi"
+        pose={!checked ? "think" : task ? "happy" : "worried"}
+        quote="I validate external data before rendering it."
+      />
       <div className="story-insight" role="status">
         <strong>{!checked ? "Awaiting validation" : task ? "Accepted" : "Rejected"}</strong>
-        {task && <p>Task card: {task.title} · Revision {task.revision}</p>}
+        {task && (
+          <p>
+            Task card: {task.title} · Revision {task.revision}
+          </p>
+        )}
         {error && <p>{error}</p>}
       </div>
       <div className="story-action-row">
-        <button type="button" className={primary} onClick={() => setChecked(true)}>Validate task</button>
-        <button type="button" className={secondary} onClick={() => { setSelected(0); setChecked(false); }}>Reset</button>
+        <button type="button" className={primary} onClick={() => setChecked(true)}>
+          Validate task
+        </button>
+        <button
+          type="button"
+          className={secondary}
+          onClick={() => {
+            setSelected(0);
+            setChecked(false);
+          }}
+        >
+          Reset
+        </button>
       </div>
-      <p>An additive field can be ignored by this parser. Missing required data or changed types cannot.</p>
+      <p>
+        An additive field can be ignored by this parser. Missing required data or changed types
+        cannot.
+      </p>
     </section>
   );
 }
