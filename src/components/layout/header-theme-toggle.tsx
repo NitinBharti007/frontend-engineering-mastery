@@ -59,7 +59,7 @@ export function HeaderThemeToggle() {
         ) {
           event.currentTarget.open = false;
         }
-      }
+      }}
     >
       <summary ref={trigger} className="fem-icon-button" aria-label="Appearance" title="Appearance">
         <SelectedIcon aria-hidden="true" />

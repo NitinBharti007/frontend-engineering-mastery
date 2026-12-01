@@ -38,10 +38,12 @@ export function Sidebar({
       <nav className="fem-side-group" aria-label="Workspace">
         {onClose ? (
           <div className="fem-side-group-heading">
-            <p className="eyebrow">Workspace</p>
+            <p className="eyebrow" tabIndex={-1} data-drawer-start="">
+              Workspace
+            </p>
             <button
               type="button"
-              className="fem-icon-button"
+              className="fem-icon-button fem-drawer-close"
               aria-label="Close navigation"
               onClick={onClose}
             >

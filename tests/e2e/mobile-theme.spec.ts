@@ -44,12 +44,14 @@ test.describe("touchscreen appearance selector", () => {
         "aria-pressed",
         "true",
       );
-      await page.getByRole("main").getByRole("heading", { level: 1 }).tap();
+      // The left edge is outside the appearance panel even on a narrow phone.
+      await page.touchscreen.tap(5, 250);
       await expect(panel).toBeHidden();
 
       await page.emulateMedia({ colorScheme: "light" });
       await expect(html).toHaveClass(/light/);
       await trigger.tap();
+      await trigger.focus();
       await page.getByRole("link", { name: "My account" }).focus();
       await expect(panel).toBeHidden();
       await trigger.tap();
@@ -59,6 +61,41 @@ test.describe("touchscreen appearance selector", () => {
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
       ).toBe(true);
+    });
+
+    test("drawer close icon is clean at " + width + "px", async ({ page }) => {
+      const scheme = width === 320 ? "dark" : "light";
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+      await page.addInitScript(() => localStorage.setItem("fem-theme", "system"));
+      await page.goto("/");
+      await expect(page.locator("html")).toHaveClass(new RegExp(scheme));
+      const open = page.getByRole("button", { name: "Open navigation" });
+      const drawer = page.getByRole("dialog", { name: "Navigation" });
+      const close = drawer.getByRole("button", { name: "Close navigation" });
+
+      await open.tap();
+      await expect(drawer).toBeVisible();
+      await expect(drawer.locator("[data-drawer-start]")).toBeFocused();
+      await expect(close).not.toBeFocused();
+      await expect(close).toHaveCSS("border-top-width", "0px");
+      await expect(close).toHaveCSS("outline-style", "none");
+      await expect(close).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+
+      await page.keyboard.press("Tab");
+      await expect(close).toBeFocused();
+      await expect(close).toHaveCSS("outline-style", "solid");
+      await close.tap();
+      await expect(drawer).toBeHidden();
+
+      await open.focus();
+      await open.press("Enter");
+      await expect(drawer).toBeVisible();
+      await expect(close).toBeFocused();
+      await expect(close).toHaveCSS("outline-style", "solid");
+      await close.press("Escape");
+      await expect(drawer).toBeHidden();
+      await expect(open).toBeFocused();
     });
   }
 });

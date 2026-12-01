@@ -27,11 +27,15 @@ export function AppShell({
   const [searchMounted, setSearchMounted] = useState(false);
   const pendingSearch = useRef(false);
   const closeDrawer = useCallback(() => drawerRef.current?.close(), []);
-  const openDrawer = () => {
-    if (!drawerRef.current?.open) {
-      drawerRef.current?.showModal();
-      setDrawerOpen(Boolean(drawerRef.current?.open));
-    }
+  const openDrawer = (fromPointer: boolean) => {
+    const drawer = drawerRef.current;
+    if (!drawer || drawer.open) return;
+    drawer.showModal();
+    // A pointer-opened drawer should not immediately outline the close button.
+    // Keyboard activation still places focus on the first actionable control.
+    const selector = fromPointer ? "[data-drawer-start]" : ".fem-drawer-close";
+    drawer.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
+    setDrawerOpen(drawer.open);
   };
   const openSearch = useCallback(() => {
     closeDrawer();
@@ -93,7 +97,7 @@ export function AppShell({
           aria-label="Open navigation"
           aria-expanded={drawerOpen}
           aria-controls="fem-mobile-navigation"
-          onClick={openDrawer}
+          onClick={(event) => openDrawer(event.detail > 0)}
         >
           <Menu aria-hidden="true" />
         </button>
