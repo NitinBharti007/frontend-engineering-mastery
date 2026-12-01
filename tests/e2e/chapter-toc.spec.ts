@@ -25,47 +25,51 @@ test("desktop contents highlight follows nested headings and reading scroll", as
 });
 
 for (const width of [360, 390, 1024]) {
-  test("mobile contents stay usable and follow the selected section at " + width + "px", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: 844 });
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto(api);
-    const mobile = page.locator(".mdx-mobile-toc");
-    const trigger = mobile.locator("summary");
-    await expect(trigger).toBeVisible();
-    await trigger.click();
-    await expect(mobile).toHaveJSProperty("open", true);
-    const link = mobile.getByRole("link", { name: /11\. Data Transfer Objects/ });
-    await link.click();
-    await expect(mobile).toHaveJSProperty("open", false);
-    await expect(mobile.locator(".mdx-toc-mobile-current")).toContainText("Data Transfer Objects");
-    await trigger.click();
-    await expect(link).toHaveAttribute("aria-current", "location");
-    const target = await link.getAttribute("href");
-    await expect.poll(() => page.evaluate(() => location.hash)).toBe(target);
-    await trigger.press("Escape");
-    await expect(mobile).toHaveJSProperty("open", false);
-    await expect(trigger).toBeFocused();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
-      true,
-    );
-  });
+  test(
+    "mobile contents stay usable and follow the selected section at " + width + "px",
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(api);
+      const mobile = page.locator(".mdx-mobile-toc");
+      const trigger = mobile.locator("summary");
+      await expect(trigger).toBeVisible();
+      await trigger.click();
+      await expect(mobile).toHaveJSProperty("open", true);
+      const link = mobile.getByRole("link", { name: /11\. Data Transfer Objects/ });
+      await link.click();
+      await expect(mobile).toHaveJSProperty("open", false);
+      await expect(mobile.locator(".mdx-toc-mobile-current")).toContainText(
+        "Data Transfer Objects",
+      );
+      await trigger.click();
+      await expect(link).toHaveAttribute("aria-current", "location");
+      const target = await link.getAttribute("href");
+      await expect.poll(() => page.evaluate(() => location.hash)).toBe(target);
+      await trigger.press("Escape");
+      await expect(mobile).toHaveJSProperty("open", false);
+      await expect(trigger).toBeFocused();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+      ).toBe(true);
+    },
+  );
 }
 
 for (const width of [1920, 2560]) {
-  test("wide reader retains the contents and reading boundary at " + width + "px", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: 1000 });
-    await page.goto(api);
-    const toc = page.getByRole("complementary", { name: "On this page" });
-    await expect(toc).toBeVisible();
-    await expect(page.locator(".mdx-mobile-toc")).toBeHidden();
-    const reader = page.locator(".core-lesson-content");
-    const readerRect = await reader.boundingBox();
-    const tocRect = await toc.boundingBox();
-    expect(readerRect!.x + readerRect!.width).toBeLessThanOrEqual(tocRect!.x);
-    expect(await toc.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-  });
+  test(
+    "wide reader retains the contents and reading boundary at " + width + "px",
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.goto(api);
+      const toc = page.getByRole("complementary", { name: "On this page" });
+      await expect(toc).toBeVisible();
+      await expect(page.locator(".mdx-mobile-toc")).toBeHidden();
+      const reader = page.locator(".core-lesson-content");
+      const readerRect = await reader.boundingBox();
+      const tocRect = await toc.boundingBox();
+      expect(readerRect!.x + readerRect!.width).toBeLessThanOrEqual(tocRect!.x);
+      expect(await toc.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    },
+  );
 }

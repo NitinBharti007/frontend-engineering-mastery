@@ -48,7 +48,7 @@ export function ChapterContentsProvider({
       );
       const mobileHeight = mobile?.getClientRects().length ? 44 : 0;
       const readingLine = Math.max(headerBottom, padding || 0) + mobileHeight + 12;
-      let next = headings[0]?.url;
+      let next: string | undefined = headings[0]?.url;
 
       for (const { url, element } of headings) {
         if (!element || !element.getClientRects().length) continue;
@@ -238,7 +238,9 @@ export function ChapterTocMobile() {
           />
         </svg>
         <span className="mdx-toc-mobile-heading">On this page</span>
-        <span className="mdx-toc-mobile-current">{items[currentIndex]?.title ?? "On this page"}</span>
+        <span className="mdx-toc-mobile-current">
+          {items[currentIndex]?.title ?? "On this page"}
+        </span>
       </summary>
       <ContentsLinks mobile onSelect={close} />
     </details>
