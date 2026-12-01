@@ -63,9 +63,17 @@ for (const width of [320, 360, 390, 480, 768, 1024, 1280, 1920, 2560]) {
     const race = page.getByRole("region", { name: "Search race lab" });
     await race.getByRole("button", { name: "Cancel old request + guard" }).click();
     const next = race.getByRole("button", { name: "Next step", exact: true });
-    await next.focus();
+    // A mouse click followed by focus() does not establish keyboard modality.
+    // Tab through the actual controls; the previous step starts disabled.
+    const reset = race.getByRole("button", { name: "Reset", exact: true });
+    await page.keyboard.press("Tab");
+    await expect(reset).toBeFocused();
+    await expect(reset).toHaveCSS("outline-style", "solid");
+    await page.keyboard.press("Tab");
     await expect(next).toBeFocused();
     await expect(next).toHaveCSS("outline-style", "solid");
+    await expect(next).toHaveCSS("outline-width", "2px");
+    expect(await next.evaluate((button) => button.matches(":focus-visible"))).toBe(true);
     for (let step = 0; step < 4; step++) {
       await next.press("Enter");
       await expectButtonsFit(race.locator(".story-action-row"));
@@ -114,26 +122,26 @@ test.describe("touchscreen lesson actions", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 
   for (const width of [320, 390]) {
-    test("long choice labels and step buttons can be tapped at " + width + "px", async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height: 844 });
-      await page.goto(chapter);
-      expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
-      const race = page.getByRole("region", { name: "Search race lab" });
-      await race.getByRole("button", { name: "Cancel old request + guard" }).tap();
-      await expect(race.getByRole("button", { name: "Cancel old request + guard" })).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
-      const next = race.getByRole("button", { name: "Next step" });
-      for (let step = 0; step < 4; step++) await next.tap();
-      await expect(race.getByRole("status")).toContainText("Latest result preserved");
-      await expect(next).toBeDisabled();
-      await race.getByRole("button", { name: "Reset", exact: true }).tap();
-      await expect(next).toBeEnabled();
-      await expectButtonsFit(race.locator(".story-choice-grid"));
-      await expectButtonsFit(race.locator(".story-action-row"));
-    });
+    test(
+      "long choice labels and step buttons can be tapped at " + width + "px",
+      async ({ page }) => {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto(chapter);
+        expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
+        const race = page.getByRole("region", { name: "Search race lab" });
+        await race.getByRole("button", { name: "Cancel old request + guard" }).tap();
+        await expect(
+          race.getByRole("button", { name: "Cancel old request + guard" }),
+        ).toHaveAttribute("aria-pressed", "true");
+        const next = race.getByRole("button", { name: "Next step" });
+        for (let step = 0; step < 4; step++) await next.tap();
+        await expect(race.getByRole("status")).toContainText("Latest result preserved");
+        await expect(next).toBeDisabled();
+        await race.getByRole("button", { name: "Reset", exact: true }).tap();
+        await expect(next).toBeEnabled();
+        await expectButtonsFit(race.locator(".story-choice-grid"));
+        await expectButtonsFit(race.locator(".story-action-row"));
+      },
+    );
   }
 });
