@@ -507,10 +507,34 @@
   border-color: var(--primary);
   background: var(--accent);
 }
-.core-quiz input[type="radio"] {
+.core-quiz fieldset,
+.core-quiz fieldset > div,
+.core-quiz label,
+.core-quiz label > span {
+  min-width: 0;
+}
+.core-quiz label > span {
+  flex: 1;
+  overflow-wrap: break-word;
+  word-break: normal;
+  line-height: 1.55;
+}
+.core-quiz label {
+  min-height: 44px;
+}
+.core-quiz input:is([type="radio"], [type="checkbox"]) {
   accent-color: var(--primary);
+  width: 16px;
+  height: 16px;
   margin: 3px 0 0;
-  flex-shrink: 0;
+  flex: 0 0 16px;
+}
+@media (max-width: 560px) {
+  .core-quiz label {
+    gap: 9px;
+    padding: 10px;
+    font-size: 14px;
+  }
 }
 .core-feedback {
   font-size: 13px;

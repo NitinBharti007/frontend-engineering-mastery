@@ -192,6 +192,15 @@ including a simulated missing-feature path and a dark-mode picker screenshot.
 - Validate navigation, legacy routing, real browser execution, saved progress, and all published
   experiment anchors without restoring the retired directory.
 
+### Narrow-screen table and answer layout
+
+- Keep comparison tables semantic and keyboard-scrollable. Mobile tables reserve readable
+  column widths, wrap at normal word boundaries, and scroll within their existing region.
+- Preserve inline code and technical identifiers without squeezing them into narrow columns.
+  Keep quiz controls fixed-size with normally wrapping answer text and 44px row targets.
+- Verify real published tables and answer rows across narrow phones, tablet and desktop,
+  including horizontal scrolling, page overflow, selection and both color themes.
+
 ## Acceptance
 
 Keep issue #56 open until all batches pass. Preserve #39 and #47. Verify all nine published

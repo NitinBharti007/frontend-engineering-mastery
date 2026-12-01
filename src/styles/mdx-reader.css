@@ -94,10 +94,39 @@
   color: var(--muted-foreground);
 }
 .mdx-table-scroll {
+  min-width: 0;
   max-width: 100%;
   overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
   border-block: 1px solid var(--border);
   margin: 20px 0;
+}
+.mdx-table-scroll:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.mdx-table-scroll :is(th, td) {
+  /* Do not inherit the article's aggressive emergency wrapping. */
+  overflow-wrap: normal;
+  word-break: normal;
+  white-space: normal;
+}
+.mdx-table-scroll :is(th, td) code {
+  white-space: nowrap;
+}
+@media (max-width: 1050px) {
+  .mdx-table-scroll > table {
+    min-width: 26rem;
+    table-layout: auto;
+  }
+  .mdx-table-scroll > table:has(> thead > tr > :nth-child(3)) {
+    min-width: 36rem;
+  }
+  .mdx-table-scroll :is(th, td) {
+    min-width: 7rem;
+    padding: 10px 12px;
+  }
 }
 .fem-mdx table {
   width: 100%;

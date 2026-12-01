@@ -173,11 +173,6 @@
   background: var(--primary);
   transition: width 180ms ease;
 }
-.core-quiz input[type="checkbox"] {
-  accent-color: var(--primary);
-  flex-shrink: 0;
-  margin-top: 3px;
-}
 .fem-mdx .learning-experiment > p {
   margin: 0;
 }
