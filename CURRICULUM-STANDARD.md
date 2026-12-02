@@ -127,6 +127,10 @@ Credit inspiration without reproducing third-party material; build original demo
 
 ## Publication and reference rules
 
+- Before any chapter commit is sent for review, run the locked repository formatter and verify
+  the exact formatted candidate. For direct GitHub API or connector writes, use the temporary
+  formatting preflight branch and READY result described in [AGENTS.md](AGENTS.md). Check
+  MDX parsing, fenced examples and Markdown structure as well as formatting. Never skip CI.
 - Store lessons as MDX in content/handbook/<module-slug>/<chapter-slug>.mdx.
 - Keep frontmatter title and description, module meta.json order, curriculum registry IDs, search,
   chapter navigation and sitemap consistent. Do not renumber or delete existing progress IDs.
