@@ -6,6 +6,8 @@ Closes #
 
 ## Validation
 
+- [ ] Locked Prettier formatting was applied and checked before opening or updating this PR.
+- [ ] API/connector-authored changes used the exact-SHA formatting preflight, if needed.
 - [ ] Formatting, lint, type checks and production build pass.
 - [ ] Relevant automated or manual tests pass.
 - [ ] Light/dark, responsive and keyboard behavior checked if UI changed.

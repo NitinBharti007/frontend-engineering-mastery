@@ -1,0 +1,57 @@
+name: Formatting preflight
+on:
+  push:
+    branches: ["preflight/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: format-preflight-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  prepare:
+    name: Prepare formatting report
+    if: startsWith(github.ref, 'refs/heads/preflight/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HUSKY: 0
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Apply locked repository formatter and verify
+        run: |
+          pnpm exec prettier --version
+          pnpm format:prepare
+      - name: Report exact candidate and formatting patch
+        shell: bash
+        run: |
+          sha="$(git rev-parse HEAD)"
+          test "$sha" = "$GITHUB_SHA"
+          patch="$RUNNER_TEMP/formatting.patch"
+          git diff --no-ext-diff --no-textconv --no-color --binary -- > "$patch"
+          echo "FORMAT_PREFLIGHT_SHA=$sha"
+          if test -s "$patch"; then
+            echo "FORMAT_PREFLIGHT_RESULT=PATCH_REQUIRED"
+            git --no-pager diff --stat
+            cat "$patch"
+            echo "Formatting patch required for $sha. Apply the patch and preflight the new candidate before opening or updating a PR." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "FORMAT_PREFLIGHT_RESULT=READY"
+            echo "Formatting verified for $sha. The exact candidate may proceed to normal CI." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: formatting-preflight-${{ github.sha }}
+          path: ${{ runner.temp }}/formatting.patch
+          if-no-files-found: error
+          retention-days: 7
