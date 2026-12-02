@@ -64,6 +64,15 @@ import {
   StreamingDashboardLab,
 } from "./rendering-labs";
 import {
+  BrowserPipelineLab,
+  LayoutReadWriteLab,
+  MainThreadLab,
+  MemoryLifecycleLab,
+  PerformanceBudgetLab,
+  RenderingChangeLab,
+  WebVitalsLab,
+} from "./browser-performance-labs";
+import {
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
@@ -134,6 +143,13 @@ export const handbookComponents: MDXComponents = {
   RenderingStrategyLab,
   RouteLoadingLab,
   StreamingDashboardLab,
+  BrowserPipelineLab,
+  LayoutReadWriteLab,
+  MainThreadLab,
+  MemoryLifecycleLab,
+  PerformanceBudgetLab,
+  RenderingChangeLab,
+  WebVitalsLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
