@@ -17,7 +17,10 @@ import {
 } from "../src/lib/browser-performance-lab.ts";
 
 test("pipeline separates style, layout, paint and composition", () => {
-  assert.deepEqual(pipelineStages.map((stage) => stage.label), ["HTML", "CSS", "Style", "Layout", "Paint", "Composite"]);
+  assert.deepEqual(
+    pipelineStages.map((stage) => stage.label),
+    ["HTML", "CSS", "Style", "Layout", "Paint", "Composite"],
+  );
   assert.equal(changePath("width").after - changePath("width").before, 36);
   assert.ok(changePath("width").stages.includes("Layout"));
   assert.ok(!changePath("color").stages.includes("Layout"));
@@ -41,7 +44,12 @@ test("yielding exposes an earlier modeled opportunity for a click with unchanged
   assert.equal(blocking.latency, 70);
   assert.equal(yielding.latency, 10);
   for (const schedule of [blocking, yielding]) {
-    assert.equal(schedule.segments.filter((segment) => segment.kind === "work").reduce((sum, segment) => sum + segment.end - segment.start, 0), 72);
+    assert.equal(
+      schedule.segments
+        .filter((segment) => segment.kind === "work")
+        .reduce((sum, segment) => sum + segment.end - segment.start, 0),
+      72,
+    );
     assert.equal(schedule.segments.at(-1).end, 80);
   }
   assert.equal(frameInterval(60).toFixed(2), "16.67");
@@ -79,13 +87,19 @@ test("vital fixes change only the intended synthetic metric", () => {
   assert.equal(percentile75(baseline.lcp), 4200);
   assert.equal(percentile75(baseline.inp), 340);
   assert.equal(percentile75(baseline.cls), 0.28);
-  for (const [scenario, metric] of [["image", "lcp"], ["input", "inp"], ["stable", "cls"]]) {
+  for (const [scenario, metric] of [
+    ["image", "lcp"],
+    ["input", "inp"],
+    ["stable", "cls"],
+  ]) {
     const visits = vitalVisits(scenario);
     assert.equal(gradeVital(metric, percentile75(visits[metric])), "Good");
-    for (const other of ["lcp", "inp", "cls"].filter((id) => id !== metric)) assert.deepEqual(visits[other], baseline[other]);
+    for (const other of ["lcp", "inp", "cls"].filter((id) => id !== metric))
+      assert.deepEqual(visits[other], baseline[other]);
   }
   const all = vitalVisits("all");
-  for (const metric of ["lcp", "inp", "cls"]) assert.equal(gradeVital(metric, percentile75(all[metric])), "Good");
+  for (const metric of ["lcp", "inp", "cls"])
+    assert.equal(gradeVital(metric, percentile75(all[metric])), "Good");
 });
 
 test("hypothetical budget detects three regressions and accepts the repaired fixture", () => {

@@ -267,10 +267,10 @@ and only the example color changes. Finally choose Move with
 transform. The visual position of A changes, while its layout
 box and B's layout start remain unchanged.
 
-| Example change | Common effect | What to check |
-| --- | --- | --- |
-| Width in normal flow | Style, layout, drawing, composition | Neighboring boxes and expensive layout |
-| Background color | Style and drawing | Paint work |
+| Example change                | Common effect                       | What to check                               |
+| ----------------------------- | ----------------------------------- | ------------------------------------------- |
+| Width in normal flow          | Style, layout, drawing, composition | Neighboring boxes and expensive layout      |
+| Background color              | Style and drawing                   | Paint work                                  |
 | Eligible transform or opacity | Style and composition may be enough | Layer eligibility, rasterization and memory |
 
 The table and workshop are simplified. Some stages may be unnecessary
@@ -378,10 +378,10 @@ One second contains 1,000 milliseconds (ms). Divide 1,000 by the
 refresh rate to obtain an approximate interval between refreshes.
 
 | Refresh rate | Approximate interval |
-| --- | --- |
-| 60 Hz | 16.67 ms |
-| 120 Hz | 8.33 ms |
-| 200 Hz | 5 ms |
+| ------------ | -------------------- |
+| 60 Hz        | 16.67 ms             |
+| 120 Hz       | 8.33 ms              |
+| 200 Hz       | 5 ms                 |
 
 This interval is not entirely available to your JavaScript.
 The browser and graphics system need time for other work. Real
@@ -833,11 +833,11 @@ Before fixes, the eight-visit fixture has a 75th-percentile
 LCP of 4,200 ms, INP of 340 ms and CLS of 0.28. Compare
 the following threshold bands:
 
-| Metric | Good | Needs improvement | Poor |
-| --- | --- | --- | --- |
-| LCP | At most 2.5 s | Above 2.5 s through 4 s | Above 4 s |
-| INP | At most 200 ms | Above 200 ms through 500 ms | Above 500 ms |
-| CLS | At most 0.1 | Above 0.1 through 0.25 | Above 0.25 |
+| Metric | Good           | Needs improvement           | Poor         |
+| ------ | -------------- | --------------------------- | ------------ |
+| LCP    | At most 2.5 s  | Above 2.5 s through 4 s     | Above 4 s    |
+| INP    | At most 200 ms | Above 200 ms through 500 ms | Above 500 ms |
+| CLS    | At most 0.1    | Above 0.1 through 0.25      | Above 0.25   |
 
 Select Improve main image. The model changes only the LCP
 samples. Select Improve filter response to change only INP,
@@ -1006,7 +1006,11 @@ operate is not a successful optimization.
 <KnowledgeCheck
   activityId="quiz.19.11.dom"
   question="An element has display: none. Which statement is generally correct?"
-  options={["It is deleted from the DOM", "It remains in the DOM but has no normal layout box", "It must still take up the same layout space"]}
+  options={[
+    "It is deleted from the DOM",
+    "It remains in the DOM but has no normal layout box",
+    "It must still take up the same layout space",
+  ]}
   correct={1}
   explanation="A document node and a layout box are different. Display none normally prevents box generation."
 />
@@ -1014,7 +1018,11 @@ operate is not a successful optimization.
 <KnowledgeCheck
   activityId="quiz.19.11.layout"
   question="Increasing the width of a normal-flow card can affect which browser work?"
-  options={["Only the network request", "Only the server database", "Layout and potentially drawing of affected content"]}
+  options={[
+    "Only the network request",
+    "Only the server database",
+    "Layout and potentially drawing of affected content",
+  ]}
   correct={2}
   explanation="Changing geometry can move neighboring boxes and require further visual work."
 />
@@ -1022,7 +1030,11 @@ operate is not a successful optimization.
 <KnowledgeCheck
   activityId="quiz.19.11.transform"
   question="Is every transform animation guaranteed to use only compositing?"
-  options={["Yes, regardless of the browser", "No, reuse depends on the browser and content", "Yes, if the monitor is 120 Hz"]}
+  options={[
+    "Yes, regardless of the browser",
+    "No, reuse depends on the browser and content",
+    "Yes, if the monitor is 120 Hz",
+  ]}
   correct={1}
   explanation="A transform can avoid normal-flow layout, but compositor-only behavior is not guaranteed."
 />
@@ -1030,7 +1042,11 @@ operate is not a successful optimization.
 <KnowledgeCheck
   activityId="quiz.19.11.thrashing"
   question="You need six updated widths. What can reduce repeated write-read boundaries?"
-  options={["Write all six widths, then read all six", "Alternate every write and read", "Read the network response again"]}
+  options={[
+    "Write all six widths, then read all six",
+    "Alternate every write and read",
+    "Read the network response again",
+  ]}
   correct={0}
   explanation="Batching removes repeated intervening writes. It does not guarantee zero layout work."
 />
@@ -1046,7 +1062,11 @@ operate is not a successful optimization.
 <KnowledgeCheck
   activityId="quiz.19.11.long-task"
   question="Why can a click be delayed even though no request is waiting for the network?"
-  options={["The main thread may be busy with other work", "Every click must download HTML", "The GPU always handles JavaScript"]}
+  options={[
+    "The main thread may be busy with other work",
+    "Every click must download HTML",
+    "The GPU always handles JavaScript",
+  ]}
   correct={0}
   explanation="Input handling may wait behind synchronous main-thread computation."
 />
@@ -1054,7 +1074,11 @@ operate is not a successful optimization.
 <KnowledgeCheck
   activityId="quiz.19.11.worker"
   question="Can a normal Web Worker directly update the page DOM?"
-  options={["Yes, by default", "No, exchange data with the page and let it update the DOM", "Only if the array contains numbers"]}
+  options={[
+    "Yes, by default",
+    "No, exchange data with the page and let it update the DOM",
+    "Only if the array contains numbers",
+  ]}
   correct={1}
   explanation="Workers can run suitable computation separately and communicate using messages."
 />
@@ -1062,7 +1086,11 @@ operate is not a successful optimization.
 <KnowledgeCheck
   activityId="quiz.19.11.memory"
   question="Why might a removed editor element still occupy memory?"
-  options={["All removed elements are cached forever", "The monitor has a high refresh rate", "A live listener or another reference may retain it"]}
+  options={[
+    "All removed elements are cached forever",
+    "The monitor has a high refresh rate",
+    "A live listener or another reference may retain it",
+  ]}
   correct={2}
   explanation="Removing an element from the document does not remove all references to it."
 />
@@ -1070,7 +1098,11 @@ operate is not a successful optimization.
 <KnowledgeCheck
   activityId="quiz.19.11.lcp"
   question="The page's main product image appears very late. Which Core Web Vital should you investigate first?"
-  options={["Largest Contentful Paint", "Only Cumulative Layout Shift", "Only Interaction to Next Paint"]}
+  options={[
+    "Largest Contentful Paint",
+    "Only Cumulative Layout Shift",
+    "Only Interaction to Next Paint",
+  ]}
   correct={0}
   explanation="LCP concerns the loading of the largest eligible visible content element."
 />
@@ -1078,7 +1110,11 @@ operate is not a successful optimization.
 <KnowledgeCheck
   activityId="quiz.19.11.inp"
   question="Does Interaction to Next Paint measure the full time for every asynchronous purchase or search request?"
-  options={["Yes, always", "No, it concerns qualifying interaction-to-presentation latency", "Yes, but only on desktop"]}
+  options={[
+    "Yes, always",
+    "No, it concerns qualifying interaction-to-presentation latency",
+    "Yes, but only on desktop",
+  ]}
   correct={1}
   explanation="An interaction can paint a pending state before the business operation finishes. Measure the full workflow separately."
 />
@@ -1094,7 +1130,11 @@ operate is not a successful optimization.
 <KnowledgeCheck
   activityId="quiz.19.11.budget"
   question="A new build exceeds its performance budget. What should you do?"
-  options={["Always increase the limit", "Investigate the regression under comparable conditions and repair or review the trade-off", "Disable the performance check"]}
+  options={[
+    "Always increase the limit",
+    "Investigate the regression under comparable conditions and repair or review the trade-off",
+    "Disable the performance check",
+  ]}
   correct={1}
   explanation="Budgets protect user experience. Understand the cause rather than hiding a failure."
 />

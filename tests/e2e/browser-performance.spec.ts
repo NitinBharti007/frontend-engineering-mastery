@@ -28,7 +28,8 @@ async function controlsFit(lab: Locator) {
           button.scrollWidth > button.clientWidth + 1 ||
           button.scrollHeight > button.clientHeight + 1 ||
           getComputedStyle(button).flexGrow !== "0"
-        ) errors.push(button.textContent + ": invalid bounds");
+        )
+          errors.push(button.textContent + ": invalid bounds");
         for (const other of buttons.slice(index + 1)) {
           const second = other.getBoundingClientRect();
           const x = Math.min(rect.right, second.right) - Math.max(rect.left, second.left);
@@ -42,14 +43,20 @@ async function controlsFit(lab: Locator) {
   }
   const reset = lab.getByRole("button", { name: "Reset", exact: true });
   expect((await reset.boundingBox())!.width).toBeLessThanOrEqual(90);
-  expect(await lab.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  expect(await lab.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(
+    true,
+  );
 }
 
 async function exerciseLayout(lab: Locator) {
   await lab.getByRole("button", { name: "Run experiment" }).click();
   await expect(lab.getByRole("status")).toContainText("Read-after-write groups: 6");
   await expect(lab.getByRole("status")).toContainText("72, 72, 72, 72, 72, 72px");
-  expect(await lab.locator("[data-layout-sample]").evaluateAll((items) => items.map((item) => (item as HTMLElement).offsetWidth))).toEqual([72, 72, 72, 72, 72, 72]);
+  expect(
+    await lab
+      .locator("[data-layout-sample]")
+      .evaluateAll((items) => items.map((item) => (item as HTMLElement).offsetWidth)),
+  ).toEqual([72, 72, 72, 72, 72, 72]);
   await lab.getByRole("button", { name: "All writes, then reads" }).click();
   await lab.getByRole("button", { name: "Run experiment" }).click();
   await expect(lab.getByRole("status")).toContainText("Read-after-write groups: 1");
@@ -82,7 +89,11 @@ test("browser performance workshops demonstrate each repair", async ({ page }) =
   const layout = page.getByRole("region", { name: "Layout read and write lab" });
   await exerciseLayout(layout);
   await layout.getByRole("button", { name: "Reset" }).click();
-  expect(await layout.locator("[data-layout-sample]").evaluateAll((items) => items.map((item) => (item as HTMLElement).offsetWidth))).toEqual([48, 48, 48, 48, 48, 48]);
+  expect(
+    await layout
+      .locator("[data-layout-sample]")
+      .evaluateAll((items) => items.map((item) => (item as HTMLElement).offsetWidth)),
+  ).toEqual([48, 48, 48, 48, 48, 48]);
 
   const thread = page.getByRole("region", { name: "Main thread lab" });
   await thread.getByRole("button", { name: "Reveal timeline" }).click();
@@ -91,7 +102,9 @@ test("browser performance workshops demonstrate each repair", async ({ page }) =
   await thread.getByRole("button", { name: "120 Hz" }).click();
   await thread.getByRole("button", { name: "Reveal timeline" }).click();
   await expect(thread.getByRole("status")).toContainText("10 ms");
-  await expect(thread.getByText("Display refresh interval: 8.33 ms", { exact: true })).toBeVisible();
+  await expect(
+    thread.getByText("Display refresh interval: 8.33 ms", { exact: true }),
+  ).toBeVisible();
 
   const memory = page.getByRole("region", { name: "Memory lifecycle lab" });
   for (let index = 0; index < 2; index++) {
@@ -128,14 +141,21 @@ for (const width of [320, 360, 390, 480, 768, 1024, 1280, 1920, 2560]) {
   test("browser performance controls fit at " + width + "px", async ({ page }, info) => {
     test.setTimeout(90_000);
     await page.setViewportSize({ width, height: 844 });
-    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: width === 360 || width === 1024 ? "dark" : "light" });
+    await page.emulateMedia({
+      reducedMotion: "reduce",
+      colorScheme: width === 360 || width === 1024 ? "dark" : "light",
+    });
     await page.goto(chapter);
     const pipeline = page.getByRole("region", { name: "Browser pipeline lab" });
     await pipeline.getByRole("button", { name: "Next step" }).click();
     await page.keyboard.press("Shift+Tab");
     await expect(pipeline.getByRole("button", { name: "Reset", exact: true })).toBeFocused();
-    await expect(pipeline.getByRole("button", { name: "Reset", exact: true })).toHaveCSS("outline-style", "solid");
-    for (let step = 1; step < 5; step++) await pipeline.getByRole("button", { name: "Next step" }).click();
+    await expect(pipeline.getByRole("button", { name: "Reset", exact: true })).toHaveCSS(
+      "outline-style",
+      "solid",
+    );
+    for (let step = 1; step < 5; step++)
+      await pipeline.getByRole("button", { name: "Next step" }).click();
     await controlsFit(pipeline);
     const change = page.getByRole("region", { name: "Rendering change lab" });
     await change.getByRole("button", { name: "Move with transform" }).click();
@@ -158,11 +178,18 @@ for (const width of [320, 360, 390, 480, 768, 1024, 1280, 1920, 2560]) {
     const budget = page.getByRole("region", { name: "Performance budget lab" });
     await budget.getByRole("button", { name: "Heavy editor added" }).click();
     await controlsFit(budget);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+      true,
+    );
     if (width === 360 || width === 1280) {
-      const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+      const result = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
       expect(result.violations.map((item) => item.id)).toEqual([]);
-      await info.attach("browser-layout-" + width, { body: await layout.screenshot({ animations: "disabled" }), contentType: "image/png" });
+      await info.attach("browser-layout-" + width, {
+        body: await layout.screenshot({ animations: "disabled" }),
+        contentType: "image/png",
+      });
     }
   });
 }
