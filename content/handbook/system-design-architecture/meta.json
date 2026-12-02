@@ -8,6 +8,7 @@
     "data-modeling-normalization-and-contracts",
     "api-design-and-client-server-integration",
     "fetching-concurrency-and-resilience",
-    "caching-and-invalidation"
+    "caching-and-invalidation",
+    "mutations-and-consistency"
   ]
 }

@@ -5,7 +5,7 @@ The handbook remains in its original curriculum order. Each entry below is a cov
 not a claim of publication or mastery. The registry is the source of truth for published lessons.
 
 Revised coverage: 38 chapters. Preserve existing chapter IDs, URLs and learning activities.
-Chapters 19.01–19.08 are published; 19.09–19.38 are planned until separately implemented
+Chapters 19.01–19.09 are published; 19.10–19.38 are planned until separately implemented
 and accepted. The existing 30-chapter plan is expanded, not replaced.
 
 ## Part 1 — Design foundations

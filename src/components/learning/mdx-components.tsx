@@ -46,6 +46,15 @@ import {
   StaleRefreshLab,
 } from "./caching-labs";
 import {
+  AcknowledgementOrderLab,
+  ConflictResolutionLab,
+  IdempotencyLab,
+  MutationFeedbackLab,
+  ReadYourWritesLab,
+  RollbackMutationLab,
+  TemporaryTaskLab,
+} from "./mutation-labs";
+import {
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
@@ -102,6 +111,13 @@ export const handbookComponents: MDXComponents = {
   CacheKeyLab,
   HttpCacheLab,
   StaleRefreshLab,
+  AcknowledgementOrderLab,
+  ConflictResolutionLab,
+  IdempotencyLab,
+  MutationFeedbackLab,
+  ReadYourWritesLab,
+  RollbackMutationLab,
+  TemporaryTaskLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
