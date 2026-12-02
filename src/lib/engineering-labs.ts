@@ -72,4 +72,13 @@ export const engineeringLabs: Readonly<Record<string, readonly EngineeringLab[]>
     ["lab-mutation-conflict", "Version conflict", "ConflictResolutionLab"],
     ["lab-read-your-writes", "Read-your-writes", "ReadYourWritesLab"],
   ],
+  "19.10": [
+    ["lab-rendering-strategy", "Rendering strategies", "RenderingStrategyLab"],
+    ["lab-static-regeneration", "Static regeneration", "RegenerationLab"],
+    ["lab-hydration", "Hydration", "HydrationLab"],
+    ["lab-component-boundaries", "Component boundaries", "ComponentBoundaryLab"],
+    ["lab-streaming-dashboard", "Streaming dashboard", "StreamingDashboardLab"],
+    ["lab-navigation-history", "Navigation history", "NavigationHistoryLab"],
+    ["lab-route-loading", "Route loading", "RouteLoadingLab"],
+  ],
 };

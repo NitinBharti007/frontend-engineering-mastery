@@ -158,6 +158,13 @@ export const chapters: readonly Chapter[] = [
     title: "Mutations and Consistency",
     minutes: 150,
   },
+  {
+    id: "19.10",
+    moduleId: 19,
+    slug: "rendering-routing-and-navigation",
+    title: "Rendering, Routing and Navigation",
+    minutes: 150,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {

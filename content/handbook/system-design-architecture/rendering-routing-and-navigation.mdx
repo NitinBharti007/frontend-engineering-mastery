@@ -1,0 +1,1360 @@
+---
+title: Rendering, Routing and Navigation
+description: Learn how documents and interactive interfaces reach the browser, compare rendering strategies, build a server and browser entry point, and design reliable routing, hydration and navigation.
+---
+
+## 01. Why a visible page is not always ready
+
+Asha opens a shopping website on a slow phone. The keyboard's name and price
+appear quickly, but the custom Add to Cart control is not ready. When she
+opens product details and returns, the list jumps to the top and forgets her
+filter. On another website, she waits for a blank screen until a large script
+and several data requests finish.
+
+These are not simply styling problems. They depend on where the initial
+interface is generated, how it is delivered, when it becomes interactive,
+and how navigation preserves the user's place.
+
+In TaskSpace, Ravi needs a board that opens quickly, a direct link to a task,
+and predictable Back navigation. The system should not discard an already
+useful section just because the member list or another route fails.
+
+**Prerequisites:** Hypertext Markup Language (HTML), JavaScript, basic
+browser requests, Application Programming Interfaces (APIs), application
+state, asynchronous fetching and caching. Review
+[API Design and Client–Server Integration](/learn/system-design-architecture/api-design-and-client-server-integration),
+[Fetching, Concurrency and Resilience](/learn/system-design-architecture/fetching-concurrency-and-resilience),
+and [Caching and Invalidation](/learn/system-design-architecture/caching-and-invalidation).
+
+By the end, you will be able to explain rendering at build time, request time
+and in the browser; separate content visibility from interactivity; construct
+a small server and browser entry point; debug a hydration mismatch; compare
+streaming and component boundaries; and design reliable links, history,
+scroll restoration, route loading and error recovery.
+
+The seven workshops are deterministic local models. Their time steps and
+module sizes are illustrative, not measured browser performance. The
+separate local Node.js rendering checkpoint actually serves an HTML
+document and attaches browser behavior, without deploying another
+application or executing learner code on this handbook's server.
+
+## 02. What rendering means
+
+Rendering is the process of producing a representation of the interface
+from data and instructions. Engineers use this word at more than one layer.
+
+An application can render a product into HTML text on a server, or create
+and update Document Object Model (DOM) nodes in the browser. The browser
+also performs its own rendering work: calculating styles, layout, paint and
+compositing to produce visible pixels. These layers are related but not the
+same thing.
+
+Imagine a restaurant menu. The restaurant can print a complete menu before
+you arrive, prepare a new menu when you request it, or give you a blank
+template and instructions to fill it. These approaches differ in where and
+when preparation happens. In a web application, the browser must still
+display the delivered representation even when the server generated it.
+
+For example, this HTML describes content that a browser can parse without
+running application JavaScript.
+
+```html
+<article>
+  <h1>Mechanical keyboard</h1>
+  <p>Price: ₹1,299</p>
+  <a href="/products/p-42/details">View details</a>
+</article>
+```
+
+The article groups independent content. The heading identifies the product.
+The paragraph provides the price. The anchor is a real link with a Uniform
+Resource Locator (URL). Subject to the ordinary document and resource
+loading process, a browser can display the text and follow the link without
+a custom JavaScript click handler.
+
+A custom quantity selector, live cart state or interactive task board
+requires additional behavior. Some native elements already have built-in
+behavior: links, form submissions and disclosure elements do not all
+require JavaScript. Do not claim that every server-rendered page is
+unusable until hydration.
+
+## 03. From a document to an interactive interface
+
+When a person visits a URL, the browser sends a request according to
+Hypertext Transfer Protocol (HTTP) and receives a response from the
+delivery path. The response may come from an eligible cache or a service.
+
+The browser parses HTML and constructs the DOM. Cascading Style Sheets
+(CSS) describe appearance and layout. The browser discovers resources,
+loads them according to their properties, executes scripts, and updates
+the displayed page. Some operations overlap; the entire document need
+not always arrive before any useful content appears.
+
+<StepVisualizer
+  title="From the first response to a usable product page"
+  steps={[
+    {
+      title: "Navigate",
+      description:
+        "Asha opens a product URL. The browser requests the document or receives an eligible cached response.",
+      state: [{ label: "Address", value: "/products/p-42" }],
+    },
+    {
+      title: "Parse",
+      description: "The browser parses received HTML, creates DOM nodes and discovers resources.",
+      state: [{ label: "Document", value: "Product heading, price and link" }],
+    },
+    {
+      title: "Display",
+      description:
+        "The browser applies available styles, performs layout and paints eligible content.",
+      state: [{ label: "Visible content", value: "Keyboard · ₹1,299" }],
+    },
+    {
+      title: "Activate",
+      description:
+        "The browser executes the needed client code and connects custom controls to the interface.",
+      state: [{ label: "Custom action", value: "Quantity selector ready" }],
+    },
+    {
+      title: "Navigate again",
+      description:
+        "A link can request a new document or an enhanced router can update the appropriate region in the current document.",
+      state: [{ label: "Goal", value: "Correct content, URL, focus and history" }],
+    },
+  ]}
+/>
+
+These are distinct milestones, not a fixed serial timeline for every
+browser. A slow stylesheet can affect visibility, scripts can run while
+other resources are loading, and a native link can work before a framework
+activates its custom behavior.
+
+In the next chapter we will study the browser's critical rendering path
+and performance measurements in detail. Here our focus is architectural:
+which environment produces the initial representation, what crosses the
+network boundary, and how the user reaches the next view.
+
+## 04. Server and browser entry points
+
+An entry point is the code that starts a program in a particular
+environment. A browser entry point can use document, window and event
+listeners. A server entry point can receive a request, read approved
+server-side data and return a response. They can share pure functions,
+such as formatting a known product value, but they cannot assume that
+all environment-specific APIs exist on both sides.
+
+Consider a shared function:
+
+```js
+function counterText(count) {
+  return "Tasks completed: " + count;
+}
+```
+
+For count 2 it returns the same string in Node.js and the browser. It
+does not read the current time, browser size or network state. Such
+deterministic initial computations help both environments agree.
+
+A server process can access credentials or internal services that must not
+be sent to the browser. Only authorized, serializable values intended for
+the user should cross the boundary. A module being executed on the server
+does not automatically make every value it returns safe to expose.
+
+The first document might be generated long before a user visits, for the
+current request, or as a combination of static and dynamic work. The
+following strategies help us choose.
+
+## 05. Client-Side Rendering (CSR)
+
+Client-Side Rendering (CSR) means that the browser's application
+JavaScript constructs the relevant interface. A minimal initial
+document might contain a root element and an application script.
+
+```html
+<div id="app"></div>
+<script type="module" src="/app.js"></script>
+```
+
+The browser loads the module, obtains any required data, and creates
+the interface. The document may still include a useful static header,
+loading message or other content. CSR does not require the initial
+document to be completely blank.
+
+Here is an illustrative browser entry point using standard JavaScript.
+It expects a same-origin read endpoint returning a validated shape.
+
+```js
+const root = document.querySelector("#app");
+const response = await fetch("/api/products/p-42");
+
+if (!response.ok) {
+  root.textContent = "Product unavailable. Please retry.";
+} else {
+  const product = await response.json();
+  const heading = document.createElement("h1");
+  heading.textContent = product.name;
+  root.replaceChildren(heading);
+}
+```
+
+The first line locates the existing application root. fetch starts the
+read, and await waits for the response. The response status is checked
+before the JSON body is consumed. The code creates a heading and uses
+textContent to insert the value as text, then replaces the root's
+children. A production version must also handle rejected requests,
+invalid response data, cancellation and the user's current route.
+
+CSR is useful for highly interactive applications, private dashboards and
+views whose state is primarily local. It can also reduce request-time
+HTML generation work. The cost is that important content may wait for
+scripts, application startup and data reads. A large client bundle or
+a slow phone can make the page feel unresponsive.
+
+CSR is not the same as a Single-Page Application (SPA). An SPA can receive
+initial server-rendered HTML and then use client-side navigation. CSR
+describes where the relevant representation is created, while SPA
+describes a navigation architecture.
+
+## 06. Server-Side Rendering (SSR)
+
+Server-Side Rendering (SSR) means that the service produces HTML for a
+request before delivering that representation to the browser. A product
+page can include its heading, price and description in the response.
+
+Imagine a hotel receptionist preparing a room-information sheet from
+the current booking before handing it to a guest. The guest can read
+the sheet immediately instead of assembling it from instructions. But
+the receptionist must perform work before sending it. Similarly,
+request-time HTML generation can increase service work and delay the
+first response if required data is slow.
+
+SSR does not mean all work happens on the server. The browser still
+parses and displays HTML, loads resources, and may need application code
+for interaction. The HTML may also be served from a cache if the policy
+allows it. Request-time generation describes when an uncached generation
+occurs, not a promise that every visit performs a fresh server render.
+
+SSR can be a good choice when initial content depends on current,
+authorized request data or public content should be readily available
+in the initial response. It introduces concerns about service capacity,
+data-fetch latency, safe serialization, personalization and caching.
+
+A personalized task page must not accidentally become a shared public
+HTML cache entry. Apply the identity and privacy rules from the
+[Caching and Invalidation](/learn/system-design-architecture/caching-and-invalidation)
+chapter to the generated document as well as its API calls.
+
+## 07. Static Site Generation (SSG)
+
+Static Site Generation (SSG) produces HTML ahead of a particular
+visitor's request, commonly during a build or publication process.
+A generated documentation chapter can be served many times without
+repeating document generation for each request.
+
+Think of printing a textbook. The pages are prepared before the
+student requests a copy. Distribution becomes straightforward, but
+the printed text does not automatically reflect a later correction.
+
+In a generated catalogue, the build records a keyboard at ₹1,299.
+The merchant later changes the authoritative price to ₹1,499. An old
+generated document can still contain ₹1,299 until the document is
+regenerated or an appropriate client read updates that part of the
+interface.
+
+Static generation is useful for stable public content, documentation,
+marketing pages and other finite sets of routes. It can reduce
+request-time computation and work well with a Content Delivery Network
+(CDN). A CDN distributes eligible content through delivery infrastructure
+closer to users.
+
+The limitations are freshness, build cost for large content sets, and
+difficulty generating personalized representations safely. A static
+document can contain interactive browser controls and fetch dynamic
+data after load. Static describes the initial generated representation,
+not whether the resulting page can change.
+
+## 08. Compare rendering strategies with one product
+
+<div id="lab-rendering-strategy" className="engineering-lab-anchor">
+  <RenderingStrategyLab />
+</div>
+
+Choose Client-side rendering and follow the five ticks. The HTML shell
+arrives at tick 1, but the product appears only at tick 4 after code and
+data are ready. In the server-side example the product HTML arrives
+at tick 2, while the custom control is ready at tick 4. The static
+example shows its saved price at tick 1; that price is from an older
+build. The origin now has ₹1,499.
+
+These timings and prices are chosen to expose trade-offs. They do not
+establish that static generation always wins, that SSR always sends
+less JavaScript, or that CSR always waits this long. A warmed client
+cache, streaming response, slow service or different browser can
+change the outcome.
+
+| Question                                  | CSR                                  | SSR                           | SSG                               |
+| ----------------------------------------- | ------------------------------------ | ----------------------------- | --------------------------------- |
+| Where is initial feature content created? | Browser                              | Service                       | Build or generation process       |
+| When is it generated?                     | During browser startup or navigation | During an uncached request    | Ahead of a visitor's request      |
+| Typical strength                          | Interactive local state              | Useful request-specific HTML  | Reusable prebuilt content         |
+| Typical cost                              | Client code and data wait            | Request generation work       | Snapshot freshness and build work |
+| Example                                   | Private task editor                  | Current public product detail | Handbook chapter                  |
+
+Treat rendering as a per-route or per-region decision, not one
+technology label for the entire application. A documentation website
+may deliver prebuilt public text, a private dashboard may use
+request-rendered authorized content, and an editor inside that
+dashboard may rely heavily on client rendering.
+
+## 09. Incremental Static Regeneration (ISR)
+
+Incremental Static Regeneration (ISR) is a term used by some frameworks
+for refreshing generated representations after an initial generation.
+The underlying design combines pre-generated or cached output with
+a regeneration policy. Exact triggers, cache behavior and failure
+handling depend on the framework and deployment.
+
+A catalogue may have thousands of pages. Rebuilding all of them for
+one price change is expensive. A system can regenerate the affected
+representation after a specified interval, an explicit invalidation
+event or another supported trigger.
+
+A freshness window is not a promise that the origin remains unchanged.
+Some policies serve an eligible older generated page while a new
+version is prepared. Others wait for regeneration or use a separate
+fallback. A failed regeneration might retain the previous successful
+version, subject to the chosen age and correctness requirements.
+
+<div id="lab-static-regeneration" className="engineering-lab-anchor">
+  <RegenerationLab />
+</div>
+
+In the fixed-build path, the origin becomes revision 2 but the document
+remains revision 1. With successful background regeneration, a later
+visitor receives the new snapshot. With a failed generation, this
+fixture keeps the earlier eligible version and reports the failure.
+It does not define unlimited stale serving.
+
+For a news article or product description, a short update delay might
+be acceptable. For inventory, checkout price or private permissions,
+the system may need an authoritative check at the relevant action
+boundary. Do not use regeneration as the sole correctness mechanism
+for transactions or access control.
+
+Define which generation key represents the route and locale, what
+event invalidates it, how concurrent regeneration is coordinated,
+what happens to old versions, and which failure and age policies
+apply. These are caching decisions from Chapter 19.08 applied to
+generated HTML or framework representations.
+
+## 10. Hydration: attach behavior to existing content
+
+Hydration is the process by which a client rendering framework
+connects its component logic and state to existing server-generated
+HTML rather than treating the page as an entirely blank root. The
+framework expects an initial representation that is compatible with
+its client render.
+
+Imagine receiving a printed lift control panel that has its labels
+but is not connected to the control circuit. Connecting the control
+logic makes the buttons useful without needing to replace the labels.
+The analogy illustrates the difference between visible content and
+custom behavior; real hydration also reconciles a component tree,
+state, event handling and framework internals.
+
+In React, a root created with hydrateRoot is intended for a tree whose
+HTML was previously generated by the server renderer. A root created
+with createRoot is used when React should render into the container
+as a client root. Do not repeatedly call hydrateRoot on ordinary
+navigation or use it as a generic way to refresh state. Frameworks
+often manage the entry point on behalf of application code.
+
+Hydration has a cost. The browser loads the needed modules, evaluates
+code and prepares the relevant component behavior. It may still be
+busy after showing useful content. A server-rendered page that ships
+a large interactive tree is not automatically lightweight.
+
+## 11. Build a small server-rendered counter before using React
+
+The repository includes a standalone, runnable example under
+examples/rendering. It uses only Node.js built-in modules and browser
+JavaScript. This is an actual local document and event-listener
+demonstration, not a simulation of network delivery. It is not a
+production server and does not run inside the handbook.
+
+From the repository root, with Node.js 24 installed, run:
+
+```bash
+node examples/rendering/server.mjs
+```
+
+The server listens only on the loopback address, which refers to
+your own computer. Open http://127.0.0.1:4178. Stop the server with
+Control+C in the terminal when finished.
+
+The example has three entry or shared modules:
+
+- counter.mjs defines the shared deterministic counterText function.
+- server.mjs prepares an HTML document and serves two fixed browser
+  modules using the Node.js HTTP server.
+- browser.mjs reads the existing markup, checks the initial value and
+  attaches a click listener.
+
+The server produces the following relevant document fragment:
+
+```html
+<main id="counter" data-initial-count="2">
+  <h1>TaskSpace counter</h1>
+  <p id="counter-value">Tasks completed: 2</p>
+  <button id="complete" type="button" disabled>Complete one task</button>
+  <p id="counter-status" role="status">HTML ready; waiting for behavior.</p>
+</main>
+<script type="module" src="/browser.mjs"></script>
+```
+
+The data attribute carries the intended initial numeric value. The
+paragraph contains the actual readable HTML output. The button is
+disabled until its custom action is installed. The status region
+communicates readiness. The module script identifies the browser
+entry point.
+
+The following is the central behavior from browser.mjs.
+
+```js
+import { counterText } from "./counter.mjs";
+
+const root = document.querySelector("#counter");
+const value = document.querySelector("#counter-value");
+const button = document.querySelector("#complete");
+const status = document.querySelector("#counter-status");
+let count = Number(root.dataset.initialCount);
+
+if (value.textContent !== counterText(count)) {
+  status.textContent = "Initial markup mismatch; behavior not attached.";
+} else {
+  button.addEventListener("click", () => {
+    count += 1;
+    value.textContent = counterText(count);
+  });
+  button.disabled = false;
+  status.textContent = "Interactive; existing HTML retained.";
+}
+```
+
+The import loads the same deterministic text function used by the server.
+The selector calls locate the existing DOM elements; they do not create
+a new document. dataset exposes the data attribute, and Number converts
+its string value to a number. The comparison checks whether the
+displayed text matches the expected initial output.
+
+If the values disagree, this intentionally simple teaching implementation
+reports the mismatch and leaves the control disabled. Otherwise
+addEventListener registers the click callback. Each click increments
+the local count, and textContent updates the existing paragraph as text.
+The button is enabled only after its behavior is attached.
+
+The server validates the fixed numeric inputs, serves an explicit allowlist
+of assets, and includes a restrictive Content Security Policy (CSP) and
+no-store. CSP constrains which resources the document may load. The
+example never inserts arbitrary user-supplied HTML or sends private data.
+Its checks are narrow teaching safeguards, not a complete production
+security design.
+
+Try these experiments:
+
+1. View the original page source before clicking. Find Tasks completed: 2.
+2. Click Complete one task. The displayed text changes to Tasks completed: 3.
+   No remote task was saved.
+3. Disable JavaScript in browser developer tools and reload. The original
+   count remains readable but the custom button is disabled.
+4. Enable JavaScript and open http://127.0.0.1:4178/?mismatch=1. The server
+   emits the same displayed count but deliberately provides initial data
+   of 3. The browser reports a mismatch.
+5. Return to the ordinary URL. The original behavior works again.
+
+This tiny vanilla JavaScript example illustrates attachment to existing
+HTML. React hydration is more sophisticated and is not implemented by
+manually adding a single event listener. The next section compares
+the initial-data rule without requiring a separate framework installation.
+
+## 12. Hydration mismatches
+
+A hydration mismatch occurs when the HTML the browser received and
+the initial client-rendered representation do not agree in the way
+the framework expects. The framework may warn, recover or replace
+affected content; behavior depends on the framework and the kind of
+mismatch. Do not treat warning suppression as a normal repair.
+
+<div id="lab-hydration" className="engineering-lab-anchor">
+  <HydrationLab />
+</div>
+
+Choose Matching initial data. Deliver HTML, then try the custom counter.
+It remains disabled in the model until Attach behavior. After attachment,
+click Complete one task and observe the count move from 2 to 3.
+
+Choose Different initial data. The server snapshot is 2 but the first
+client expectation is 3. The model refuses to attach behavior, so the
+learner can inspect the differing values. Real framework recovery is
+not simulated by this refusal.
+
+Common causes include different data snapshots, random numbers,
+time-dependent values, locale or timezone-dependent formatting,
+browser-only APIs used during the initial render, and invalid HTML
+nesting that the browser repairs during parsing.
+
+Here is a deliberately inconsistent JavaScript model that runs in the
+isolated browser worker. It does not use the real DOM.
+
+<CodePlayground
+  title="Predict whether the initial representations match"
+  initialCode={
+    'function renderCount(count) {\n  return "Tasks completed: " + count;\n}\nconst serverSnapshot = { count: 2 };\nconst clientSnapshot = { count: 3 };\nconst serverMarkup = renderCount(serverSnapshot.count);\nconst clientMarkup = renderCount(clientSnapshot.count);\nconsole.log("Server: " + serverMarkup);\nconsole.log("Client: " + clientMarkup);\nconsole.log(serverMarkup === clientMarkup ? "Match" : "Mismatch");'
+  }
+/>
+
+The renderCount function produces text from the supplied value. The
+two snapshot objects deliberately differ. The equality operator
+compares the generated strings and the conditional expression chooses
+one of two messages. Run the example: the output ends in Mismatch.
+Change the client count to 2 and run again: the output ends in Match.
+
+In a real server/client application, transfer the appropriate initial
+snapshot, use deterministic initial formatting, and defer browser-only
+information until after activation when needed. For instance, use a
+stable placeholder for a local-time display and then update it in the
+browser after the initial render. Prefer CSS for purely responsive
+visual differences when it is suitable. Do not read window in server
+code or substitute an unrelated value simply to silence an error.
+
+Keep serialized data safe. In production use the framework's supported
+serialization rather than inserting arbitrary JSON or strings into
+inline scripts without proper escaping. Authorization and safe
+serialization are separate concerns.
+
+## 13. Server Components and Client Components
+
+React Server Components (RSC) describe a component execution and
+delivery model. A Server Component's implementation executes in an
+appropriate server or build environment and is not itself sent as an
+interactive component implementation to the browser. It can prepare
+data and compose interactive components according to the framework's
+supported boundary.
+
+A Client Component is part of the client module graph and can use
+interactive state and browser-side event handling. In a framework
+supporting React Server Components, the use client directive marks
+a client entry boundary. It does not necessarily mean that the
+component's initial HTML is never produced on the server. A client
+component may be pre-rendered for the initial response and then
+activated in the browser.
+
+For a product page, the static description needs no custom click
+handler. The quantity selector needs local state. A server-side
+component can prepare the authorized product data and compose a
+client-side quantity selector.
+
+A simplified component boundary in React terminology:
+
+```jsx
+// Quantity.jsx
+"use client";
+
+import { useState } from "react";
+
+export function Quantity({ initial }) {
+  const [quantity, setQuantity] = useState(initial);
+  return (
+    <button type="button" onClick={() => setQuantity((value) => value + 1)}>
+      Quantity: {quantity}
+    </button>
+  );
+}
+```
+
+The directive declares a client module boundary in a compatible
+framework. useState stores a local quantity, initialized from an
+allowed prop. The event handler uses a functional state update so
+it increments the current value. This local control does not
+reserve stock or confirm a purchase.
+
+```jsx
+// Product.jsx — server-side component in an RSC-capable framework
+import { Quantity } from "./Quantity";
+
+export default function Product() {
+  const product = { name: "Mechanical keyboard", initialQuantity: 1 };
+
+  return (
+    <article>
+      <h1>{product.name}</h1>
+      <Quantity initial={product.initialQuantity} />
+    </article>
+  );
+}
+```
+
+The product component composes readable content and a small
+interactive component. In a real service, obtain authorized product
+data before passing only the values intended for the user. Props
+crossing the server/client boundary must satisfy the supported
+serialization contract. Do not pass credentials, server-only
+connections or arbitrary functions as ordinary client props.
+
+This is a React 19 conceptual example, not a version-specific
+Next.js caching or route configuration recipe. React Server
+Components and SSR are different dimensions: one describes
+component execution and representation delivery, while the other
+describes server-generated HTML. They can be used together. A
+framework can also generate server component output at build time.
+
+## 14. Interactive islands and component boundaries
+
+An island architecture places independent interactive regions inside
+a largely static or server-generated document. A product page might
+have a quantity selector, a reviews toggle and a shipping calculator.
+The remaining description can be ordinary HTML.
+
+A site can activate each island independently, immediately or under
+an appropriate activation policy. A page can also use a larger
+shared interactive component tree. The best choice depends on how
+much state and behavior the regions share.
+
+<div id="lab-component-boundaries" className="engineering-lab-anchor">
+  <ComponentBoundaryLab />
+</div>
+
+Compare the client-heavy tree, Server and Client Components, and
+interactive islands. The model assigns hypothetical module sizes of
+72, 24 and 12 kibibytes (KiB) of initial feature code respectively;
+one kibibyte is 1,024 bytes. Shared runtime, other assets and actual
+compressed transfer sizes are excluded. These values are not real
+framework benchmarks.
+
+In the island path, the quantity selector becomes available before
+the deferred reviews region. Later activation prepares the reviews
+control. In a client-heavy tree, more code is available earlier but
+must be delivered and evaluated. A server/client boundary can keep
+read-only module implementations outside the client bundle.
+
+Independent activation is not free. Coordinating shared cart state
+across islands, preserving focus and communicating between regions
+can be harder. Do not split tightly coupled controls just to reduce
+one bundle number. Choose meaningful boundaries and measure actual
+user-visible readiness.
+
+## 15. Streaming and progressive delivery
+
+Streaming means sending parts of a response progressively rather
+than waiting for the complete representation to be assembled before
+sending any useful portion. The browser may parse and display
+received HTML while later parts are still being prepared.
+
+Imagine a restaurant serving water and a ready starter while the main
+course is being prepared. The guest receives something useful instead
+of waiting for the entire meal. The kitchen must still coordinate
+the meal, and serving a starter does not mean dinner is complete.
+
+TaskSpace has a ready page title, a task list and a slow member list.
+If the route waits for both lists before returning its document,
+the fast task data can be blocked by the slow member data. If the
+delivery model supports independent sections, the shell can contain
+stable navigation and appropriate placeholders, followed by ready
+content.
+
+A streaming response is not necessarily a single network packet per
+section. Transport buffering, proxies, compression, the parser and
+stylesheet or script readiness can affect when content actually
+becomes visible. Streaming does not make a slow data source faster;
+it can change which work blocks useful content.
+
+In React, Suspense provides a boundary and a fallback for compatible
+suspending work. Streaming server rendering and selective hydration
+can use such boundaries. An ordinary fetch started inside an effect
+does not automatically activate a Suspense boundary. Use the
+framework's supported data and rendering integration.
+
+A fallback should be meaningful and reserve appropriate space. Do
+not wrap an entire application in a single spinner when independent
+regions can stay useful. Likewise, too many tiny boundaries can
+cause a disjointed interface and unnecessary coordination.
+
+## 16. TaskSpace streaming and partial failure
+
+<div id="lab-streaming-dashboard" className="engineering-lab-anchor">
+  <StreamingDashboardLab />
+</div>
+
+Start with Wait for all sections. At the task-ready step, the task
+result exists in the service but the document is not sent. The
+member result blocks the initial display.
+
+Switch to Stream independent sections. The shell becomes visible
+first, the task list replaces its placeholder, and then the members
+arrive. The final step represents readiness of illustrative custom
+controls, separately from content visibility.
+
+Choose Stream · Members fail. The task list remains visible while
+the member section reports an error. The final step models a
+separate successful retry. This is a UI recovery policy, not a claim
+that every streaming framework automatically supplies a retry button.
+
+For a real implementation, decide how errors before response headers
+differ from errors after streaming begins. Once headers have been sent,
+the service generally cannot replace the already-sent HTTP status
+with another status. A framework may communicate a later boundary
+failure through the response stream or a client recovery path.
+Design monitoring and fallback behavior accordingly.
+
+## 17. Routing: map an address to a view
+
+Routing is the process of selecting the representation or action
+associated with a request or navigation destination. A route is an
+address pattern and the rules used to resolve it.
+
+For TaskSpace:
+
+| Example URL path    | Meaning                                  |
+| ------------------- | ---------------------------------------- |
+| /tasks              | Task list                                |
+| /tasks?status=done  | List filtered to Done                    |
+| /tasks/t-1          | Details of task t-1                      |
+| /tasks/t-1#activity | Activity fragment within the detail view |
+| /settings           | Settings view                            |
+
+The path identifies a resource or view structure, query parameters
+often describe filters, sorting or pagination, and the fragment
+identifies a client-side location or state. In ordinary HTTP requests,
+the fragment is not sent to the service. Do not put credentials or
+sensitive personal information in a URL.
+
+A route pattern such as /tasks/:taskId is a conceptual placeholder
+for a parameter, not a literal URL that should be visited. When
+resolving /tasks/t-1, validate the identifier, resolve the authorized
+task, handle missing records and render the appropriate view.
+
+A parameter from a URL is untrusted input. A valid-looking task ID
+does not grant access. The service must enforce authorization for
+that task and its workspace.
+
+## 18. Multi-page and client-side navigation
+
+In a traditional Multi-Page Application (MPA), following an ordinary
+link can request another document. The browser handles the document
+lifecycle and history. Shared resources may be reused through caches.
+
+In a Single-Page Application (SPA), a client router can intercept
+eligible navigations, fetch the required code or data, and update
+the relevant interface within the current document. The address and
+history should still describe the view accurately.
+
+A hybrid application can use a server-generated initial document
+with client-enhanced navigations afterward. Choosing SSR does not
+require every subsequent link to perform a full document reload.
+Similarly, using client routing does not prevent a server from
+serving meaningful initial HTML.
+
+An ordinary link is an important foundation:
+
+```html
+<a href="/tasks/t-1">Open task</a>
+```
+
+It has a destination, supports standard browser actions, can be copied
+or opened in a new tab, and can work when custom JavaScript is not
+ready if the server resolves that route. A router can enhance an
+eligible click without removing those properties.
+
+A button is appropriate for an action such as completing a task or
+opening a local dialog. Do not replace all links with buttons that
+only work through custom click handlers. Respect modified clicks,
+download links, external destinations and browser navigation
+conventions.
+
+## 19. Browser history: push, replace and traversal
+
+The History Application Programming Interface (History API)
+provides operations for browser session history. pushState adds a
+same-origin history entry without itself requesting a new document.
+replaceState updates the current entry. Traversing history can
+produce a popstate event, which a client router uses to reconcile
+the visible route. Calling pushState or replaceState does not itself
+dispatch popstate.
+
+The router must still render the appropriate route; changing the
+address alone does not load or display the new interface.
+
+```js
+function showTask(taskId) {
+  const path = "/tasks/" + encodeURIComponent(taskId);
+  history.pushState({ view: "task" }, "", path);
+  renderRoute(location.pathname, location.search);
+}
+
+window.addEventListener("popstate", () => {
+  renderRoute(location.pathname, location.search);
+});
+```
+
+This illustrative browser code assumes a renderRoute implementation.
+encodeURIComponent encodes an identifier for use in the path segment.
+pushState adds the intended address and a small serializable
+history state object. renderRoute then selects the corresponding
+view. The listener handles history traversal using the current URL.
+
+When the user intentionally moves from a list to details, Push often
+makes sense because Back should return to the list. When correcting
+a URL's default filter, Replace can avoid adding a meaningless
+intermediate entry. This is a product choice, not a universal rule
+that every filter change must use Replace.
+
+Do not store a complete private dataset or access token in history
+state. Browsers can retain session history information, and it is
+not an authorization store.
+
+## 20. Deep links and navigation state
+
+A deep link opens a specific view directly, without requiring the
+user to visit earlier screens. Imagine a teammate sharing
+/tasks/t-1 in a message. A recipient should be able to open the link
+and obtain the authorized task even if the task-list cache is empty.
+
+The route must obtain enough information from the URL and authorized
+data sources to render itself. A direct document request, reload,
+new tab and copied link need a coherent route-resolution path.
+A client router's ability to navigate after startup is not sufficient.
+
+Distinguish three categories of state:
+
+- Shareable state: route ID, appropriate filters, sort order and
+  selected tab when they belong in a link.
+- History-entry state: a remembered scroll offset or selected item
+  associated with a particular navigation entry.
+- Ephemeral local state: a tooltip, pending draft or dialog
+  interaction that need not become a public URL.
+
+For example, /tasks?status=done can reproduce a shareable filter.
+The list's previous scroll position usually belongs to session
+navigation state instead. An unsaved private task draft belongs to
+a suitable local or protected persistence policy, not automatically
+to the URL.
+
+A direct link to an unknown task should produce a meaningful
+not-found state, and an unauthorized task must not disclose protected
+information. Server and client route handling should agree with the
+security and status-code contract.
+
+## 21. Scroll restoration and history entries
+
+Suppose Asha scrolls 480 CSS pixels through a product list, opens
+details, and presses Back. Resetting the list to the top forces her
+to find the same item again. Restoring the relevant prior position
+is often a better experience for history traversal.
+
+The browser has native scroll restoration behavior for history
+navigation. A custom client router may need to coordinate restoration
+with its own content and scroll containers. The History API exposes
+scrollRestoration; auto delegates appropriate restoration to the
+browser, while manual allows an application to take responsibility.
+Do not set manual without implementing the required behavior.
+
+Saving only one global scroll value is insufficient. Two visits to
+the same path may be separate history entries with different
+positions. A filtered list may also have a different content height.
+
+<div id="lab-navigation-history" className="engineering-lab-anchor">
+  <NavigationHistoryLab />
+</div>
+
+Choose Restore entry position. Scroll the simulated list to 480px,
+open the task, then go Back. The list entry retains its filter and
+position. Choose Always reset to top and repeat; the old position is
+lost from the visible view.
+
+Push the Done filter, then Replace with To-do. Push adds an entry,
+whereas Replace changes the current entry. Traverse Back and
+Forward. A new pushed navigation after Back removes the forward
+branch in this simplified history model. Open direct task URL
+resolves the task without a previous list entry.
+
+The controls simulate history inside the chapter, so they do not
+alter the real handbook URL. In a real router, scroll restoration
+must wait until the relevant content or virtualized list can support
+the position. Consider nested scrolling containers, fragments,
+different screen sizes and data changes. An item identity and
+relative offset can be more robust than a raw pixel offset for
+a changing or virtualized list.
+
+For a new navigation, moving to the beginning of the new content
+may be appropriate. For Back navigation, preserve the earlier
+context. Manage focus independently from scroll, because keyboard
+and assistive-technology users need to know which content changed.
+
+## 22. Route splitting and code delivery
+
+Code splitting divides application modules into pieces that can
+be delivered when needed. Route splitting applies that idea to
+different routes or route groups.
+
+Imagine a school bag. Carrying every textbook for the year increases
+the weight on the first day. Carrying only the books needed for
+today reduces that cost, but you must retrieve another book when
+the next class needs it.
+
+A TaskSpace application might have a shared navigation module,
+task-list module and a heavy task-detail editor. The list page
+does not always need the editor code at startup.
+
+JavaScript supports dynamic import, which requests a module and
+returns a promise.
+
+```js
+async function loadTaskDetails() {
+  const module = await import("./task-details.js");
+  module.renderTaskDetails();
+}
+```
+
+The module specifier identifies a module. await waits for the import
+to resolve, then the exported function is called. In a bundled
+application, a suitable dynamic import can create a separate loading
+boundary or chunk according to the build tool's configuration.
+A chunk is a delivery unit of generated code; it does not necessarily
+correspond to exactly one source file.
+
+The example omits error handling and navigation identity to explain
+the basic syntax. A real router must ensure a late import or data
+response cannot replace a route the user has already left. It may
+start code and data reads concurrently, deduplicate equivalent work
+and handle a failed module.
+
+Prefetching means starting likely future work before it is required.
+For example, a router might prefetch a task detail when a person
+shows meaningful intent to open it. Prefetch is not free: it uses
+bandwidth, CPU time, memory and possibly server capacity. Avoid
+eagerly loading every possible route. Choose a budget and use
+network conditions and actual navigation patterns where appropriate.
+
+## 23. Loading and error boundaries
+
+A loading boundary defines which part of the interface may show a
+temporary fallback while its work is pending. An error boundary
+defines a region that can recover or show an error without
+necessarily destroying the entire application.
+
+In TaskSpace, keep the shared shell and task-list context available
+while a details route loads. If the detail module fails, show an
+appropriate route-level error and retry or return action. Do not
+display a blank application because one optional region failed.
+
+React Suspense handles compatible suspending work and displays a
+fallback. React error boundaries handle appropriate rendering
+errors in their subtree; they are not generic handlers for every
+asynchronous failure or every event-handler exception. A route
+framework can add its own loading and error conventions. Explicitly
+model expected network and validation errors and let the appropriate
+error boundary handle unexpected failures.
+
+<div id="lab-route-loading" className="engineering-lab-anchor">
+  <RouteLoadingLab />
+</div>
+
+Compare Load all route modules and Split details route. The model
+assigns a 30 KiB shared shell, 18 KiB list module and 42 KiB details
+module. Eager loading transfers 90 KiB of those modules initially.
+Splitting transfers 48 KiB first and the other 42 KiB when details
+are needed. Once both are loaded, the total is the same in this
+simple model. Real bundlers may share, compress or divide modules
+differently.
+
+Choose Details chunk fails. The shell remains, the details area
+reports an error, and the final step simulates a successful retry.
+If a deployment removes an older chunk still referenced by an
+active document, an ordinary retry might not succeed. Retain
+compatible assets when appropriate, detect the release mismatch,
+and offer a guarded reload that respects unsaved work.
+
+A loading indicator must correspond to the operation that is
+actually pending. If the user leaves while a route is loading, the
+old navigation should not later replace the current view. Reuse
+the request identity and cancellation lessons from Chapter 19.07.
+
+## 24. Navigation accessibility and perceived readiness
+
+A change of document normally gives the browser a new document
+context. Client navigation inside an existing document must
+preserve equivalent usability intentionally.
+
+Update the document title to describe the current route. Use
+meaningful headings and landmarks. For an appropriate new
+destination, move focus to its main heading or content region,
+or provide an equivalent announcement when moving focus would
+interrupt the user's task. When closing a detail overlay, restore
+focus to the invoking item if it still exists.
+
+A task detail link must remain usable by keyboard. A loading
+fallback should communicate progress without trapping focus.
+If the next region is not ready, explain that it is loading and
+keep available navigation usable. Avoid announcing every small
+streamed update as an interruption.
+
+Use native elements where possible, and preserve standard link
+behavior. Respect reduced-motion preferences; navigation or
+hydration must not depend on a decorative animation completing.
+A stable skeleton can reserve space, but it should not pretend
+that content is loaded.
+
+The workshops in this chapter reuse the shared compact lesson
+controls, including touch targets and visible keyboard focus.
+These controls illustrate the architecture without changing the
+handbook's actual routing behavior.
+
+## 25. Search Engine Optimization (SEO) and public routes
+
+Search Engine Optimization (SEO) includes making public content
+discoverable, crawlable, understandable and appropriately indexable.
+Search services may fetch a URL, parse its response, render
+supported scripts, discover links and decide whether to index it.
+
+Some crawlers can execute JavaScript, but they may have limitations,
+different scheduling or different support from a user's browser.
+Providing meaningful public content and real links in the initial
+response can reduce reliance on client execution. It is not a
+guarantee of indexing or ranking.
+
+For public product or handbook pages, use meaningful titles,
+descriptions, headings, internal links and a consistent canonical
+URL policy. A canonical URL identifies a preferred representation
+among equivalent public URLs. Use suitable sitemap and indexing
+directives according to the site's needs.
+
+Use accurate response status codes. A missing public page should
+not always return a successful shell that merely displays Not
+found after startup; that can be interpreted as a soft error.
+A client route and direct server request should describe the same
+resource and appropriate status. Streaming can complicate late
+errors, as discussed earlier.
+
+Private TaskSpace pages need authentication and server authorization.
+An indexing directive such as noindex is not an access control.
+Do not expose private records in HTML, metadata, generated
+snapshots, client route payloads or a public sitemap.
+
+## 26. Design TaskSpace's rendering and routing architecture
+
+High-Level Design (HLD) describes major responsibilities and
+boundaries. Low-Level Design (LLD) describes route contracts,
+data dependencies, component state, transitions and failure handling.
+
+Start with the product requirements. The public handbook text should
+be shareable and readable. The private workspace must enforce
+access. The board should preserve useful content during slow reads.
+The task detail route must support direct links. The editor must
+preserve pending drafts and show authoritative save outcomes.
+
+| Feature                 | Candidate strategy                                   | Important constraint             |
+| ----------------------- | ---------------------------------------------------- | -------------------------------- |
+| Public help article     | Generated HTML                                       | Regenerate after content changes |
+| Public product detail   | Request-rendered or generated with freshness policy  | Validate price at purchase       |
+| Private workspace shell | Authorized request-time or client-enhanced view      | No shared private cache          |
+| Task board              | Streamable shell with independently loaded regions   | Keep partial failure local       |
+| Task editor             | Interactive client boundary, route split if suitable | Preserve pending edits           |
+| Direct task URL         | Server and client route contract                     | Authorize task identity          |
+| Back to list            | History-entry restoration                            | Wait for relevant list content   |
+
+This is a design proposal rather than a claim about an implemented
+production TaskSpace backend. A real system must choose based on
+traffic, update frequency, device constraints, service latency,
+deployment infrastructure and access requirements.
+
+At the route boundary, parse and validate the URL, establish
+authorization, select needed data and component modules, and render
+the correct initial or navigation state. Inside the view, keep
+local interactions and pending mutations scoped to the route and
+identity. Retain confirmed state using the consistency rules from
+[Mutations and Consistency](/learn/system-design-architecture/mutations-and-consistency).
+
+A framework version may introduce specific caches, route types,
+streaming APIs or deployment conventions. Consult documentation for
+the version actually installed before choosing a configuration.
+The browser and architecture principles in this chapter do not
+require a particular Next.js configuration.
+
+## 27. Debug rendering and navigation in practice
+
+Use an application that you control. In browser developer tools,
+open Network and inspect the document response. Compare the
+original HTML source with the current Elements panel, which shows
+the live DOM after browser processing. A product present in Elements
+but not in the original document may have been added by JavaScript
+or another progressive delivery mechanism.
+
+Reload with JavaScript disabled where appropriate. Determine which
+content, links and native interactions remain useful. Re-enable
+JavaScript and observe the application modules, data requests,
+console errors and custom control readiness. Do not conclude that
+all JavaScript-disabled behavior is a product requirement; this
+is a diagnostic experiment.
+
+For a mismatch, compare server and first-client inputs, including
+timezone, locale, serialized data, browser-only conditions and
+HTML nesting. Inspect the framework's development diagnostics.
+Fix the first differing representation rather than hiding warnings.
+
+For navigation, test these exact paths: direct link, reload, normal
+click, modified click to a new tab, Back, Forward, filter changes,
+a slow previous route, missing data and permission denial. Check
+the document title, focus, preserved draft and scroll position.
+
+For code delivery, inspect requested modules and transfer sizes
+during a cold first visit, a route navigation and a warm revisit.
+Test slow delivery and a missing module in a controlled environment.
+Compare useful-content time and custom interaction readiness,
+not just the first response time.
+
+Never compare the workshops' fictional ticks or module sizes with
+a real benchmark. Measure an actual production-like build on
+representative devices and networks. Detailed browser performance,
+profiling and Core Web Vitals follow in Chapter 19.11.
+
+## 28. Knowledge checks
+
+<KnowledgeCheck
+  activityId="quiz.19.10.render"
+  question="A server sends HTML containing the product name. Does the browser still have rendering work?"
+  options={[
+    "No, the server already painted the user's screen",
+    "Yes, the browser still parses and displays the representation",
+    "Only if the product page has a form",
+  ]}
+  correct={1}
+  explanation="Server-generated markup and browser rendering are separate layers."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.10.strategy"
+  question="Which strategy produces a document before a particular visitor requests it?"
+  options={["Static Site Generation", "Only Client-Side Rendering", "Only request-time rendering"]}
+  correct={0}
+  explanation="Static generation creates a reusable document ahead of the visitor's request."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.10.ssr"
+  question="A framework delivers server-rendered HTML and later enhances links with a client router. Is this possible?"
+  options={[
+    "No, SSR requires full document navigation forever",
+    "Yes, initial rendering and later navigation are separate decisions",
+    "Only if all links are removed",
+  ]}
+  correct={1}
+  explanation="A hybrid architecture can use initial server rendering and subsequent client-enhanced navigation."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.10.regeneration"
+  question="The origin price changes after a page was generated. What can a later visitor see?"
+  options={[
+    "Only the new price in every possible cache",
+    "No price until the whole website is rebuilt",
+    "An older eligible generated snapshot, depending on regeneration and cache policy",
+  ]}
+  correct={2}
+  explanation="Origin updates do not automatically replace every previously generated representation."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.10.hydration"
+  question="The server rendered count 2 and the initial client tree expects 3. What is the correct first repair?"
+  options={[
+    "Make the initial data and rendering agree",
+    "Always suppress the warning",
+    "Delete all server-generated HTML by default",
+  ]}
+  correct={0}
+  explanation="Hydration expects compatible initial output. Correct the differing initial inputs."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.10.components"
+  question="Does a React Client Component necessarily mean its initial HTML cannot be generated on the server?"
+  options={[
+    "Yes, by definition",
+    "No, client components may be pre-rendered and hydrated",
+    "Only when it has no styles",
+  ]}
+  correct={1}
+  explanation="The client module boundary and the location of initial HTML generation are different concerns."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.10.streaming"
+  question="The task list is ready but the optional member list is slow. What can an appropriate streaming boundary achieve?"
+  options={[
+    "Make the member service execute instantly",
+    "Remove the need for error handling",
+    "Reveal useful independent content while the other section is pending",
+  ]}
+  correct={2}
+  explanation="Streaming can reduce blocking relationships; it does not make a slow data source faster."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.10.history"
+  question="Which history operation adds a new entry without itself loading a new document?"
+  options={["pushState", "replaceState", "textContent"]}
+  correct={0}
+  explanation="pushState adds a session history entry. The router still has to update the view."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.10.deep-link"
+  question="A user opens an authorized task URL in a new tab without a previous list cache. What must the route do?"
+  options={[
+    "Require a previous visit to the list",
+    "Resolve the task from the URL and authorized data",
+    "Trust the URL as authorization",
+  ]}
+  correct={1}
+  explanation="A deep link must resolve independently; the service still enforces access."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.10.scroll"
+  question="Why associate scroll position with a history entry rather than one global value?"
+  options={[
+    "Scroll is a server-owned task field",
+    "Every path always has exactly one position",
+    "Different visits can have different positions and filters",
+  ]}
+  correct={2}
+  explanation="Restore the particular navigation context, including suitable route and content state."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.10.split"
+  question="Route splitting defers 42 KiB of feature code until details are opened. Does it remove that code forever?"
+  options={[
+    "No, the route still needs its code when it is used",
+    "Yes, all deferred modules are deleted",
+    "Yes, if a skeleton is visible",
+  ]}
+  correct={0}
+  explanation="Splitting changes when code is delivered. Total cost depends on the actual routes visited and build output."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.10.seo"
+  question="Is a noindex directive sufficient to protect a private task page?"
+  options={[
+    "Yes, it prevents every visitor from reading it",
+    "No, the service must enforce authentication and authorization",
+    "Yes, if the page is generated statically",
+  ]}
+  correct={1}
+  explanation="Indexing policy is not an access-control mechanism."
+/>
+
+## 29. Interview questions with reasoning
+
+**When would you choose CSR over SSR?** Consider where the useful
+content comes from, whether it is private or public, device capability,
+startup cost and service capacity. A highly interactive private view
+may benefit from a client-heavy design, while useful public initial
+HTML can be valuable for an article or catalogue. Hybrid choices
+are often more appropriate than one strategy for every route.
+
+**Why can SSR improve visible content without improving interaction?**
+The browser may display HTML before the client code and custom
+behavior are ready. Measure both milestones and reduce avoidable
+client work.
+
+**How do SSR, static generation and ISR differ?** Request-time
+generation produces a representation for an uncached request.
+Static generation prepares a document ahead of visits. Regeneration
+refreshes a generated representation under a defined policy. A
+cache can participate in all three designs.
+
+**How do Server Components differ from SSR?** Server Components
+describe which component implementations execute outside the
+client and how their results compose with interactive components.
+SSR describes producing initial HTML on the server. They may
+operate together.
+
+**How do you debug a hydration mismatch?** Compare the actual
+HTML with the first client's data and rendering rules. Verify
+deterministic inputs, browser-specific APIs, valid HTML and safe
+serialization. Do not assume every mismatch can be safely ignored.
+
+**How do you preserve scroll on Back?** Record position or a
+logical item anchor for the relevant history entry. Restore after
+the correct view has enough content, and coordinate focus and
+native browser restoration.
+
+**What if a route chunk fails after deployment?** Keep useful
+navigation available, communicate the failure and retry according
+to its cause. A stale document referencing a removed asset may
+need a version-aware reload. Protect unsaved work and avoid
+infinite retries.
+
+## 30. Practical assignment — TaskSpace checkpoint 5
+
+Extend the earlier TaskSpace design with rendering and navigation
+contracts. Use the included local server example before adding
+a framework-specific implementation.
+
+1. Run the rendering strategy workshop. Compare content visibility,
+   interaction readiness and snapshot freshness for all three
+   strategies. Explain why the ticks are not real timings.
+2. Change the generated catalogue price. Compare fixed generation,
+   successful regeneration and failure. Specify when stale output
+   is acceptable and which purchase checks remain authoritative.
+3. Run the standalone server. Inspect original HTML, disable
+   JavaScript, restore JavaScript and test the mismatch URL. Verify
+   the correct path attaches behavior and increments the count.
+4. Run the isolated JavaScript initial-render comparison and fix
+   its deliberately differing input. Explain why this model is
+   not the React hydration algorithm.
+5. Design component boundaries for a public product page and an
+   interactive task editor. Identify which data may cross the
+   boundary and which modules belong in the browser.
+6. Compare blocking and progressive delivery in the streaming
+   workshop. Keep the task list available through member failure
+   and recovery.
+7. Use the navigation workshop to push, replace, traverse and
+   restore history. Test direct task entry without the list cache.
+   Document real route validation, focus and restoration policy.
+8. Compare eager and split route modules. Describe the loading,
+   error and version-mismatch recovery states. In a controlled
+   integration, test a late navigation and a failed chunk.
+9. Specify public versus private route metadata, canonical URLs,
+   not-found behavior and authorization. Inspect real HTML and
+   network delivery in a production-like build.
+10. Review the chapter on narrow screens, keyboard and touch,
+    both appearance themes and reduced motion. Confirm each
+    failure path remains understandable without an animation.
+
+You complete this chapter when you can trace a route from its URL
+and authorized data through document generation, delivery,
+browser display, behavior activation and later navigation. The
+local workshops and runnable Node.js fixture are available at this
+checkpoint. A deployed task service and framework-specific
+production configuration remain separate integration work.
+
+The next planned chapter, Browser Rendering and Performance,
+examines the work the browser performs after receiving a
+representation, including style calculation, layout, paint,
+compositing, measurement and performance budgets.
+
+## Further reading
+
+- [MDN: History API](https://developer.mozilla.org/en-US/docs/Web/API/History_API)
+- [MDN: History pushState](https://developer.mozilla.org/en-US/docs/Web/API/History/pushState)
+- [MDN: History scrollRestoration](https://developer.mozilla.org/en-US/docs/Web/API/History/scrollRestoration)
+- [MDN: Dynamic import](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import)
+- [React: hydrateRoot](https://react.dev/reference/react-dom/client/hydrateRoot)
+- [React: Server Components](https://react.dev/reference/rsc/server-components)
+- [React: Suspense](https://react.dev/reference/react/Suspense)
+- [React: renderToPipeableStream](https://react.dev/reference/react-dom/server/renderToPipeableStream)
+- [Google Search Central: JavaScript SEO basics](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics)

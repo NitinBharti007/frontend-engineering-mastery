@@ -9,6 +9,7 @@
     "api-design-and-client-server-integration",
     "fetching-concurrency-and-resilience",
     "caching-and-invalidation",
-    "mutations-and-consistency"
+    "mutations-and-consistency",
+    "rendering-routing-and-navigation"
   ]
 }
