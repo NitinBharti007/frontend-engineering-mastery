@@ -96,12 +96,12 @@ requests, process them out of order or serve reads from delayed copies.
 
 Keep four kinds of state separate:
 
-| State | Example | Authority |
-| --- | --- | --- |
-| Confirmed data | Task t-1 is To Do, revision 1 | Service |
-| Local draft | User types a new task title | Browser view |
-| Pending operation | Move t-1 to Done | Client coordinator and service |
-| Visible projection | Show Done while saving | Browser derived state |
+| State              | Example                       | Authority                      |
+| ------------------ | ----------------------------- | ------------------------------ |
+| Confirmed data     | Task t-1 is To Do, revision 1 | Service                        |
+| Local draft        | User types a new task title   | Browser view                   |
+| Pending operation  | Move t-1 to Done              | Client coordinator and service |
+| Visible projection | Show Done while saving        | Browser derived state          |
 
 A projection is a view calculated from other state. The optimistic task
 status may be a projection of the latest confirmed data and an unconfirmed
@@ -138,17 +138,20 @@ with a simple task save.
     },
     {
       title: "Decide",
-      description: "The service validates permissions and the expected revision before changing the authoritative task.",
+      description:
+        "The service validates permissions and the expected revision before changing the authoritative task.",
       state: [{ label: "Service", value: "Accept or reject" }],
     },
     {
       title: "Settle",
-      description: "The browser validates the response. Confirmation, rejection and an uncertain outcome require different state transitions.",
+      description:
+        "The browser validates the response. Confirmation, rejection and an uncertain outcome require different state transitions.",
       state: [{ label: "Client state", value: "Confirmed / rejected / unknown" }],
     },
     {
       title: "Reconcile",
-      description: "Update confirmed data, remove settled pending work, and repair affected cached views.",
+      description:
+        "Update confirmed data, remove settled pending work, and repair affected cached views.",
       state: [{ label: "Goal", value: "Consistent visible task" }],
     },
   ]}
@@ -252,10 +255,10 @@ const visible = { ...confirmed, ...pending };
 The first object is the accepted task state. The second object stores
 only the desired change. The spread syntax copies the properties from
 the first object, then the second. Later properties override earlier
-ones with the same name. The visible result has status done and revision
-1. The revision remains 1 because the browser has not obtained revision
-2 from the service. Do not increment a server-owned revision locally and
-present it as confirmed.
+ones with the same name. The visible result has status done and revision 1.
+The revision remains 1 because the browser has not obtained revision 2 from
+the service. Do not increment a server-owned revision locally and present
+it as confirmed.
 
 The example is intentionally small. A real operation also has an
 identifier, pending state, identity scope, validation contract and
@@ -282,13 +285,13 @@ revision 2, but the browser has no confirmation yet. The final step
 models an operation lookup that establishes the outcome without sending
 another write.
 
-| Question | Optimistic | Pessimistic |
-| --- | --- | --- |
-| When does the visible value change? | Immediately, tentatively | After confirmation |
-| What happens while waiting? | Predicted value and pending status | Confirmed value and pending status |
-| What if rejected? | Remove the failed intention | Keep confirmed data |
-| What if outcome is unknown? | Keep tentative status clearly labeled; reconcile | Keep known state; reconcile |
-| Suitable example | Reversible task move or reaction | Final ticket reservation |
+| Question                            | Optimistic                                       | Pessimistic                        |
+| ----------------------------------- | ------------------------------------------------ | ---------------------------------- |
+| When does the visible value change? | Immediately, tentatively                         | After confirmation                 |
+| What happens while waiting?         | Predicted value and pending status               | Confirmed value and pending status |
+| What if rejected?                   | Remove the failed intention                      | Keep confirmed data                |
+| What if outcome is unknown?         | Keep tentative status clearly labeled; reconcile | Keep known state; reconcile        |
+| Suitable example                    | Reversible task move or reaction                 | Final ticket reservation           |
 
 Neither strategy is automatically correct for all features. Choose at the
 operation boundary using reversibility, failure probability, cost of a
@@ -313,15 +316,15 @@ the server has not accepted the move.
 Distinguish definitive rejection from uncertain completion using the
 endpoint's contract.
 
-| Observation | Appropriate client decision |
-| --- | --- |
-| Local input invalid | Do not send; explain what to fix |
-| Server validation rejection before commit | Preserve draft; remove failed tentative effect |
-| Permission rejected before commit | Explain denial; do not keep retrying |
-| Version conflict | Preserve draft; review newer state |
-| Network error or timeout | Mark outcome unknown when commit may have occurred |
-| Accepted background job | Track actual completion |
-| Valid confirmed response | Reconcile with authoritative state |
+| Observation                               | Appropriate client decision                        |
+| ----------------------------------------- | -------------------------------------------------- |
+| Local input invalid                       | Do not send; explain what to fix                   |
+| Server validation rejection before commit | Preserve draft; remove failed tentative effect     |
+| Permission rejected before commit         | Explain denial; do not keep retrying               |
+| Version conflict                          | Preserve draft; review newer state                 |
+| Network error or timeout                  | Mark outcome unknown when commit may have occurred |
+| Accepted background job                   | Track actual completion                            |
+| Valid confirmed response                  | Reconcile with authoritative state                 |
 
 A generic 500 error is not always proof of non-commit. A service might
 fail while constructing a response after a durable change. Browser
@@ -368,13 +371,13 @@ producing revision 2, but A is rejected later. This is a deliberately
 defined contract; a service requiring the same whole-entity version for
 both operations might reject a competing write instead.
 
-| Event | Confirmed task | Pending intentions |
-| --- | --- | --- |
-| Initial | Design task API, To Do | None |
-| Send A | Original task | New title |
-| Send B | Original task | New title, Done |
-| B accepted | Original title, Done | New title |
-| A rejected | Original title, Done | None |
+| Event      | Confirmed task         | Pending intentions |
+| ---------- | ---------------------- | ------------------ |
+| Initial    | Design task API, To Do | None               |
+| Send A     | Original task          | New title          |
+| Send B     | Original task          | New title, Done    |
+| B accepted | Original title, Done   | New title          |
+| A rejected | Original title, Done   | None               |
 
 The correct final result is the original title with the successful
 Done status. Restoring A's whole-task snapshot gives the original title
@@ -483,12 +486,12 @@ the permanent entity t-42.
 
 Keep these identities distinct:
 
-| Identity | Example | Purpose |
-| --- | --- | --- |
-| Temporary entity ID | temp-7 | Address local pending data |
-| Client operation ID | create-7 | Correlate one intended operation |
-| Server entity ID | t-42 | Address the accepted entity |
-| Stable UI key | create-7 | Preserve component identity during reconciliation |
+| Identity            | Example  | Purpose                                           |
+| ------------------- | -------- | ------------------------------------------------- |
+| Temporary entity ID | temp-7   | Address local pending data                        |
+| Client operation ID | create-7 | Correlate one intended operation                  |
+| Server entity ID    | t-42     | Address the accepted entity                       |
+| Stable UI key       | create-7 | Preserve component identity during reconciliation |
 
 UI means User Interface. A stable rendering key is a frontend identity,
 not necessarily an API identifier. In a keyed list, changing the key from

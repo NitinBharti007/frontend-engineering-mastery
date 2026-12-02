@@ -59,7 +59,11 @@ export function saveTrace(policy: SavePolicy): MutationFrame[] {
       mood: rejected || unknown ? "worried" : "happy",
       message: {
         direction: "up",
-        text: rejected ? "403 · Write rejected" : unknown ? "Response lost" : "200 · Task revision 2",
+        text: rejected
+          ? "403 · Write rejected"
+          : unknown
+            ? "Response lost"
+            : "200 · Task revision 2",
       },
     },
     {
@@ -105,7 +109,8 @@ export function rollbackTrace(policy: RepairPolicy): MutationFrame[] {
       browser: [text(original), "Pending: none"],
       server: [text(original), "Revision 1"],
       status: "Two edits to the same task",
-      detail: "The fixture accepts independent field edits; it does not require one shared revision for both writes.",
+      detail:
+        "The fixture accepts independent field edits; it does not require one shared revision for both writes.",
       mood: "think",
     },
     {
@@ -131,7 +136,8 @@ export function rollbackTrace(policy: RepairPolicy): MutationFrame[] {
       browser: [text(projectTask(confirmedB, [a])), "Pending: A (title)"],
       server: [text(confirmedB), "Revision 2"],
       status: "B saved; A still pending",
-      detail: "The accepted B response becomes the confirmed base. The pending title remains projected.",
+      detail:
+        "The accepted B response becomes the confirmed base. The pending title remains projected.",
       mood: "wait",
       message: { direction: "up", text: "B · 200 · revision 2" },
     },
@@ -210,7 +216,8 @@ export function acknowledgementTrace(policy: RepairPolicy): MutationFrame[] {
         "Covered: " + final.covered.join(", "),
       ],
       server: ["Status: done · revision 3"],
-      status: policy === "unsafe" ? "Late response regressed the view" : "Newest revision preserved",
+      status:
+        policy === "unsafe" ? "Late response regressed the view" : "Newest revision preserved",
       detail:
         policy === "unsafe"
           ? "Arrival order is not authoritative order. The older response overwrote revision 3."
@@ -236,9 +243,7 @@ export function mergeCreatedTask(
 ): CreatedTask[] {
   if (policy === "unsafe") {
     if (acknowledgement) {
-      return rows.map((row) =>
-        row.id.startsWith("temp-") ? { ...incoming, key: row.key } : row,
-      );
+      return rows.map((row) => (row.id.startsWith("temp-") ? { ...incoming, key: row.key } : row));
     }
     return [...rows, { ...incoming, key: "event-" + rows.length }];
   }
@@ -278,7 +283,8 @@ export function temporaryTaskTrace(policy: RepairPolicy): MutationFrame[] {
       browser: render(pending),
       server: ["No new task yet"],
       status: "Temporary task displayed",
-      detail: "The temporary identifier is local. The operation identifier is stable across the request.",
+      detail:
+        "The temporary identifier is local. The operation identifier is stable across the request.",
       mood: "tap",
       message: { direction: "down", text: "POST /tasks · client operation create-7" },
     },
@@ -377,12 +383,7 @@ export function conflictTrace(policy: RepairPolicy): MutationFrame[] {
 
 export type Order = { id: string; quantity: number; key: string | null };
 
-export function acceptOrder(
-  orders: Order[],
-  policy: RepairPolicy,
-  key: string,
-  quantity: number,
-) {
+export function acceptOrder(orders: Order[], policy: RepairPolicy, key: string, quantity: number) {
   const existing = policy === "safe" ? orders.find((order) => order.key === key) : undefined;
   if (existing) {
     return {
@@ -391,7 +392,11 @@ export function acceptOrder(
       receipt: existing.quantity === quantity ? existing.id : null,
     };
   }
-  const order = { id: "order-" + (orders.length + 1), quantity, key: policy === "safe" ? key : null };
+  const order = {
+    id: "order-" + (orders.length + 1),
+    quantity,
+    key: policy === "safe" ? key : null,
+  };
   return { orders: [...orders, order], outcome: "Created order", receipt: order.id };
 }
 
@@ -416,7 +421,8 @@ export function idempotencyTrace(policy: RepairPolicy): MutationFrame[] {
       browser: ["One lunch requested", "Response lost · outcome unknown"],
       server: rows(first.orders),
       status: "Order committed; receipt lost",
-      detail: "The service has accepted the first order, but the browser did not receive the receipt.",
+      detail:
+        "The service has accepted the first order, but the browser did not receive the receipt.",
       mood: "worried",
       message: { direction: "up", text: "201 response lost after commit" },
     },
@@ -424,7 +430,8 @@ export function idempotencyTrace(policy: RepairPolicy): MutationFrame[] {
       label: "Retry",
       browser: ["Retry same intent: lunch-1", "Receipt: " + retry.receipt],
       server: rows(retry.orders),
-      status: retry.orders.length === 1 ? "One order; original receipt replayed" : "Duplicate order",
+      status:
+        retry.orders.length === 1 ? "One order; original receipt replayed" : "Duplicate order",
       detail:
         policy === "safe"
           ? "The fixture associates the scoped key and payload with its original outcome."
