@@ -55,6 +55,15 @@ import {
   TemporaryTaskLab,
 } from "./mutation-labs";
 import {
+  ComponentBoundaryLab,
+  HydrationLab,
+  NavigationHistoryLab,
+  RegenerationLab,
+  RenderingStrategyLab,
+  RouteLoadingLab,
+  StreamingDashboardLab,
+} from "./rendering-labs";
+import {
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
@@ -118,6 +127,13 @@ export const handbookComponents: MDXComponents = {
   ReadYourWritesLab,
   RollbackMutationLab,
   TemporaryTaskLab,
+  ComponentBoundaryLab,
+  HydrationLab,
+  NavigationHistoryLab,
+  RegenerationLab,
+  RenderingStrategyLab,
+  RouteLoadingLab,
+  StreamingDashboardLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
