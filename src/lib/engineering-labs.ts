@@ -81,4 +81,13 @@ export const engineeringLabs: Readonly<Record<string, readonly EngineeringLab[]>
     ["lab-navigation-history", "Navigation history", "NavigationHistoryLab"],
     ["lab-route-loading", "Route loading", "RouteLoadingLab"],
   ],
+  "19.11": [
+    ["lab-browser-pipeline", "Browser pipeline", "BrowserPipelineLab"],
+    ["lab-rendering-change", "Rendering changes", "RenderingChangeLab"],
+    ["lab-layout-read-write", "Layout reads and writes", "LayoutReadWriteLab"],
+    ["lab-main-thread", "Main thread", "MainThreadLab"],
+    ["lab-memory-lifecycle", "Memory lifecycle", "MemoryLifecycleLab"],
+    ["lab-web-vitals", "Web Vitals", "WebVitalsLab"],
+    ["lab-performance-budget", "Performance budgets", "PerformanceBudgetLab"],
+  ],
 };

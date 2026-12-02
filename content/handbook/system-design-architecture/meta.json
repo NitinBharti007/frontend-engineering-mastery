@@ -10,6 +10,7 @@
     "fetching-concurrency-and-resilience",
     "caching-and-invalidation",
     "mutations-and-consistency",
-    "rendering-routing-and-navigation"
+    "rendering-routing-and-navigation",
+    "browser-rendering-and-performance"
   ]
 }

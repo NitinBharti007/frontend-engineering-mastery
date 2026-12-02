@@ -1,0 +1,1192 @@
+---
+title: Browser Rendering and Performance
+description: Understand how the browser draws a page, keeps interactions responsive, manages memory, measures Core Web Vitals and detects performance regressions.
+---
+
+## 01. A page can look fast and still feel slow
+
+Asha opens a shopping website. The product appears quickly. But when she
+presses the filter button, nothing happens for a moment. Then the results
+appear and a late advertisement pushes the Buy button down. A page that
+looks fast at first can still provide a poor experience.
+
+Ravi sees a similar problem in TaskSpace. The board loads, but scrolling
+becomes rough when many cards move. After opening and closing the editor
+several times, the browser starts using more memory.
+
+This chapter explains why these problems happen and how a frontend
+engineer investigates them. We will start with one product card, then
+look at a busy main thread, memory and real performance measurements.
+
+**Prerequisites:** basic Hypertext Markup Language (HTML), Cascading Style
+Sheets (CSS), JavaScript functions, objects and events. Review
+[Rendering, Routing and Navigation](/learn/system-design-architecture/rendering-routing-and-navigation)
+for where the initial document comes from. Review
+[Fetching, Concurrency and Resilience](/learn/system-design-architecture/fetching-concurrency-and-resilience)
+for how requests and slow network operations affect the interface.
+
+By the end, you can explain how a document becomes pixels, identify which
+browser work a style change can cause, avoid repeated forced layout, plan
+work within a frame budget, diagnose retained memory, interpret Core Web
+Vitals and design performance checks for a release.
+
+The workshops use small original examples. Most are deterministic models,
+not actual browser traces. The layout workshop really modifies and
+measures six local elements, but does not count browser-internal layout
+events or claim a benchmark. The examples require no account or external
+service.
+
+## 02. Two meanings of rendering
+
+In the previous chapter, rendering meant producing the initial
+representation of an application. For example, a server could create
+the HTML of a product page before sending it to the browser.
+
+In this chapter, rendering also means the browser work required to
+turn that representation into the picture on a display.
+
+Think of building a shop window. The designer supplies a plan.
+A worker decides the positions and sizes of the shelves, prepares
+the colors and signs, then combines everything into the finished
+display. The plan itself is not the finished shop window.
+
+Similarly, HTML describes the content. CSS describes its appearance.
+JavaScript can change the content, styles or behavior. The browser
+must work out what is visible, where it goes and how to draw it.
+
+The analogy has limits. A browser can reuse earlier work and prepare
+parts of a page in parallel. It does not rebuild the entire picture
+from nothing every time a person clicks.
+
+## 03. Document Object Model (DOM)
+
+The Document Object Model (DOM) is the browser's object representation
+of a document. It lets programs inspect or change the document using
+a tree of nodes. A node can be an element, a piece of text or another
+document item.
+
+Imagine the folders and files on a computer. A folder contains other
+folders and files. The DOM has a similar parent-child relationship,
+although the nodes are document objects rather than files.
+
+```html
+<article class="product">
+  <h2>Mechanical keyboard</h2>
+  <p>₹1,299</p>
+  <button type="button">View product</button>
+  <p class="hidden-note">Internal example note</p>
+</article>
+```
+
+The article element is the parent. Its heading, paragraphs and button
+are children. The heading contains a text node. A browser parses the
+markup and constructs these relationships. Real documents also contain
+nodes such as the document, html, head and body.
+
+An Application Programming Interface (API) is a defined way for code
+to request a capability. The DOM API lets JavaScript find an element,
+change its text, add children and read properties.
+
+For example, document.querySelector(".product h2") finds the first
+matching heading. Setting its textContent changes the heading's text.
+The browser can then update the visible result as needed. Using
+textContent for plain text avoids treating that value as HTML markup.
+
+A DOM node is not itself a pixel or a layout box. An element can exist
+in the document but not be displayed. A large DOM can increase the work
+of certain style and layout operations, but node count alone does not
+tell you how expensive a page is.
+
+## 04. CSS Object Model (CSSOM)
+
+The CSS Object Model (CSSOM) exposes the document's stylesheets and
+style rules to code. The browser parses CSS and uses its rules in
+the style resolution process. The CSSOM is not a second visible page
+and is not simply a copy of the DOM.
+
+Consider the rules for our product card:
+
+```css
+.product {
+  padding: 16px;
+  border: 1px solid gray;
+}
+.product h2 {
+  font-size: 20px;
+}
+.product button {
+  background: navy;
+  color: white;
+}
+.hidden-note {
+  display: none;
+}
+```
+
+A selector tells the browser which elements a rule targets. The
+padding gives space inside the product card. The border draws its
+outline. The heading receives a font size. The button receives a
+dark background and white text. The final rule hides the note.
+
+The browser considers the cascade: rules from different sources,
+importance, specificity, inheritance and order determine the applicable
+values. Computed styles are the resolved style values at that stage.
+Some used values, such as geometry based on a percentage width, need
+layout information too.
+
+JavaScript can inspect some of this information using getComputedStyle
+on an element. Do not assume every style query is free; some queries
+can require the browser to bring its style or layout information up
+to date. We will see this in the layout experiment.
+
+## 05. Render tree and the Critical Rendering Path
+
+The Critical Rendering Path (CRP) is the work and dependencies needed
+for the browser to deliver useful initial visual content. In a simple
+mental model, the browser parses markup and styles, determines
+the boxes that should participate in layout, calculates their geometry,
+draws them and combines the visual surfaces.
+
+A render tree or box tree is a useful conceptual picture of the
+elements and boxes involved in rendering. Browser engines use more
+detailed internal structures. Do not assume each DOM node has exactly
+one corresponding render box.
+
+Our hidden note has display: none. It remains in the DOM but does
+not generate a normal layout box. By contrast, visibility: hidden
+normally leaves its layout space while hiding its drawing. Other
+features, such as generated content, can create boxes without a
+matching ordinary DOM element.
+
+<div id="lab-browser-pipeline" className="engineering-lab-anchor">
+  <BrowserPipelineLab />
+</div>
+
+Follow each step. First identify the document nodes. Add the CSS rules
+and resolve styles. At Layout, the card contains three outlined boxes
+with positions and sizes. At Paint, the drawing preview shows the
+heading, price and button. At Composite, the modeled frame is ready.
+
+The diagram separates stages for learning. A real browser can overlap
+work, reuse earlier results and paint content before receiving an
+entire document. It may also need further resources, such as fonts
+or images. The CRP is not a fixed six-step delay for every page.
+
+A large blocking dependency can delay useful content. For example,
+a critical stylesheet can be necessary to display the intended
+appearance. A classic parser-blocking script may pause HTML parsing
+while it executes. Script attributes and modules have different
+loading and execution behavior. We will study resource priority,
+preloading and delivery in Chapter 19.12.
+
+## 06. Style calculation
+
+Style calculation determines the styles that apply to elements.
+Think of choosing the rules for a school uniform: different rules
+apply to students in different groups. When a group changes,
+the relevant rules may need to be evaluated again.
+
+Suppose JavaScript adds the class selected to one task card. CSS
+changes that card's border. The browser identifies affected style
+information and calculates what should change. Depending on the
+selectors and dependencies, the change might affect that element,
+its descendants or other elements.
+
+Avoid repeatedly changing styles unnecessarily. But do not make a
+general rule such as never use nested selectors. Inspect the actual
+cost first. Modern browsers have many optimizations. The best
+starting point is a clear DOM structure and predictable styles.
+
+## 07. Layout: measure the boxes and put them in place
+
+Layout calculates the sizes and positions of visual boxes. Some
+tools and articles also use the word reflow for this work.
+
+Imagine two desks next to each other. If the first desk becomes
+wider, the second may have to move. That is similar to a normal
+flow layout: changing one element can change the positions of
+others.
+
+A product row contains two cards. The first is 72 CSS pixels wide
+in a tiny example. The second begins 12 pixels after its end.
+Increasing the first to 108 pixels moves the second 36 pixels
+farther along the row. The exact effect depends on the layout
+rules: flexbox, grid, positioned elements and other layouts can
+behave differently.
+
+A CSS pixel is a logical unit used by web layout. It does not
+necessarily match one physical display pixel. A phone can use
+multiple physical pixels to draw one CSS pixel. This distinction
+matters when choosing image dimensions and inspecting geometry.
+
+Width, height, margin and content changes can require layout. If
+a heading wraps onto another line, the content below it may move.
+Sometimes layout affects only a limited area; sometimes it affects
+a much larger part of the document. Avoid assuming that all changes
+have identical costs.
+
+## 08. Paint, rasterization and compositing
+
+Paint prepares the instructions for drawing the visual appearance:
+text, images, backgrounds, borders and shadows. Rasterization turns
+drawing instructions into pixels or pixel tiles. The exact engine
+and thread responsibilities can vary.
+
+Compositing assembles the needed visual surfaces in their correct
+order. A surface containing a dialog must appear above the
+appropriate background content. A browser can sometimes reuse
+already rasterized content and change how it is placed or blended.
+
+Imagine a shop sign. Repainting the sign changes its colors.
+Moving the entire already-painted sign can be a different kind
+of work. Similarly, changing background color can require painting
+without changing layout. Moving an eligible composited surface can
+sometimes avoid fresh layout and paint.
+
+A Graphics Processing Unit (GPU) is hardware designed for many
+graphics operations. A browser may use the GPU for rasterization
+or compositing, depending on its implementation and device. GPU
+acceleration is not an unlimited resource. Extra layers, large
+textures and frequent uploads can consume memory and bandwidth.
+
+Do not assume every CSS transform or opacity animation is always
+compositor-only. The browser decides which work and surfaces can
+be reused. The element, effects, contents and device matter.
+Measure the real result.
+
+## 09. Which change causes which work?
+
+<div id="lab-rendering-change" className="engineering-lab-anchor">
+  <RenderingChangeLab />
+</div>
+
+Choose Change width and predict where card B will appear. Apply the
+change: card A becomes 108 pixels wide and the neighbor moves.
+Next choose Change background. The layout width remains 72 pixels,
+and only the example color changes. Finally choose Move with
+transform. The visual position of A changes, while its layout
+box and B's layout start remain unchanged.
+
+| Example change | Common effect | What to check |
+| --- | --- | --- |
+| Width in normal flow | Style, layout, drawing, composition | Neighboring boxes and expensive layout |
+| Background color | Style and drawing | Paint work |
+| Eligible transform or opacity | Style and composition may be enough | Layer eligibility, rasterization and memory |
+
+The table and workshop are simplified. Some stages may be unnecessary
+or handled differently by an actual engine. A transform can change
+visual overflow or hit testing without rearranging normal-flow
+neighbors. Moving the visual card may even overlap another card;
+you still have to design a usable layout.
+
+This is why transform is often a good candidate for moving a
+decorative or already positioned visual element. But use width
+when the design really needs other elements to move. Correctness
+and accessibility come before a smaller performance trace.
+
+## 10. Forced synchronous layout
+
+Browsers often group rendering work instead of doing a full layout
+after every JavaScript line. A geometry read may require fresh
+layout information.
+
+Think of changing the size of a shelf and immediately asking
+the worker to measure it. If you repeat the change and measurement
+for every shelf, the worker may repeatedly stop and recalculate.
+Grouping the changes before measuring can avoid some repeated work.
+
+Consider this JavaScript in a browser with six real sample elements:
+
+```js
+for (const item of items) {
+  item.style.width = "72px";
+  console.log(item.offsetWidth);
+}
+```
+
+The loop visits every element. The assignment requests a different
+width. offsetWidth reads the element's layout width as an integer
+in CSS pixels, including relevant padding and borders. If geometry
+is dirty, the browser may need to resolve it before answering.
+Repeating a write followed by a geometry read can cause repeated
+forced synchronous layout. This pattern is called layout thrashing.
+
+A better arrangement, when you need the new sizes, is:
+
+```js
+for (const item of items) {
+  item.style.width = "72px";
+}
+
+const widths = items.map((item) => item.offsetWidth);
+console.log(widths);
+```
+
+Here items is an array of the elements. The first loop requests
+all writes. The second operation reads all widths without another
+intervening write. The first read may still require updated layout.
+The important improvement is fewer write-read boundaries.
+
+When the old sizes are sufficient, read all needed geometry first,
+then perform the writes. Choose the sequence according to which
+value the operation actually needs. Do not cache measurements
+forever if the content or viewport changes.
+
+## 11. A real browser experiment: measure six elements
+
+<div id="lab-layout-read-write" className="engineering-lab-anchor">
+  <LayoutReadWriteLab />
+</div>
+
+This workshop has six real HTML elements. Each starts at 48 CSS
+pixels wide. Choose Write, read, repeat and run the experiment.
+The code sets the width of one element to 72 pixels, reads its
+offsetWidth, and repeats for all six. The six measured values
+should be 72. There are six read-after-write groups in the code.
+
+Now choose All writes, then reads. All six elements are resized
+first. The reads occur together. The measurements should still
+be six values of 72, but the code now has one read-after-write
+group. The result preserves correctness while reducing repeated
+opportunities for forced layout.
+
+The displayed group count is not an instrumented count of actual
+layout events. Browsers may reuse work, and the rest of the page
+can affect the trace. The experiment does not intentionally run
+a slow loop or create a large DOM. To investigate real layout,
+record the interaction in browser developer tools.
+
+In production, look for geometry queries such as offsetWidth,
+offsetHeight or getBoundingClientRect interleaved with style or
+DOM writes. The last method returns a rectangle describing an
+element's bounds relative to the viewport, and transforms can
+affect that visual rectangle. Choose the measurement that matches
+the feature.
+
+## 12. Frames and refresh rate
+
+A frame is one visual update of a displayed scene. Refresh rate
+describes how often a display can refresh, measured in hertz (Hz).
+One hertz means one cycle per second.
+
+An animation resembles a flipbook: rapidly showing slightly
+different pictures produces the appearance of movement. If some
+pictures arrive late, the movement can look uneven. Engineers
+often call this jank.
+
+One second contains 1,000 milliseconds (ms). Divide 1,000 by the
+refresh rate to obtain an approximate interval between refreshes.
+
+| Refresh rate | Approximate interval |
+| --- | --- |
+| 60 Hz | 16.67 ms |
+| 120 Hz | 8.33 ms |
+| 200 Hz | 5 ms |
+
+This interval is not entirely available to your JavaScript.
+The browser and graphics system need time for other work. Real
+display timing may vary, and a browser may not present a new frame
+on every refresh. Frames per second (FPS) describes the number
+of frames produced or presented in a second; it is related to,
+but not identical to, the display's refresh rate.
+
+For example, an update taking 12 ms of JavaScript plus 4 ms of
+other work takes 16 ms in a simplified model. It is close to the
+60 Hz interval, but longer than the 120 Hz interval. This does not
+prove actual frame delivery on either device. It explains why
+a faster display can make frame preparation more demanding.
+
+## 13. The main thread and long tasks
+
+A thread is a sequence of execution that can perform work. The
+main thread of a web page handles much of its application
+JavaScript and important browser work, including many events,
+style and layout operations.
+
+Imagine one person at a customer service desk. If they spend
+72 ms on a single uninterrupted job, a new request must wait
+until they can handle it. The browser is more complex than a
+single desk, but main-thread contention creates a similar wait.
+
+A task is a unit of work handled by the browser's event loop.
+A long task is a main-thread task exceeding the long-task
+threshold of 50 ms. A task shorter than 50 ms can still miss
+a frame deadline, especially on a high-refresh-rate display.
+The 50 ms threshold is not a recommended animation budget.
+
+A large synchronous loop can block input handling even if the
+network is fast. Sorting a large dataset, parsing a large JSON
+response, rendering too many rows, or executing third-party
+scripts may consume time on the main thread.
+
+JSON means JavaScript Object Notation. Its text format is common
+for transferring data. Parsing a large JSON string is computation,
+not just network waiting.
+
+## 14. Break work into useful chunks
+
+<div id="lab-main-thread" className="engineering-lab-anchor">
+  <MainThreadLab />
+</div>
+
+Ravi is preparing a task list. In this model, the computation
+requires 72 ms. A click arrives at 10 ms. Choose One long task.
+The click waits until 72 ms, so the input wait is 62 ms.
+A 4 ms handler and 4 ms presentation step make the modeled
+click-to-display time 70 ms.
+
+Choose Yield between chunks. The same computation is divided
+into six chunks of 12 ms. In our chosen schedule, the browser
+handles the click after the first chunk. The input wait is
+2 ms, and the modeled click-to-display time is 10 ms. The
+remaining computation continues afterward. This is a fictional
+schedule, not a promise about actual browser task priority or
+a measured Interaction to Next Paint value.
+
+Try a 60 Hz and 120 Hz refresh rate. The approximate refresh
+interval changes; the selected work schedule does not. A
+12 ms chunk can still be too large for smooth 120 Hz animation.
+
+Yielding means allowing the current task to finish or pause in
+a way that gives the event loop a chance to schedule other work.
+A modern browser may support scheduler.yield. A timer-based
+fallback can also schedule continuation in another task.
+
+```js
+async function yieldToBrowser() {
+  if (typeof globalThis.scheduler?.yield === "function") {
+    await globalThis.scheduler.yield();
+  } else {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}
+
+async function processJobs(jobs) {
+  for (const job of jobs) {
+    job();
+    await yieldToBrowser();
+  }
+}
+```
+
+This example assumes jobs is an array of small synchronous functions
+and each job has a bounded cost. The first function checks whether
+the browser provides the scheduling method. If not, it waits for a
+timer. A zero-delay timer does not guarantee zero waiting time.
+The second function processes one job and gives other tasks an
+opportunity to run before continuing.
+
+The approach has scheduling overhead. In a real workload, group
+tiny jobs into reasonable time-based batches, measure responsiveness,
+and support cancellation when a newer user action makes the remaining
+work unnecessary. One large job still needs to be divided or moved
+elsewhere. Repeatedly awaiting an already resolved promise is not
+equivalent to yielding to a new task; chains of microtasks can
+continue to delay other work.
+
+## 15. requestAnimationFrame and smooth movement
+
+The browser's requestAnimationFrame API schedules a callback for
+a rendering opportunity. It is useful when JavaScript must update
+a visual position in sync with the browser's frame preparation.
+
+Use elapsed time, not a fixed number of pixels per callback.
+Otherwise the same animation may move faster on a display with
+a higher refresh rate.
+
+```js
+let start;
+
+function frame(now) {
+  if (start === undefined) start = now;
+  const progress = Math.min((now - start) / 500, 1);
+  card.style.transform = "translateX(" + progress * 100 + "px)";
+
+  if (progress < 1) requestAnimationFrame(frame);
+}
+
+requestAnimationFrame(frame);
+```
+
+This illustrative browser code assumes card refers to an element.
+The callback receives a timestamp. The first callback remembers
+its start time. Subtracting that time gives elapsed milliseconds.
+Dividing by 500 produces progress toward a half-second duration,
+and Math.min prevents progress from exceeding 1.
+
+The transform moves the visual card up to 100 CSS pixels. If
+progress is still below 1, request another callback. A callback
+does not guarantee the following frame is presented on time.
+Avoid expensive work in it, cancel the pending animation when
+the feature is removed, and respect prefers-reduced-motion.
+
+For simple animations, a CSS transition can be more appropriate.
+Prefer movement that does not require repeated layout where it
+fits the design. A reduced-motion experience should still show
+the final state and meaningful feedback without requiring an
+animation.
+
+Do not add will-change to every element. It is a hint that a
+property may change, and preparing extra rendering resources can
+increase memory use. Use it only where measurement and the
+actual animation justify it.
+
+## 16. Web Workers: move suitable computation away
+
+A Web Worker can execute JavaScript separately from a page's
+main thread. Think of asking another worker to prepare a list
+while the customer service desk continues serving people.
+
+A worker is useful for some expensive computations, such as
+processing a large collection or performing a calculation.
+A regular worker does not directly manipulate the page DOM.
+The page and worker exchange messages.
+
+```js
+// main.js
+const worker = new Worker("./worker.js", { type: "module" });
+
+worker.addEventListener("message", (event) => {
+  console.log("Result:", event.data);
+});
+
+worker.postMessage([8, 2, 5]);
+```
+
+```js
+// worker.js
+self.addEventListener("message", (event) => {
+  const values = event.data;
+  self.postMessage([...values].sort((a, b) => a - b));
+});
+```
+
+The main script starts the module worker, registers a listener and
+sends an array. The worker receives the message, copies the array,
+sorts numerically and returns the result. The output is 2, 5, 8.
+These files must be served in an appropriate browser environment.
+For three numbers the worker overhead is unnecessary; the example
+teaches the communication pattern.
+
+Large message copying or transferring data can itself have costs.
+The main thread still needs to display the result. In an actual
+application, validate messages, use operation identities to ignore
+obsolete results, handle worker errors and terminate a worker when
+its owner no longer needs it. We will explore large datasets in
+Chapter 19.13.
+
+## 17. Memory: what stays after a page changes?
+
+Memory stores the objects, data, document nodes and graphics
+resources needed by the application. The JavaScript heap is the
+area in which the JavaScript engine allocates objects and other
+managed values. Browser memory also includes resources outside
+the JavaScript heap.
+
+Think of a desk that contains a folder for each active task. Once
+a task is finished, you may no longer need its temporary papers.
+If you keep adding closed-task folders, the desk becomes crowded.
+
+Garbage collection is the engine's process for reclaiming memory
+that is no longer reachable through live references. It does
+not promise immediate reclamation at a particular line of code.
+
+A memory leak in this context occurs when objects that are no
+longer needed remain reachable and occupy memory. A detached
+DOM node has been removed from the document, but JavaScript may
+still hold a reference to it. Removing the element from the
+screen does not necessarily release every reference.
+
+For example, an editor subscribes to resize events when opened.
+If closing the editor never removes the listener, the listener
+may retain its captured state. Reopening creates more listeners
+and more retained state.
+
+## 18. Clean up resources and bound caches
+
+<div id="lab-memory-lifecycle" className="engineering-lab-anchor">
+  <MemoryLifecycleLab />
+</div>
+
+Choose Forget cleanup. Open and close the example editor. The
+model gives each editor three objects that remain referenced
+after closing. Repeat: the retained count grows from 3 to 6
+to 9. The workshop caps the number of visits at five.
+
+Choose Release references and repeat. The retained closed-editor
+count stays at zero. This represents removing the external
+references, not an immediate guarantee that memory usage returns
+to an exact number.
+
+Here is an ordinary browser event-listener example:
+
+```js
+function mountEditor(onResize) {
+  window.addEventListener("resize", onResize);
+
+  return function cleanup() {
+    window.removeEventListener("resize", onResize);
+  };
+}
+
+const dispose = mountEditor(handleResize);
+// When the editor is no longer needed:
+dispose();
+```
+
+The function registers a supplied callback. It returns a cleanup
+function that removes the same callback. The caller keeps the
+cleanup function and calls it when the editor is closed.
+handleResize represents the actual editor handler. The callback
+identity and listener options must match as required for removal.
+
+Apply the same ownership principle to intervals, subscriptions,
+observers, worker instances, object URLs and in-flight work.
+An effect in a component framework should release resources at
+the appropriate lifecycle boundary. Do not keep a large cache
+without an eviction policy; the caching chapter explained bounded
+storage and identity isolation.
+
+Memory bloat is using more memory than necessary, even without
+a steadily growing leak. For example, storing every product
+image and response in an unbounded in-memory cache can be costly.
+Choose budgets with representative devices rather than assuming
+one universal acceptable memory number.
+
+## 19. Measure before making a change
+
+Performance is about the user's experience, not just a number.
+A browser trace helps find where time is spent. Field measurements
+help determine how often users experience a problem.
+
+Use the following investigation process:
+
+1. Describe the problem: for example, the filter click takes too
+   long on a slower phone.
+2. Reproduce it with a controlled page, device profile and input.
+3. Record the browser's work during that interaction.
+4. Identify the expensive operation rather than guessing.
+5. Change one relevant cause, repeat the measurement and verify
+   that behavior remains correct.
+
+A performance recording, or trace, is a timeline of observed
+browser activity. Profiling means measuring which work uses
+resources or time. A recording has its own overhead and may
+not reflect every real user's conditions.
+
+For quick local measurements, the Performance API exposes a
+high-resolution clock and named marks and measures.
+
+<CodePlayground
+  title="Measure a small computation"
+  initialCode={
+    'const values = [9, 4, 7, 1, 3];\nconst start = performance.now();\nconst sorted = [...values].sort((a, b) => a - b);\nconst elapsed = performance.now() - start;\nconsole.log(sorted.join(", "));\nconsole.log("Elapsed ms: " + elapsed.toFixed(3));'
+  }
+/>
+
+Run the example in the isolated JavaScript worker. The expected
+sorted output is 1, 3, 4, 7, 9. The elapsed number is not fixed.
+The first timestamp records a starting point. The spread creates
+a copy so the original array remains unchanged. The comparator
+sorts numerically. Subtract the start timestamp to calculate
+the observed duration and format it to three decimal places.
+
+A tiny operation may be below the clock's available precision.
+The measurement is not a browser-frame duration, a network
+measurement or a production benchmark. Repeat a representative
+workload with comparable conditions before drawing conclusions.
+
+## 20. Core Web Vitals: three different user problems
+
+Core Web Vitals are three measures of user experience promoted
+by Google's Web Vitals guidance. They describe different parts
+of the experience rather than combining everything into one
+generic speed number.
+
+- Largest Contentful Paint (LCP): loading of the largest eligible
+  visible content element during the measured page load.
+- Interaction to Next Paint (INP): responsiveness to qualifying
+  interactions over the lifetime of the page.
+- Cumulative Layout Shift (CLS): unexpected visual movement
+  summarized over layout-shift session windows.
+
+Use the official [Web Vitals guidance](https://web.dev/articles/vitals)
+for the metric definitions, threshold recommendations and changes
+to the metrics. The good thresholds are LCP at most 2.5 seconds,
+INP at most 200 ms and CLS at most 0.1. Evaluate the 75th
+percentile of field measurements, with mobile and desktop
+separated.
+
+These thresholds are guidance, not laws of browser behavior.
+A site meeting them can still have inaccessible controls,
+a slow important workflow or a serious correctness problem.
+
+## 21. Largest Contentful Paint (LCP)
+
+Imagine Asha opening a keyboard product page. The navigation
+bar appears first, but the large product image takes much
+longer. The site has painted something, but the main visible
+content still feels incomplete.
+
+LCP measures the time until the largest eligible content
+element visible in the viewport is rendered during the
+measurement. The candidate can change as new content appears.
+The metric does not mean the entire page, all images or all
+JavaScript have finished.
+
+For a product image, investigate four parts of the loading time:
+the initial response, delay before discovering or starting the
+image request, resource loading duration, and delay before
+rendering it. The official LCP documentation describes how
+these parts fit together for applicable elements.
+
+For example, if a main image is discovered only after a script
+fetches data and creates the element, its request can start late.
+Providing the important image in the initial representation and
+choosing suitable size and priority can help. A slow server or
+a hidden element may need a different repair.
+
+Time to First Byte (TTFB) describes time until the first response
+byte under the relevant measurement definition. First Contentful
+Paint (FCP) describes the first qualifying rendered content.
+Neither is the same as LCP. Improving one can help another, but
+does not guarantee it.
+
+## 22. Interaction to Next Paint (INP)
+
+When Asha selects a filter, she expects the page to acknowledge
+the interaction quickly. INP measures the latency of qualifying
+click, tap and keyboard interactions, using a near-worst
+interaction measure for the visit according to the metric's
+selection rules.
+
+Think of three parts of one interaction:
+
+1. Input delay: the click waits until its event handling can start.
+2. Processing duration: the browser runs the relevant callbacks.
+3. Presentation delay: work remains before the next visual update
+   associated with that interaction can be presented.
+
+A fictional interaction waits 120 ms, processes for 30 ms, and
+takes another 70 ms until presentation. The total is 220 ms,
+above the good threshold. The repair depends on which part is
+large: reduce blocking work, simplify the handler or reduce
+rendering cost.
+
+INP does not measure the full duration of an asynchronous
+business operation such as downloading search results from a
+service. A quick loading indicator may be painted while the
+request continues. That can make the first response to input
+better, but the overall task must also be measured and designed
+well.
+
+First Input Delay (FID) was an earlier Core Web Vital focusing
+on the initial input delay. INP replaced it in the current
+set and covers more of the interaction experience. Do not
+use an old FID report as if it were current INP data.
+
+## 23. Cumulative Layout Shift (CLS)
+
+Asha is about to click Buy. A banner is inserted above the
+button without reserved space, moving the button down.
+Unexpected movement can cause mistakes even on a fast-loading
+page.
+
+CLS measures unexpected layout shifts using a score without
+a time unit. Individual shift scores account for the affected
+visible area and movement distance relative to the viewport.
+The metric uses the largest qualifying session-window sum,
+rather than simply adding every shift for an unlimited time.
+
+A simplified calculation: suppose an eligible shift has an
+impact fraction of 0.5 and a distance fraction of 0.2. Its
+individual score is 0.5 multiplied by 0.2, or 0.1. If another
+qualifying shift of 0.04 belongs to the same measured window,
+that window's score becomes 0.14. Not every visible change is
+a qualifying shift; the actual metric has rules about recent
+input, viewport changes and window boundaries.
+
+Reserve space for an image using dimensions or an aspect ratio.
+Reserve space for expected late content, and handle font changes
+without unnecessary movement. Use a suitable layout for dynamic
+messages. Do not hide important content or prevent legitimate
+user-requested layout changes just to reduce CLS.
+
+## 24. Percentiles and interpreting the three metrics
+
+A percentile describes a position within a distribution of
+observations. The 75th percentile is a value at or below which
+approximately 75 percent of observations fall, depending on
+the quantile method.
+
+For a small teaching dataset, we use the nearest-rank method.
+Sort eight values in ascending order. Multiply eight by
+0.75 to obtain 6. Choose the sixth value. For example, if
+the sixth sorted LCP value is 4,200 ms, the small sample's
+75th percentile is 4,200 ms.
+
+<div id="lab-web-vitals" className="engineering-lab-anchor">
+  <WebVitalsLab />
+</div>
+
+Before fixes, the eight-visit fixture has a 75th-percentile
+LCP of 4,200 ms, INP of 340 ms and CLS of 0.28. Compare
+the following threshold bands:
+
+| Metric | Good | Needs improvement | Poor |
+| --- | --- | --- | --- |
+| LCP | At most 2.5 s | Above 2.5 s through 4 s | Above 4 s |
+| INP | At most 200 ms | Above 200 ms through 500 ms | Above 500 ms |
+| CLS | At most 0.1 | Above 0.1 through 0.25 | Above 0.25 |
+
+Select Improve main image. The model changes only the LCP
+samples. Select Improve filter response to change only INP,
+or Reserve banner space to change only CLS. Finally choose
+Apply all fixes: all three 75th-percentile values meet the
+good thresholds.
+
+The fixture deliberately isolates the changes. In reality,
+one fix can affect several metrics. Eight fictional observations
+are not enough to make a real release decision. Real field
+reporting needs suitable sampling and the metric's actual
+calculation, including visits that do not have a qualifying
+measurement. Do not substitute zero for unavailable INP.
+
+## 25. Lab measurements and real-user monitoring
+
+Lab measurement is a controlled investigation under specified
+conditions, such as a known build and throttled device profile.
+It helps reproduce a problem and compare a before-and-after
+change.
+
+Real-User Monitoring (RUM) gathers appropriate performance
+observations from real visits. Different devices, routes,
+connections and user actions produce different experiences.
+Field data is especially important for interactions and
+long-lived pages.
+
+The Chrome User Experience Report (CrUX) provides aggregated
+field data for eligible Chrome experiences. Not every page or
+private application has enough eligible data. A product can
+also implement suitable first-party RUM. Collect only necessary
+performance information; avoid sending private task titles,
+raw search text, credentials or sensitive URLs in telemetry.
+
+Lighthouse performs controlled audits and measurements. It can
+help identify loading and rendering opportunities. Total
+Blocking Time (TBT) is a lab measure that sums the portions
+of long tasks above 50 ms in the relevant measurement period.
+For example, tasks of 80 ms and 60 ms contribute 30 ms and
+10 ms, or 40 ms in total, if both fall within the period.
+
+TBT can signal main-thread contention but does not equal field
+INP. A Lighthouse score or one synthetic run does not establish
+that all real-user visits have good Core Web Vitals.
+
+## 26. Use browser developer tools: a guided investigation
+
+Open an application you control, preferably a production-like
+build. Chrome DevTools and similar browser tools provide
+performance and memory investigation features. Exact labels
+can vary by browser version.
+
+**Investigate a slow interaction.**
+
+1. Open the Performance panel. Start a recording.
+2. Change a task filter or run the layout read/write workshop.
+3. Stop the recording and locate the interaction. Inspect the
+   timeline, main-thread work, layout and drawing activity.
+4. Compare repeated write/read operations with batched operations.
+   The demo is small; the difference might not be large enough
+   to show a meaningful timing improvement.
+5. Inspect which function triggered the work. Repeat the same
+   action after the repair with comparable conditions.
+
+**Investigate memory.**
+
+1. Open the Memory panel in a controlled test application.
+   Take a baseline heap snapshot, a view of reachable heap objects.
+2. Open and close the same editor several times.
+3. Take a second snapshot. Inspect retained objects, detached
+   elements and the references keeping them reachable.
+4. Repair the resource ownership and cleanup. Repeat the cycle.
+   A snapshot and garbage collection do not describe every
+   category of browser memory or guarantee an exact memory value.
+
+Use the Performance panel's summary and detailed function
+views to find expensive work. The Network panel helps diagnose
+resource loading, while memory profiling helps investigate
+retention. Do not use a network fix for a CPU problem without
+evidence.
+
+The small workshop's memory counts are illustrative; it does
+not deliberately create a real leak. To investigate a production
+editor, use a safe test environment with controlled data.
+
+## 27. Performance budgets and continuous checks
+
+A performance budget is an agreed limit for an observable
+resource or experience measurement. Imagine a student carrying
+a schoolbag: the weight limit helps decide whether all the
+books need to be carried at once. A frontend budget helps
+decide whether adding a feature creates an unacceptable cost.
+
+A project might set limits for initial transferred JavaScript,
+main image size, lab LCP, TBT and CLS. A limit is only meaningful
+when its scope and units are clear. A kibibyte (KiB) is 1,024
+bytes; compressed transfer size differs from parsed or
+uncompressed code size.
+
+<div id="lab-performance-budget" className="engineering-lab-anchor">
+  <PerformanceBudgetLab />
+</div>
+
+In this hypothetical TaskSpace budget, initial JavaScript is
+limited to 160 KiB and lab LCP to 2,500 ms. The accepted
+candidate uses 138 KiB, LCP 2,200 ms, TBT 150 ms and CLS 0.06.
+A new heavy editor increases the initial code to 212 KiB,
+LCP to 3,100 ms and TBT to 390 ms. The candidate exceeds
+three limits. Splitting the editor and removing unnecessary
+work reduces the modeled values to 148 KiB, 2,300 ms and
+170 ms. The repaired candidate meets all four example limits.
+
+These are teaching limits, not the actual limits of the
+Frontend Engineering Mastery repository. The repository has
+a separate Lighthouse configuration and route-selection
+policy under scripts/performance. Its Continuous Integration
+(CI) checks run controlled performance audits, with broader
+coverage when shared runtime changes require it.
+
+A regression is a measurable worsening compared with an
+accepted earlier result. Compare builds under equivalent
+conditions, use several suitable runs, investigate variation
+and preserve reports. Avoid automatically increasing a limit
+every time a change fails. If a genuine trade-off requires a
+new budget, document why, verify the user impact and review it.
+
+## 28. TaskSpace checkpoint 6: a responsive board
+
+Our task board has three user-facing goals: show useful content
+quickly, handle filtering without blocking the user, and keep
+navigation and editing stable.
+
+Start with requirements: the board displays its tasks, the
+filter acknowledges a click, the user can open a task and
+return, and closing an editor releases its temporary resources.
+Earlier checkpoints define data ownership, fetching, caching,
+mutation consistency and routes.
+
+Choose a rendering strategy for the board. Keep optional
+sections from blocking useful content. Limit unnecessary
+initial code. Use predictable layout, avoid repeated geometry
+queries during movement, and separate heavy computation from
+the interaction path when measurement justifies it.
+
+For a slow board, first test the actual bottleneck. If data
+delivery is slow, improve the relevant request path. If the
+main thread is busy, inspect tasks and rendering work. If
+memory grows after repeated editor visits, investigate retained
+references. If a late banner shifts content, reserve appropriate
+space. Different symptoms require different repairs.
+
+Large task collections need an appropriate pagination and
+virtualization strategy, which we will study in Chapter 19.13.
+Do not pretend that animation tricks make rendering an
+unbounded dataset inexpensive.
+
+Write a performance plan specifying representative devices,
+critical journeys, field metrics, lab budgets, expected
+behavior under failure, and when to investigate a regression.
+Keep keyboard navigation, readable text and reduced motion
+part of acceptance. A fast interface that the user cannot
+operate is not a successful optimization.
+
+## 29. Knowledge checks
+
+<KnowledgeCheck
+  activityId="quiz.19.11.dom"
+  question="An element has display: none. Which statement is generally correct?"
+  options={["It is deleted from the DOM", "It remains in the DOM but has no normal layout box", "It must still take up the same layout space"]}
+  correct={1}
+  explanation="A document node and a layout box are different. Display none normally prevents box generation."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.11.layout"
+  question="Increasing the width of a normal-flow card can affect which browser work?"
+  options={["Only the network request", "Only the server database", "Layout and potentially drawing of affected content"]}
+  correct={2}
+  explanation="Changing geometry can move neighboring boxes and require further visual work."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.11.transform"
+  question="Is every transform animation guaranteed to use only compositing?"
+  options={["Yes, regardless of the browser", "No, reuse depends on the browser and content", "Yes, if the monitor is 120 Hz"]}
+  correct={1}
+  explanation="A transform can avoid normal-flow layout, but compositor-only behavior is not guaranteed."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.11.thrashing"
+  question="You need six updated widths. What can reduce repeated write-read boundaries?"
+  options={["Write all six widths, then read all six", "Alternate every write and read", "Read the network response again"]}
+  correct={0}
+  explanation="Batching removes repeated intervening writes. It does not guarantee zero layout work."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.11.frame"
+  question="What is the approximate interval between refreshes at 120 Hz?"
+  options={["16.67 ms", "120 ms", "8.33 ms"]}
+  correct={2}
+  explanation="Divide 1000 milliseconds by 120 refreshes per second. The browser must share that time with other work."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.11.long-task"
+  question="Why can a click be delayed even though no request is waiting for the network?"
+  options={["The main thread may be busy with other work", "Every click must download HTML", "The GPU always handles JavaScript"]}
+  correct={0}
+  explanation="Input handling may wait behind synchronous main-thread computation."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.11.worker"
+  question="Can a normal Web Worker directly update the page DOM?"
+  options={["Yes, by default", "No, exchange data with the page and let it update the DOM", "Only if the array contains numbers"]}
+  correct={1}
+  explanation="Workers can run suitable computation separately and communicate using messages."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.11.memory"
+  question="Why might a removed editor element still occupy memory?"
+  options={["All removed elements are cached forever", "The monitor has a high refresh rate", "A live listener or another reference may retain it"]}
+  correct={2}
+  explanation="Removing an element from the document does not remove all references to it."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.11.lcp"
+  question="The page's main product image appears very late. Which Core Web Vital should you investigate first?"
+  options={["Largest Contentful Paint", "Only Cumulative Layout Shift", "Only Interaction to Next Paint"]}
+  correct={0}
+  explanation="LCP concerns the loading of the largest eligible visible content element."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.11.inp"
+  question="Does Interaction to Next Paint measure the full time for every asynchronous purchase or search request?"
+  options={["Yes, always", "No, it concerns qualifying interaction-to-presentation latency", "Yes, but only on desktop"]}
+  correct={1}
+  explanation="An interaction can paint a pending state before the business operation finishes. Measure the full workflow separately."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.11.cls"
+  question="Which change can help prevent an unexpected shift when an image loads?"
+  options={["Delay every click", "Remove all headings", "Reserve the image's layout space"]}
+  correct={2}
+  explanation="Known dimensions or an appropriate aspect ratio can reserve space before the image is available."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.11.budget"
+  question="A new build exceeds its performance budget. What should you do?"
+  options={["Always increase the limit", "Investigate the regression under comparable conditions and repair or review the trade-off", "Disable the performance check"]}
+  correct={1}
+  explanation="Budgets protect user experience. Understand the cause rather than hiding a failure."
+/>
+
+## 30. Interview questions with reasoning
+
+**How does a browser turn HTML into a page?** It parses the document
+and styles, resolves the affected styles, computes the necessary
+geometry, prepares drawing and combines visual surfaces. Engines
+can overlap work and reuse earlier results. Not every change repeats
+every stage.
+
+**What is the difference between layout and paint?** Layout
+determines sizes and positions. Paint prepares the visible drawing.
+A color change may need drawing without new geometry.
+
+**What is layout thrashing?** Repeated changes followed by geometry
+reads that may force synchronous layout. Group reads and writes
+according to the values needed, then check the real trace.
+
+**Why is a 50 ms long-task threshold different from a frame budget?**
+A 60 Hz display refresh interval is about 16.67 ms. A task can
+miss that opportunity without being a long task. Higher refresh
+rates have shorter intervals.
+
+**When should you use a worker?** When suitable computation is a
+measured main-thread bottleneck and the communication overhead is
+justified. The page still owns DOM updates.
+
+**How do you find a memory leak?** Reproduce a lifecycle repeatedly,
+compare memory observations, inspect retained objects and reference
+paths, then verify cleanup. A single high memory observation
+does not prove a leak.
+
+**Why not optimize only the Lighthouse score?** A controlled
+audit helps detect problems, but real visits and workflows vary.
+Field Core Web Vitals, meaningful interactions and correctness
+need separate attention.
+
+## 31. Practical assignment and expected results
+
+Complete TaskSpace checkpoint 6 by creating a small performance
+investigation and recording what you learned.
+
+1. Follow the pipeline workshop and explain why the hidden note
+   exists in the document but has no normal layout box.
+2. Compare width, background and transform changes. Explain why
+   visual movement and layout position are not always the same.
+3. Run both real layout read/write strategies. Confirm six width
+   readings of 72 pixels in both. Explain the six versus one
+   read-after-write groups without claiming an exact count of
+   layout passes.
+4. Compare one long task with the yielded schedule. Calculate
+   the approximate 60, 120 and 200 Hz refresh intervals. Explain
+   why neither schedule guarantees real frame timing.
+5. Open and close the modeled editor three times with and
+   without cleanup. Explain the difference between retained
+   references and actual memory reclamation.
+6. Run the JavaScript measurement example, verify the sorted
+   output and explain why the elapsed time changes.
+7. Calculate the sixth sorted value for the eight-visit Core
+   Web Vitals fixture. Improve each metric separately, then
+   all three. Explain why the fixture is not field data.
+8. Reproduce an interaction with developer tools. Record the
+   relevant trace, identify a possible cause, make a controlled
+   change and compare the result.
+9. Design an initial code and performance budget for the task
+   board. Specify device and network profiles, key journeys,
+   measurement scope, units and review rules.
+10. Verify that the optimized interface remains correct, readable,
+    keyboard accessible and usable with reduced motion and on
+    narrow screens.
+
+You complete this chapter when you can connect a visible user
+problem to the relevant browser work, measure it and explain
+the evidence for a repair. Do not memorize performance advice
+without understanding the actual cause.
+
+The next planned chapter, Resource Delivery and Scaling,
+continues with how the network and delivery infrastructure
+send scripts, images, fonts and other resources efficiently.
+
+## Further reading
+
+- [web.dev: Rendering performance](https://web.dev/articles/rendering-performance)
+- [web.dev: Avoid large layouts and layout thrashing](https://web.dev/articles/avoid-large-complex-layouts-and-layout-thrashing)
+- [web.dev: Optimize long tasks](https://web.dev/articles/optimize-long-tasks)
+- [web.dev: Web Vitals](https://web.dev/articles/vitals)
+- [web.dev: Largest Contentful Paint](https://web.dev/articles/lcp)
+- [web.dev: Interaction to Next Paint](https://web.dev/articles/inp)
+- [web.dev: Cumulative Layout Shift](https://web.dev/articles/cls)
+- [Chrome DevTools: Performance](https://developer.chrome.com/docs/devtools/performance)
+- [Chrome DevTools: Fix memory problems](https://developer.chrome.com/docs/devtools/memory-problems)
+- [MDN: requestAnimationFrame](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame)
+- [MDN: Using Web Workers](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers)
