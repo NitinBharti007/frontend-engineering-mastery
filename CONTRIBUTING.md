@@ -9,7 +9,7 @@ Run `pnpm install --frozen-lockfile` after the tooling setup is complete.
 2. Update main using `git pull --ff-only origin main`.
 3. Create an issue-numbered branch, for example `feat/2-responsive-layout`.
 4. Implement the change and review the diff.
-5. Run `pnpm format:check`, `pnpm lint`, `pnpm typecheck` and `pnpm build`.
+5. Run `pnpm format:prepare`, review the formatted diff, then run `pnpm lint`, `pnpm typecheck` and `pnpm build`.
 6. Use Conventional Commits, for example `feat(layout): add mobile navigation`.
 7. Push the branch and open a PR against main, with `Closes #2` and test evidence.
 8. Squash merge only after checks and review; delete the feature branch.
@@ -20,8 +20,38 @@ Do not commit secrets or run untrusted learner code on the application server.
 ## Local hooks
 
 Husky runs lint-staged before commits and commitlint for commit messages.
-CI repeats the repository-wide checks; hooks are not a security boundary.
-Use `pnpm format` to format the repository. Do not bypass checks for routine changes.
+The workspace recommends the Prettier extension for Visual Studio Code and Cursor and
+enables format-on-save for supported source, Markdown and MDX files. Install the workspace
+dependencies first so the editor uses the project's Prettier version.
+
+Run `pnpm format:prepare` before committing. It applies Prettier and then checks the
+entire repository using the same lockfile-resolved formatter as CI. Review the diff and
+stage only the intended changes. Hooks are not a security boundary; do not bypass them
+for routine changes.
+
+## Formatting before remote-authored commits
+
+Direct GitHub API or connector writes bypass Husky. Use the mandatory workflow in
+[AGENTS.md](AGENTS.md) for these changes:
+
+1. Create a temporary branch named `preflight/<topic>` from the intended base, then
+   advance it to the candidate commit. Do not open a PR for the staging branch.
+2. Inspect the Formatting preflight workflow for that exact commit. It installs the
+   frozen lockfile without lifecycle scripts, applies Prettier, verifies the result
+   and prints an exact-SHA report and patch. The run has read-only permissions.
+3. If it reports PATCH_REQUIRED, review and apply the generated patch to the staging
+   commit, then repeat on the new SHA. For example, in a local checkout of the
+   candidate, download the matching patch and run `git apply --check formatting.patch`
+   before applying it with `git apply formatting.patch`.
+4. Require READY for the exact candidate SHA before promoting it to the feature
+   branch or updating an open PR. The normal PR checks remain mandatory.
+
+A successful preflight run means the report was generated, not necessarily that
+the original candidate was formatted; inspect its result. Do not treat a formatted
+working tree on a runner as a verified commit. The preflight never pushes changes,
+requests a write token, disables formatting validation or modifies main. If staging
+cannot be checked, report that limitation and keep the candidate out of review.
+For an existing checkout, the local formatter path is sufficient instead.
 
 ## Initial setup PR
 
