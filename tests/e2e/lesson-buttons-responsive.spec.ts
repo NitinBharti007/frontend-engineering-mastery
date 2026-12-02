@@ -15,11 +15,14 @@ async function expectButtonsFit(group: Locator) {
     const bounds = element.getBoundingClientRect();
     const buttons = Array.from(element.querySelectorAll("button"));
     const errors: string[] = [];
+    const minHeight = matchMedia("(max-width: 767px), (any-pointer: coarse)").matches ? 44 : 36;
 
     for (const [index, button] of buttons.entries()) {
       const rect = button.getBoundingClientRect();
       const label = button.textContent?.trim() || "Unnamed button";
-      if (rect.height < 43.99 || rect.width < 43.99) errors.push(label + ": small target");
+      if (rect.height < minHeight - 0.01 || rect.width < 43.99) {
+        errors.push(label + ": small target");
+      }
       if (
         rect.left < bounds.left - 1 ||
         rect.right > bounds.right + 1 ||
@@ -69,12 +72,25 @@ for (const width of [320, 360, 390, 480, 768, 1024, 1280, 1920, 2560]) {
     await expect(groups).toHaveCount(18);
     for (const group of await groups.all()) await expectButtonsFit(group);
 
+    const schedule = page.getByRole("region", { name: "Request scheduling lab" });
+    const parallel = schedule.getByRole("button", { name: "All at once", exact: true });
+    await expect(parallel).toBeVisible();
+    await expect(parallel).toHaveCSS("flex-grow", "0");
+    expect((await parallel.boundingBox())!.width).toBeLessThanOrEqual(140);
+
     const race = page.getByRole("region", { name: "Search race lab" });
     await race.getByRole("button", { name: "Cancel old request + guard" }).click();
     const next = race.getByRole("button", { name: "Next step", exact: true });
     // A mouse click followed by focus() does not establish keyboard modality.
     // Tab through the actual controls; the previous step starts disabled.
     const reset = race.getByRole("button", { name: "Reset", exact: true });
+    const target = width < 768 ? 44 : 36;
+    await expect(reset).toHaveCSS("min-height", target + "px");
+    await expect(reset).toHaveCSS("flex-grow", "0");
+    await expect(next).toHaveCSS("flex-grow", "0");
+    expect((await reset.boundingBox())!.width).toBeLessThanOrEqual(90);
+    expect((await reset.boundingBox())!.height).toBeLessThanOrEqual(target + 1);
+    expect((await next.boundingBox())!.width).toBeLessThanOrEqual(140);
     await page.keyboard.press("Tab");
     await expect(reset).toBeFocused();
     await expect(reset).toHaveCSS("outline-style", "solid");
@@ -143,6 +159,8 @@ test.describe("touchscreen lesson actions", () => {
           race.getByRole("button", { name: "Cancel old request + guard" }),
         ).toHaveAttribute("aria-pressed", "true");
         const next = race.getByRole("button", { name: "Next step" });
+        await expect(next).toHaveCSS("min-height", "44px");
+        await expect(next).toHaveCSS("flex-grow", "0");
         for (let step = 0; step < 4; step++) await next.tap();
         await expect(race.getByRole("status")).toContainText("Latest result preserved");
         await expect(next).toBeDisabled();
