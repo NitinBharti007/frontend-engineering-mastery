@@ -1207,19 +1207,11 @@
   gap: 8px;
   align-items: center;
 }
-.story-action-row .fem-action-primary {
-  flex: 1 1 170px;
-}
 .story-action-row button,
 .story-question-list button,
 .story-choice-grid button {
-  min-height: 44px;
   white-space: normal;
   overflow-wrap: anywhere;
-}
-.web-lab .core-row[role="group"] > .fem-action {
-  min-height: 44px;
-  white-space: normal;
 }
 .story-insight {
   display: grid;
@@ -1438,22 +1430,12 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.web-lab .fem-action {
-  min-width: 0;
-  max-width: 100%;
-  min-height: 44px;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
 .fem-mdx .web-lab .web-flow-detail code,
 .fem-mdx .web-lab .story-details code,
 .fem-mdx .web-lab .web-render-preview code {
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
-}
-.web-lab .story-action-row > button {
-  flex-shrink: 1;
 }
 .architecture-edge span {
   min-width: 0;
@@ -1475,9 +1457,6 @@
   .web-lab .story-choice-grid,
   .web-lab .traffic-branches {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .web-lab .story-action-row > .fem-action-primary {
-    flex: 1 1 100%;
   }
   .web-lab .story-progress {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 60px), 1fr));
@@ -1755,48 +1734,58 @@
   }
 }
 
-/* Shared lesson controls: use available content width, not device-specific button sizes. */
-.web-lab .story-choice-grid {
-  align-items: stretch;
+/* Compact lesson controls. Keep content cards separate from button-only choice groups. */
+.web-lab,
+.core-quiz,
+.learning-visualizer,
+.learning-experiment {
+  --lesson-button-height: 36px;
+  --lesson-button-gap: 6px;
 }
-.web-lab .story-choice-grid > button {
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  min-height: 44px;
-  height: auto;
-  text-align: center;
+@media (max-width: 767px), (any-pointer: coarse) {
+  .web-lab,
+  .core-quiz,
+  .learning-visualizer,
+  .learning-experiment {
+    --lesson-button-height: 44px;
+    --lesson-button-gap: 8px;
+  }
 }
+.web-lab .story-choice-grid:has(> button),
 .web-lab .story-action-row,
+.web-lab .core-row[role="group"]:has(> button),
 .core-quiz > .core-row:has(> button),
 .learning-visualizer > .core-row:has(> button),
 .learning-experiment .core-code-head > .core-row {
+  display: flex;
   min-width: 0;
   max-width: 100%;
   flex-wrap: wrap;
-  align-items: stretch;
-  gap: 8px;
+  justify-content: flex-start;
+  align-items: center;
+  gap: var(--lesson-button-gap);
 }
+.web-lab .story-choice-grid > button,
 .web-lab .story-action-row > button.fem-action,
+.web-lab .core-row[role="group"] > button.fem-action,
 .core-quiz > .core-row > button.fem-action,
-.learning-visualizer > .core-row > button.fem-action {
-  flex: 1 1 148px;
-}
-.web-lab .core-row[role="group"] > button.fem-action {
-  flex: 1 1 120px;
-}
-.learning-experiment .core-code-head > .core-row {
-  flex: 1 1 260px;
-  justify-content: flex-end;
-}
+.learning-visualizer > .core-row > button.fem-action,
 .learning-experiment .core-code-head > .core-row > button,
 .learning-experiment .core-code-head > .core-row > .learning-copy {
-  flex: 1 1 92px;
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 100%;
+}
+.learning-experiment .core-code-head > .core-row {
+  flex: 0 1 auto;
+  justify-content: flex-end;
+}
+.learning-experiment .core-code-head .learning-copy {
   min-width: 0;
   max-width: 100%;
 }
 .learning-experiment .core-code-head .learning-copy > button {
-  width: 100%;
+  width: auto;
 }
 .learning-experiment .core-code-head .learning-copy-status:empty {
   display: none;
@@ -1808,13 +1797,22 @@
 .core-quiz .fem-action,
 .learning-visualizer .fem-action,
 .learning-experiment .core-code-head .fem-action {
-  min-width: 0;
+  min-width: min(100%, 44px);
   max-width: 100%;
-  min-height: 44px;
+  min-height: var(--lesson-button-height);
   height: auto;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+  gap: 6px;
   white-space: normal;
   overflow-wrap: anywhere;
   text-align: center;
+}
+.web-lab .story-question-list button {
+  text-align: left;
 }
 .web-lab .fem-action > svg,
 .core-quiz .fem-action > svg,
@@ -1827,4 +1825,9 @@
   min-height: 44px;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+@media (max-width: 767px) {
+  .learning-experiment .core-code-head > .core-row {
+    justify-content: flex-start;
+  }
 }

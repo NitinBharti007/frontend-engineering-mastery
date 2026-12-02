@@ -12,6 +12,7 @@ async function advance(lab: Locator, count: number) {
 async function expectControlsFit(lab: Locator) {
   const failures = await lab.evaluate((element) => {
     const errors: string[] = [];
+    const minHeight = matchMedia("(max-width: 767px), (any-pointer: coarse)").matches ? 44 : 36;
     for (const group of element.querySelectorAll(".story-choice-grid, .story-action-row")) {
       const bounds = group.getBoundingClientRect();
       const buttons = Array.from(group.querySelectorAll("button"));
@@ -19,7 +20,7 @@ async function expectControlsFit(lab: Locator) {
         const rect = button.getBoundingClientRect();
         const label = button.textContent?.trim() || "Button";
         if (
-          rect.height < 43.99 ||
+          rect.height < minHeight - 0.01 ||
           rect.width < 43.99 ||
           rect.left < bounds.left - 1 ||
           rect.right > bounds.right + 1 ||
@@ -142,6 +143,8 @@ test.describe("touchscreen caching controls", () => {
       const http = page.getByRole("region", { name: "HTTP cache lab" });
       await http.getByRole("button", { name: "Private cache · no-cache" }).tap();
       const open = http.getByRole("button", { name: "Open product" });
+      await expect(open).toHaveCSS("min-height", "44px");
+      await expect(open).toHaveCSS("flex-grow", "0");
       await open.tap();
       await open.tap();
       await expect(http.getByRole("status")).toContainText("304 Not Modified");

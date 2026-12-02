@@ -101,9 +101,11 @@ Credit inspiration without reproducing third-party material; build original demo
   visual and textual state consistent. Animate only state changes, only when the learner
   permits motion, and never block reading or controls on completion of animation.
 - Interactive lesson action buttons must adapt to their available content width, not just the
-  viewport breakpoint. Use a minimum 44 CSS pixel touch target, wrap long labels without
-  truncation, keep icons readable and buttons separated, and preserve keyboard focus and
-  disabled/selected states. Test narrow phones, tablets, desktop and wide layouts, including
+  viewport breakpoint. Use compact, content-sized buttons rather than stretching short labels
+  across the row. Simple controls use a minimum 36 CSS pixel height with a mouse, and a minimum
+  44 CSS pixel target on narrow or touch-enabled screens. Keep at least 44 CSS pixels of width,
+  wrap long labels without truncation, keep icons readable and buttons separated, and preserve
+  keyboard focus and disabled/selected states. Test narrow phones, tablets, desktop and wide layouts, including
   touch interactions, dark mode and all major success and failure states. Do not hide overflow
   as a substitute for fitting the controls.
 - Reserve the entire movement path around each request, response or illustrated delivery.
