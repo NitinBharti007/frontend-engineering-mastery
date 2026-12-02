@@ -1,0 +1,984 @@
+---
+title: Caching and Invalidation
+description: Understand browser, application, service-worker and shared caches, validate stale representations, isolate cache identities, and keep cached views consistent after writes.
+---
+
+## 01. A faster application that shows the wrong information
+
+Asha opens a product catalogue and sees a keyboard for ₹1,299. She leaves the
+product page, then returns. A second network request would download the same
+representation even though the browser may already have a usable copy.
+
+Now imagine that the merchant changes the price to ₹1,499. If the browser
+reuses its old copy, Asha sees an outdated price. A similar problem exists in
+TaskSpace: Ravi moves a task to Done, but the task list still shows To Do.
+
+Caching solves repeated work. Invalidation solves the problem of knowing when a
+previous result should no longer be trusted. Neither is a substitute for the
+server's authoritative state.
+
+**Prerequisites:** basic objects, functions, promises, Hypertext Transfer Protocol
+(HTTP) requests and responses, and client state. Review
+[API Design and Client–Server Integration](/learn/system-design-architecture/api-design-and-client-server-integration)
+and
+[Fetching, Concurrency and Resilience](/learn/system-design-architecture/fetching-concurrency-and-resilience).
+
+By the end, you will be able to choose an appropriate cache layer, design a
+correct cache key, explain freshness and revalidation, inspect real browser
+headers, isolate private data, bound cache memory, and update TaskSpace's
+cached representations after a successful write. All five workshops use
+local deterministic fixtures; they do not change this site's HTTP cache or
+make real requests to a task service.
+
+## 02. What is a cache?
+
+A cache is a store containing previously obtained or computed information
+that can be reused. Its purpose is to avoid repeating work when a saved result
+is appropriate for the next operation. The origin is the authoritative source
+for a representation, such as the product service.
+
+Think of a library. Rather than request the same book from a warehouse each
+time, a librarian keeps a copy nearby. The copy is useful until its edition
+becomes unsuitable. Unlike a physical book, a software representation may have
+explicit rules about when it can be reused, who may see it, and how to validate it.
+
+Suppose a product representation contains a name, price and stock status. A
+first read obtains it from a service and stores it using a cache key. A second
+equivalent read looks up that key. If an eligible copy is available, the read
+is a cache hit. If not, it is a cache miss and may require more work. A stale
+entry can also be present but not immediately reusable: presence is not the
+same as an eligible hit.
+
+An in-flight request registry, introduced in the previous chapter, shares a
+promise while a read is pending. A result cache keeps a settled representation
+for later reads. A database is authoritative storage in our examples, not
+just another disposable cache. Deleting an application cache should not
+delete the user's tasks.
+
+## 03. A first cache in JavaScript
+
+The following example uses Map, a JavaScript collection that associates keys
+with values. It runs synchronously inside the isolated browser playground,
+with no actual network access. The product service is a counter and a fixed
+object in this fixture.
+
+<CodePlayground
+  title="Build a small product cache"
+  initialCode={
+    'const cache = new Map();\nlet originReads = 0;\nfunction getProduct(id) {\n  if (cache.has(id)) {\n    return cache.get(id);\n  }\n  originReads += 1;\n  const product = { id, price: 1299 };\n  cache.set(id, product);\n  return product;\n}\nconsole.log(getProduct("p-42").price);\nconsole.log(getProduct("p-42").price);\nconsole.log("Origin reads: " + originReads);'
+  }
+/>
+
+Predict the output, then run the example. It prints 1299 twice and Origin reads: 1.
+The first line creates an empty collection. The counter records how often
+the simulated origin is read. The has method tests key presence; it is preferable
+to a truthiness test when false, zero or an empty string could be valid values.
+The get method returns the saved product. On a miss, increment the counter,
+construct the result and save it with set before returning it.
+
+Now call cache.delete("p-42") between the two reads. The output price is
+unchanged in this fixture, but the read count becomes two. Delete removes a
+cache entry, not the product at the origin. Map returns the same object reference
+on a hit; mutating that object directly can accidentally alter all consumers.
+Production code should treat shared results as immutable.
+
+This example deliberately omits freshness, bounded storage, concurrent
+requests, errors and identity scope. The following sections add those missing
+design decisions.
+
+## 04. Where can a representation be cached?
+
+Caching is not one feature in a frontend framework. Different layers own
+different copies. Learn what each layer stores and which operation bypasses it.
+
+| Layer                    | Example                        | Primary owner              |
+| ------------------------ | ------------------------------ | -------------------------- |
+| Application memory       | Parsed task list               | JavaScript application     |
+| Browser HTTP cache       | Stylesheet or product response | Browser                    |
+| Service-worker Cache API | Offline document response      | Application service worker |
+| Shared edge cache        | Public catalogue image         | Delivery infrastructure    |
+| Origin-side cache        | Computed catalogue result      | Backend service            |
+
+A read may stop at the application cache before calling fetch. If fetch is
+called, a controlling service worker can intercept it and choose its own response
+or perform a network fetch. An eligible browser HTTP cache can satisfy that
+fetch; otherwise the request may reach a Content Delivery Network (CDN), a
+geographically distributed delivery infrastructure, and eventually the origin.
+
+This is a conceptual route, not an unconditional browser execution order.
+A service worker may use a saved response directly or call fetch with
+different cache modes. An HTTP cache may not be involved at all for a direct
+application-memory hit. Each layer has its own identity and freshness policy.
+A cache hit at one layer does not prove any other layer is up to date.
+
+For example, a catalogue image can be served from a shared edge when many
+people request it. A user's private task list generally needs a different
+policy, even if both resources are delivered through the same network.
+
+<StepVisualizer
+  title="Follow one product read through the cache layers"
+  steps={[
+    {
+      title: "Application lookup",
+      description:
+        "The product view checks its memory cache for p-42. An eligible result can satisfy the view without starting fetch.",
+      state: [
+        { label: "Application key", value: "product / p-42" },
+        { label: "Result", value: "Miss in this example" },
+      ],
+    },
+    {
+      title: "Service worker decision",
+      description:
+        "If a service worker controls this page, it may inspect its own stored responses. This example chooses a network fetch.",
+      state: [
+        { label: "Worker decision", value: "Forward fetch" },
+        { label: "Cache API", value: "Not used" },
+      ],
+    },
+    {
+      title: "Browser HTTP lookup",
+      description:
+        "The browser evaluates its own stored response using HTTP cache rules. Here no usable copy exists.",
+      state: [{ label: "Browser result", value: "Miss" }],
+    },
+    {
+      title: "Shared edge lookup",
+      description:
+        "A CDN edge checks whether a public representation is reusable for this request. Here it forwards a miss to the origin.",
+      state: [{ label: "Edge result", value: "Miss" }],
+    },
+    {
+      title: "Origin and return",
+      description:
+        "The origin returns the product. Eligible layers may store it according to their policies; the application renders the validated representation.",
+      state: [
+        { label: "Representation", value: "Keyboard / INR 1299" },
+        { label: "Future reads", value: "May reuse a copy" },
+      ],
+    },
+  ]}
+/>
+
+## 05. Freshness, age and retention
+
+Freshness is permission to reuse a representation according to a policy without
+checking the authoritative source again. It is not proof that the source has
+not changed. Age measures elapsed time; a freshness lifetime specifies how long
+reuse is permitted. Retention is the time an entry remains stored before being
+removed. A stale entry can remain useful for validation.
+
+For an HTTP response generated or successfully validated at time zero with a
+30-second freshness lifetime, a request at second 12 can reuse it if the other
+conditions match. At second 30 the simplified response is stale and must be
+checked before ordinary reuse. HTTP age calculations also account for response
+Date, Age, transit and residence time; the workshops omit those complications
+and use a simulated zero-delay clock.
+
+Suppose the origin price changes at second 15. The saved representation can
+still be fresh under its policy until second 30. The product information may
+be slightly outdated even though the cache is operating correctly. A
+Time To Live (TTL) is a chosen lifetime; libraries and services may use that
+term for freshness, expiration, or retention, so always clarify its meaning.
+
+Freshness is a product decision. A public logo may be stable for months.
+A recommendation list might tolerate a minute of old data. An authorization
+decision, current checkout price, or available inventory may require an
+authoritative check at the operation boundary.
+
+## 06. HTTP Cache-Control directives
+
+HTTP caching is governed by message semantics, not just frontend preferences.
+A response can include Cache-Control directives, which communicate how
+a cache may store or reuse it.
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+Cache-Control: private, max-age=30
+ETag: "product-v1"
+
+{"id":"p-42","priceInPaise":129900}
+```
+
+The status identifies a successful read. Content-Type identifies JavaScript
+Object Notation (JSON), the representation format. The price is an integer
+in paise, one hundredth of an Indian rupee. Cache-Control says this private
+representation may be fresh for 30 seconds. ETag identifies the selected
+representation version for future validation.
+
+| Directive                 | Meaning for a response                                               |
+| ------------------------- | -------------------------------------------------------------------- |
+| max-age=30                | Freshness lifetime of 30 seconds                                     |
+| no-cache                  | May store; validate before reuse                                     |
+| no-store                  | Do not store this response in an HTTP cache                          |
+| private                   | Do not store in a shared cache; private caching can be allowed       |
+| public                    | Explicitly permits shared storage when the other rules allow it      |
+| s-maxage=60               | Shared-cache lifetime override; stale reuse requires revalidation    |
+| must-revalidate           | Once stale, do not reuse without successful validation               |
+| stale-while-revalidate=20 | May reuse stale during the stated revalidation window                |
+| stale-if-error=60         | Allows eligible stale reuse for specified failures within the window |
+
+The table describes response directives, not similarly named Fetch API
+options. Combining directives can impose additional constraints. For example,
+private, no-cache permits a private stored copy but requires validation before
+reuse. Public does not mean publish a private account response, and no-store
+does not guarantee erasure of a copy previously stored or elsewhere in the
+application. For security-sensitive data, choose storage and cleanup policies
+across every layer.
+
+Expires expresses an expiration date. An applicable max-age generally takes
+precedence over Expires; an applicable s-maxage takes precedence in shared
+caches. In the absence of explicit expiration information, caches can sometimes
+use heuristic freshness. Do not rely on guesses when a product has a specific
+freshness requirement.
+
+## 07. Conditional requests and entity tags
+
+A validator is metadata that allows a recipient to check whether its saved
+representation is still valid. An Entity Tag (ETag) is an opaque validator
+chosen by the origin. It need not be a hash or a database revision. A strong
+entity tag identifies byte-level representation equivalence for the applicable
+semantics; a weak tag begins with W/ and can represent semantic equivalence
+without requiring byte-for-byte equality. Different encoded or selected
+representations must be handled appropriately.
+
+A cache with a stale representation can send If-None-Match with the stored tag.
+
+```http
+GET /products/p-42 HTTP/1.1
+Host: catalogue.example
+If-None-Match: "product-v1"
+```
+
+If the current representation matches the condition for this GET request, the
+origin can respond:
+
+```http
+HTTP/1.1 304 Not Modified
+Cache-Control: private, max-age=30
+ETag: "product-v1"
+```
+
+The 304 response does not contain the product representation body. The cache
+combines the appropriate updated response metadata with its stored body and
+uses the result for the read. The request still consumes network latency and
+headers. A normal browser-managed fetch may expose the reconstructed response
+rather than exposing the underlying 304 directly to application code.
+
+If the representation changed, the origin can return a 200 response with its
+new body and a new tag. A conditional GET is about reading efficiently.
+If-Match on a write serves a different purpose: checking a precondition before
+performing the operation. We will revisit concurrent writes in the next planned
+chapter.
+
+<div id="lab-http-cache" className="engineering-lab-anchor">
+  <HttpCacheLab />
+</div>
+
+Try this exact experiment in the workshop. Open the product at time zero;
+the outcome is 200 and one representation body. Open again; a fresh hit sends
+no additional request. Advance 30 seconds and open: a 304 increases the
+request count to two but the body count stays one. Change the origin price and
+open while the cached copy is still fresh: Asha sees ₹1,299. Advance another
+30 seconds and open: a new 200 carries ₹1,499. Compare no-cache and no-store:
+the former can save repeated bodies through validation, the latter does not
+retain the response in this model.
+
+The request/response arrows represent the last read, not an ongoing animation
+or real network traffic. Age and origin price are separate values so the
+learner can see the difference between the saved representation and current
+source.
+
+## 08. Last-Modified and If-Modified-Since
+
+Last-Modified indicates when the origin considers a representation last
+modified. A later GET can send If-Modified-Since using the previously received
+date. For example:
+
+```http
+Last-Modified: Tue, 01 Dec 2026 10:00:00 GMT
+```
+
+```http
+GET /products/p-42 HTTP/1.1
+Host: catalogue.example
+If-Modified-Since: Tue, 01 Dec 2026 10:00:00 GMT
+```
+
+If the representation has not been modified since that date, the origin may
+answer 304. Otherwise it can send a new representation with status 200.
+The dates use Greenwich Mean Time (GMT) in the HTTP date format. Modification
+time can be less precise than a suitable ETag, for example when multiple
+changes occur within one second or reliable modification timestamps are absent.
+
+If-None-Match takes precedence over If-Modified-Since when both apply: do not
+treat a date as independent permission to reuse a representation whose entity
+tag does not match. Correct origin implementations select validators for the
+actual representation, not merely for an unrelated resource identifier.
+
+Worked example: the product changes twice within a second. If both changes
+share the same Last-Modified value but produce different appropriate entity
+tags, a conditional request with the old entity tag detects that difference.
+The date alone may not distinguish it. Choose validation metadata according
+to the resource's actual update behavior.
+
+## 09. Cache keys and representation variants
+
+A cache key determines what data a lookup identifies. In an application,
+a structured key can contain a resource name, workspace identifier, filters,
+page cursor, locale and authorization scope, depending on which values change
+the returned data.
+
+Two requests to /tasks may differ even when their paths look similar. A query
+parameter such as status=done changes the result set; a page cursor changes
+the next segment of the collection. A response for workspace Alpha cannot
+be reused as workspace Beta's response.
+
+HTTP caches normally distinguish the request method and target Uniform
+Resource Identifier (URI) and use response metadata such as Vary to identify
+additional request-header dimensions. For example:
+
+```http
+Vary: Accept-Language
+```
+
+A response selected for English must not automatically satisfy a request that
+selects Hindi. Vary identifies the request header field that affected the
+response selection. Accept-Encoding is another common variant dimension.
+Vary: \* prevents normal cache reuse by matching a future request to this
+stored response. Unnecessary Vary dimensions can reduce reuse, and missing
+dimensions can produce incorrect responses.
+
+Application cache keys and HTTP cache keys are not identical mechanisms.
+HTTP Vary does not repair a JavaScript Map keyed only by a task identifier.
+Likewise a correctly scoped React query key cannot make an incorrectly public
+CDN response private.
+
+## 10. Tenant-aware cache partitioning
+
+A tenant is an organization or workspace with its own data and authorization
+boundaries. In TaskSpace, Alpha and Beta can both contain a local task t-1.
+The following key is unsafe:
+
+```js
+const key = "tasks/" + taskId;
+```
+
+When the first workspace stores t-1, the second workspace finds the same key.
+The bug can reveal another workspace's data instead of simply showing a
+slightly old task.
+
+A structured key can avoid collisions within a correctly scoped application
+cache. For example:
+
+```js
+function taskKey(workspaceId, identityScope, taskId) {
+  return JSON.stringify(["task", workspaceId, identityScope, taskId]);
+}
+```
+
+The array defines the ordered key dimensions. JSON.stringify converts the
+array into a stable string for Map when these inputs are strings. The
+identityScope is a non-secret identifier for the authorized data scope or
+permission generation, not an access token. A real query library may accept
+structured keys directly. Normalize inputs only if the endpoint treats them
+as equivalent; never sort or trim arbitrary values without checking semantics.
+
+<div id="lab-cache-key" className="engineering-lab-anchor">
+  <CacheKeyLab />
+</div>
+
+In this fixture, read Alpha then Beta with the resource-only key. Beta
+incorrectly displays Design task API from Alpha and the origin read count is
+one. Change to the workspace-scoped key and repeat. Beta displays Plan beta
+release, and the count is two. A later Alpha read hits its separate entry.
+The workshop varies only workspace identity to make the bug visible.
+
+Production must also isolate sessions, user-specific representations and
+permissions, including revocation. Server-side authorization is mandatory
+even with a good cache key. Clear or replace application state when signing
+out or switching identities, including persistent stores and pending requests.
+An older in-flight response must not repopulate a cache for the new identity.
+
+## 11. Application caching and server state
+
+Server state is information whose authority lives outside the current
+application process. A task list fetched from a service is server state;
+whether a task-details dialog is open is local interface state. Do not
+confuse the two.
+
+A query cache usually stores a validated result along with its key, fetch
+time, error status, current observers and in-flight work. A freshness setting
+determines whether the library should consider the result stale. A separate
+retention or garbage-collection setting can determine how long an unused
+query stays in memory. These terms and exact defaults depend on the library;
+learn the model before configuring React Query or another implementation.
+
+A useful view state distinguishes no data yet, fresh data, stale data,
+background refresh, refresh failure, and an initial error. A failed initial
+read is not equivalent to a failed refresh when valid retained data is
+available. A product can choose to keep the old result in the latter case
+with a clear warning.
+
+Query caching is not a replacement for pagination, normalization or
+authorization. Cache equivalent reads within a scope and validate every
+new representation at the client boundary. Deduplicate in-flight reads as
+explained in the previous chapter, but preserve subscriber lifetimes and
+cancellation ownership.
+
+## 12. Stale-while-revalidate and the user's view
+
+Stale-while-revalidate describes a strategy in which an eligible old result
+is displayed while a new result is obtained in the background. HTTP has a
+specific stale-while-revalidate response extension; an application can
+independently implement a similarly named user-interface strategy. They
+are not interchangeable.
+
+An HTTP response with max-age=30, stale-while-revalidate=20 can be considered
+fresh for 30 seconds and may be served stale within the following 20 seconds
+under the applicable rules. The cache may revalidate asynchronously.
+It is not permission to serve the same response indefinitely.
+
+In TaskSpace we set an application freshness window of 10 seconds and a
+maximum display age of 45 seconds. At time zero, the task is To Do with
+revision 1. At a revisit at time 20, the origin has revision 2 and status Done.
+The application shows revision 1 labeled Refreshing. At time 21, a successful
+refresh replaces the saved result with revision 2. If the request fails,
+the application can keep the old result labeled Refresh failed until its
+display limit is reached.
+
+<div id="lab-stale-refresh" className="engineering-lab-anchor">
+  <StaleRefreshLab />
+</div>
+
+Compare both outcomes, including the final revisit at time 46. A failed
+refresh does not reset the successful fetch timestamp. The original result
+is then older than 45 seconds, and our example no longer displays it.
+A successful refresh at time 21 leaves a 25-second-old copy at time 46:
+it is stale but has not reached its maximum display age. The final snapshot
+represents the state before another read begins.
+
+A background failure must not be silent. Use a visible status, retry action
+when appropriate, and an accessible announcement. Do not remove a user's
+keyboard focus just because a background update finished. If the task is
+being edited, do not erase unsaved user input with a refresh.
+
+## 13. Service workers and the Cache API
+
+A service worker is a browser-managed script that can run separately from a
+page and intercept fetch events for pages it controls. It can use the Cache
+API to store Request and Response objects, making offline and custom delivery
+strategies possible. A service worker is not a server and is not guaranteed
+to run continuously.
+
+The Cache API is distinct from the HTTP cache. Its stored responses do not
+automatically expire according to HTTP Cache-Control freshness directives.
+Application code must decide which responses may be stored, when to replace
+them, how to handle identity, and when to delete old caches. Respect server
+privacy rules rather than treating manual storage as permission to bypass them.
+
+Common strategies are:
+
+- Cache first: check a saved copy, then obtain the network response on a miss.
+  Useful for stable versioned assets.
+- Network first: attempt a network read, then use an eligible saved copy on
+  an appropriate failure. Useful for information that should normally be current.
+- Stale-while-revalidate: serve an eligible stored copy while checking for a
+  replacement. Useful for content whose product requirements permit this delay.
+- Network only: do not serve a service-worker cache fallback for this operation.
+  Useful for writes or reads requiring current authoritative information.
+
+Consider this browser-side helper, assuming an application has already chosen
+a public same-origin static asset and a named cache:
+
+```js
+async function readPublicAsset(request) {
+  const cache = await caches.open("public-assets-v1");
+  const saved = await cache.match(request);
+  if (saved) return saved;
+
+  const response = await fetch(request);
+  if (response.ok && response.type === "basic") {
+    await cache.put(request, response.clone());
+  }
+  return response;
+}
+```
+
+The open call creates or retrieves a named Cache. match checks for a matching
+response. On a miss, fetch obtains a response. The condition allows successful
+basic same-origin responses in this narrow example. Response bodies are
+streams, so clone permits the copy stored in the cache and the original
+response returned to the caller to be consumed separately. A storage failure
+can reject put; a resilient implementation should handle quota failures and
+avoid making a successful read unusable solely because a cache write failed.
+
+Only call this helper for explicitly allowlisted public immutable GET assets,
+not arbitrary requests. For example, an authenticated /account response may
+also be same-origin and basic; that fact alone is not permission to cache it.
+A complete service worker needs lifecycle, fetch-event routing, update
+strategy, offline behavior, quota handling and cleanup. Those implementation
+details are revisited in the planned offline and progressive web application
+topics. This handbook does not install a service worker for the workshop.
+
+## 14. Shared caches and edge delivery
+
+A CDN can serve a previously cached public representation near many users,
+reducing origin traffic and latency. Suppose a public catalogue image is
+requested by 1,000 visitors to one eligible edge cache and the first response
+can be reused for all of them. In an idealized single-edge example, one
+origin transfer and 999 hits produce a 99.9 percent hit ratio. Real systems
+have multiple regions, variant keys, expiration, eviction and concurrent
+misses, so this is not a forecast.
+
+Shared caches serve more than one user. A private task response should not be
+cached as a general public representation. The existence of a Cookie or
+Authorization request header is not a complete application security policy;
+HTTP has specific rules for storing and reusing responses to requests with
+Authorization, and infrastructure configuration can introduce additional
+behavior. Explicitly choose safe cache directives, confirm the cache key and
+test tenant isolation with different authenticated identities.
+
+For public content with different browser and shared freshness requirements,
+a response might use:
+
+```http
+Cache-Control: public, max-age=60, s-maxage=300
+```
+
+Under ordinary eligible reuse, the browser has a 60-second freshness lifetime
+and shared caches use 300 seconds. Age communicates the estimated age of a
+stored response, so a response already aged at an edge does not necessarily
+receive a new full 60 seconds in the browser. CDN-specific purge, surrogate
+keys or tags are separate mechanisms and depend on the infrastructure.
+Changing an origin header cannot instantly change a fresh copy that never
+contacts the origin. Validate actual deployment configuration, not just
+a development response.
+
+## 15. What invalidation really means
+
+Invalidation marks an entry as needing replacement or verification. Eviction
+removes an entry from storage. Revalidation checks a representation against
+its source. Refetching starts a new read. Updating a cached result replaces
+it with a known value. These operations can be combined but have distinct
+effects.
+
+Suppose Ravi moves TaskSpace task t-1 from To Do to Done. The server accepts
+the move and returns revision 2. The interface may have saved more than one
+representation containing t-1: a details panel, To Do column, Done column and
+search results. Updating the details cache alone will leave contradictions.
+
+Some approaches:
+
+- Invalidate all affected query keys and refetch when necessary.
+- Replace an exact entity with a validated authoritative response, then
+  derive views from the normalized entity store.
+- Update predictable lists from a confirmed response and invalidate results
+  whose membership or ordering cannot be computed reliably.
+- Clear the whole relevant cache when correctness requires it, accepting the
+  extra network and user-experience cost.
+
+A filter may be affected even when its cached response did not previously
+contain the task. Moving t-1 to Done changes both the source and destination
+columns. A server-side search may apply rules that the browser cannot
+reproduce, so invalidating matching query families is often safer than manually
+patching every result.
+
+## 16. TaskSpace checkpoint: consistent representations after a write
+
+Our simulated server starts with Design task API in To Do at revision 1 and
+Review data model in Done. A task move succeeds, resulting in revision 2.
+No optimistic write is performed here: the server has already accepted the
+operation.
+
+<div id="lab-cache-invalidation" className="engineering-lab-anchor">
+  <CacheInvalidationLab />
+</div>
+
+Run the first path with details-only invalidation. After the confirmed write,
+four representations are outdated. Invalidation marks one query; no read has
+occurred yet. After refetch, the details are correct but three representations
+are still outdated. The old To Do column still contains the moved task,
+the Done column omits it, and search shows its old status.
+
+Reset, choose all affected queries, and repeat. The four affected
+representations are invalidated, then refetched. The task appears in Done,
+To Do is empty, and the details and search show the updated status.
+The members query remains unchanged. The extra read count is four for
+this simple non-normalized design, not four requests that all production
+systems must make.
+
+In an actual query cache, a mutation handler might invalidate a scoped query
+family after a successful write. Avoid treating a broad global invalidation
+as the only design. Keep keys stable, describe the relationship between
+entities and queries, and deduplicate or aggregate necessary reads.
+
+The model displays outdated copies so you can inspect the bug. A production
+view must choose whether to temporarily display stale data, disable a dependent
+action, or replace the representation while a refetch is pending. If a write
+fails, do not invalidate as though it definitely succeeded. If its outcome
+is unknown, reconcile server state. Optimistic writes and rollback are the
+next planned chapter.
+
+## 17. Invalidation triggers and asynchronous races
+
+A successful write is one invalidation trigger, but other events can also
+make a saved result unsuitable: a focus return after a long absence, a
+permission change, a domain event from a real-time connection, an explicit
+refresh, a known expiration, or a new deployment.
+
+Imagine a task read starts while revision 1 is current. A move completes and
+revision 2 is written to the cache. Then the old read returns revision 1.
+Invalidation alone does not prevent that late response from overwriting the
+new result. Combine the request identity protections from Chapter 19.07 with
+appropriate revision or generation checks at the commit boundary.
+
+For example, an in-flight query can be canceled or marked obsolete when a
+mutation changes its generation. A late result whose generation no longer
+matches must not replace a newer representation. A revision comparison is
+valid only when the contract defines revisions for that entity or representation.
+Do not compare unrelated counters across resources.
+
+For multiple browser tabs, an application may communicate that a cache
+should be invalidated using BroadcastChannel, or use a service-worker message
+or real-time event. Such messages are hints, not trusted authorization or
+proof of the latest data. Verify the authoritative result and handle missed,
+duplicated and reordered events.
+
+## 18. Eviction and bounded memory
+
+A cache cannot grow without limit. An entry count, byte budget, idle lifetime,
+or combination of limits can keep memory and persistent storage bounded.
+Eviction chooses which stored entries to remove under that policy.
+
+Least Recently Used (LRU) evicts the entry with the oldest recent access.
+First In, First Out (FIFO) instead evicts the earliest inserted entry.
+Least Frequently Used (LFU) considers historical access frequency.
+No single algorithm is ideal for every workload. A very large scan can
+displace frequently needed items from a simple LRU cache.
+
+With two slots, access A, B, A, C. In LRU, the second access to A makes A
+most recently used. When C arrives, B is the least recently used entry and
+is evicted. A FIFO cache would still regard A as the oldest insertion,
+unless its policy changes insertion order.
+
+<div id="lab-cache-eviction" className="engineering-lab-anchor">
+  <CacheEvictionLab />
+</div>
+
+The workshop stores actual keys in a bounded local array. Each hit moves the
+key to the end, and inserting a third distinct key removes the first.
+After A, B, A, C, the cache contains A and C; one access hit and three missed.
+Opening B next misses and evicts A. Reset to compare different sequences.
+
+Cache size is not the same as freshness. An entry can remain in memory
+and be stale, or be evicted while still fresh. Real data sizes vary:
+two tiny task previews may occupy far less memory than two image responses.
+Choose budgets based on measurements and handle storage quota errors.
+Persistent browser storage may be evicted by the browser; never make the
+only copy of important user data an expendable cache.
+
+## 19. Versioned assets and cache busting
+
+Cache busting changes the identifier used to obtain an updated asset so
+a previously stored representation does not satisfy the new request.
+A content-hashed filename is a common approach for JavaScript, Cascading
+Style Sheets (CSS), fonts and images.
+
+For example, app.a1b2c3.js and app.d4e5f6.js are different resource paths.
+If a deployment changes the content, the document points to the new path.
+An immutable versioned public asset can use a long freshness lifetime and
+the immutable directive, provided the content at that identifier never changes.
+
+```http
+Cache-Control: public, max-age=31536000, immutable
+```
+
+31,536,000 seconds is 365 days. The document that references these asset
+paths needs its own shorter or validation-based policy; an old document
+may keep requesting the previous asset. Retain old assets while existing
+documents can legitimately reference them, and coordinate service-worker
+updates to avoid mixing incompatible versions.
+
+Do not add a random timestamp to every API request to force misses.
+That defeats useful caching, increases load, and obscures the real freshness
+or invalidation requirement. Prefer explicit versioned URLs for immutable
+assets and defined validation or invalidation for mutable representations.
+
+## 20. Security, privacy and consistency requirements
+
+Caching is an information boundary. A high hit rate is a bad outcome if the
+cache returns data belonging to another user or hides important changes.
+
+Classify data before choosing a policy. Public marketing assets may be
+shared widely. Account details, private workspace records, short-lived
+authorization decisions and checkout data require stricter controls.
+For sensitive responses, no-store may be appropriate for HTTP, but the
+application must also avoid persisting those representations independently,
+remove in-memory state when access ends, and avoid exposing data through
+logs or cache inspection.
+
+When switching identities, abort or ignore obsolete requests, clear the
+previous identity's query state, and scope persistent and service-worker
+entries. A session logout should not rely on deleting one browser key while
+leaving another tab or cache with the same private data. Browser history,
+offline storage and operating-system behavior are additional considerations;
+a cache directive is not a complete data-erasure mechanism.
+
+Do not store secrets in cache keys. Do not trust a cached role as authority
+for a write. Validate access server-side even on a read request that is
+conditionally validated. Treat shared cache configuration and authentication
+boundaries as security-critical and test them in a realistic environment.
+
+## 21. Measure before optimizing
+
+A hit ratio measures the fraction of eligible lookups satisfied by a cache.
+Define what counts as a lookup and hit before calculating it; a conditional
+304 saves a body transfer but still uses a network request.
+
+If a private application cache records 80 immediate hits and 20 misses in
+100 equivalent reads, its hit ratio is 80 percent. If all misses start one
+origin read each, the origin receives 20 requests in this simplified design.
+A separate HTTP cache could further reduce origin reads; do not double-count
+savings between layers.
+
+Measure bytes transferred, network request count, origin request count,
+response age, revalidation latency, stale-view duration, cache size, and
+user-visible correctness. Record the cache layer when reporting metrics.
+An application-memory hit is different from a browser HTTP cache hit or a
+CDN hit. Logs must avoid personal information, sensitive query values and
+authorization tokens.
+
+Avoid a cache stampede, where many callers fetch the same expired result
+simultaneously. Deduplicate equivalent in-flight reads, jitter refresh
+scheduling where appropriate, and use shared coordination at infrastructure
+layers that need it. Keep a concurrency and retry budget. A cold cache
+during release or outage recovery deserves its own load test.
+
+## 22. Inspect real caching with browser developer tools
+
+Use an application that you control. Open the browser's developer tools
+Network panel. With ordinary caching enabled, load a page and inspect a
+versioned static asset or a public read endpoint. Look at the response
+Cache-Control, ETag, Last-Modified, Age and Vary headers when present.
+Record the resource URL, transfer size, source and status.
+
+Repeat the read or perform a normal navigation. Depending on the browser,
+resource, cache state and request mode, the panel may indicate memory cache,
+disk cache, a conditional 304 exchange, or a new 200 response. A developer
+tools option such as Disable cache may bypass normal HTTP reuse while the
+tools are open. Do not treat that modified behavior as evidence about
+ordinary user visits.
+
+For Fetch API calls, cache options such as default, no-store, reload,
+no-cache, force-cache and only-if-cached alter request behavior. For example,
+`fetch(url, { cache: "no-cache" })` requests validation of a stored response
+before reuse rather than simply forbidding storage. only-if-cached has
+request-mode restrictions. Read the browser's documentation and verify
+behavior before depending on a mode. These options do not automatically
+clear a React query cache or bypass a service worker's custom decisions.
+
+In the Application or Storage panel, inspect Cache Storage if a service
+worker actually exists. Check which versioned cache contains a response
+and whether the worker's fetch handler chooses it. Separately inspect
+application query state using the application's supported debugging tools.
+Never clear production-user data just to demonstrate cache behavior.
+
+When debugging a wrong result, record the requested identity, key, cache
+layer, stored representation, age, invalidation event, in-flight work and
+authoritative response. Reproduce with controlled fixtures before changing
+a broad policy.
+
+## 23. Design a production caching policy
+
+Start with requirements, not a library. For TaskSpace the board should open
+quickly on return visits, the server owns task status, and no workspace
+data may leak into another workspace. Public versioned assets can benefit
+from shared caching; private task results need an application cache scoped
+to authorized identity.
+
+High-Level Design (HLD) defines the browser view, query coordinator, private
+application cache, HTTP boundary, optional CDN and authoritative service.
+Low-Level Design (LLD) defines key dimensions, validated response types,
+freshness and retention settings, retry and refresh state transitions,
+invalidated query families and lifecycle cleanup.
+
+Choose policies for the actual data. A public versioned icon may remain
+cached for a long time. A task board might permit a short labeled stale
+view followed by a refresh. A member permission response requires careful
+server authority; do not rely on old cached permissions to accept operations.
+An accepted task move must update or invalidate affected representations.
+A failed refresh should not destroy a useful valid view unless product
+requirements demand it.
+
+Framework-level caches, server rendering and regeneration add another
+layer of policy and version-dependent behavior. We will study rendering
+strategies in a later named chapter. Do not assume server-side and browser
+caches have the same lifetime, identity, or invalidation API.
+
+## 24. Knowledge checks
+
+<KnowledgeCheck
+  activityId="quiz.19.08.freshness"
+  question="A product response is fresh for 30 seconds. Does that prove the origin price has not changed?"
+  options={[
+    "Yes, the server cannot change it",
+    "No, reuse is permitted within the policy",
+    "Only when it is stored in memory",
+  ]}
+  correct={1}
+  explanation="Freshness is a reuse decision, not a guarantee that the authoritative state has stayed unchanged."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.08.no-cache"
+  question="What is the difference between no-cache and no-store on an HTTP response?"
+  options={[
+    "They always mean exactly the same thing.",
+    "No-cache permits storage with validation; no-store prohibits storing the response.",
+    "No-store only affects stale responses.",
+  ]}
+  correct={1}
+  explanation="A stored no-cache response must be validated before reuse. No-store prevents storing that response."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.08.validator"
+  question="An eligible conditional GET receives 304 Not Modified. What is reused?"
+  options={[
+    "The saved representation body with updated metadata",
+    "A newly transferred full body",
+    "An empty successful product",
+  ]}
+  correct={0}
+  explanation="The 304 response carries no representation body; the cache uses the corresponding saved body."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.08.scope"
+  question="Alpha and Beta both contain task t-1. Which key design prevents this collision?"
+  options={[
+    "Task identifier alone",
+    "Task identifier plus a random color",
+    "The resource identity plus relevant workspace and authorization scope",
+  ]}
+  correct={2}
+  explanation="The key must identify the representation and its scope. Server authorization is still required."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.08.stale-error"
+  question="A background refresh fails. Should the old successful fetch timestamp be reset?"
+  options={[
+    "Yes, a failed attempt makes old data fresh",
+    "No, retain its true age and apply the display policy",
+    "Always remove all other cached queries",
+  ]}
+  correct={1}
+  explanation="A failed read does not validate the old result. Preserve its actual age and communicate the failure."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.08.invalidation"
+  question="A task moves from To Do to Done. Which cached representations may change?"
+  options={[
+    "Only its detail page",
+    "Only the To Do list",
+    "Details, both columns and affected search results",
+  ]}
+  correct={2}
+  explanation="A change can affect query membership even for a list that did not previously contain the task."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.08.lru"
+  question="A two-entry least recently used cache receives A, B, A, C. Which entry is evicted?"
+  options={["A", "B", "C"]}
+  correct={1}
+  explanation="The second access makes A recent. When C is inserted, B is least recently used."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.08.worker"
+  question="Does storing a response in the service-worker Cache API automatically enforce HTTP expiration?"
+  options={[
+    "Yes, every stored response expires automatically",
+    "No, the application must implement its storage and freshness policy",
+    "Only if the response contains JSON",
+  ]}
+  correct={1}
+  explanation="The Cache API stores explicit request and response pairs. Its lifetime behavior is controlled by application code."
+/>
+
+## 25. Interview questions with reasoning
+
+**Is a cache hit always good?** No. The result must match the representation
+and authorized identity, and its freshness must satisfy product requirements.
+A quick incorrect answer is worse than a correct network read.
+
+**Why use validators when a resource is stale?** A conditional request can
+establish that a stored representation is still appropriate without sending
+its whole body. It saves transfer cost, but not the entire network round trip.
+
+**How do you choose a cache lifetime?** Start from the cost of stale
+information, update frequency, user intent, security requirements and measured
+performance. Distinguish freshness from retention and maximum display age.
+
+**How do you invalidate data after a mutation?** Identify every derived
+representation whose membership, ordering or content changes. Update known
+authoritative values and invalidate affected queries. Guard against late reads
+and avoid unnecessary refetches of unrelated results.
+
+**How do you prevent a tenant data leak?** Enforce authorization at the
+service, isolate cache keys by relevant identity and representation dimensions,
+set appropriate shared/private policies, and clear or isolate state during
+identity changes. Test the failure case with two real test identities.
+
+**Why can a service worker make stale content difficult to debug?** It can
+return a saved response before an ordinary network fetch occurs. The application
+and HTTP caches may each have their own policies. Inspect the actual path
+taken by the request.
+
+## 26. Practical assignment and expected results
+
+Extend TaskSpace checkpoint 2 into a documented caching policy for its
+board, task details, search, and members. Keep the existing API contract
+and request identity rules. Design the query keys, freshness settings,
+retention limits, failure states and invalidation relationships.
+
+1. Run the HTTP lab. Verify the first 200, a fresh hit, a 304 without a second
+   representation body, and a changed price returned by a new 200.
+2. Compare no-cache and no-store. Explain why their network and body counts
+   differ when the origin has not changed.
+3. Revisit a cached task after its freshness window. Verify that the successful
+   refresh changes revision 1 to revision 2. Fail the refresh and confirm
+   old data is labeled until its display limit expires.
+4. Reproduce the resource-key collision in Alpha and Beta. Repair it with
+   workspace scoping and explain which additional identity dimensions the
+   real application needs.
+5. Move the task to Done. Compare detail-only invalidation with invalidation
+   of all four affected queries. Confirm that member data is retained.
+6. Run A, B, A, C in the eviction workshop. Explain why B is evicted and
+   distinguish eviction from invalidation.
+7. In a safe test application, inspect actual HTTP headers and validate
+   conditional reads. Check two authorized test identities, logout, a late
+   response after identity change, and a failed refresh.
+8. Write a design note specifying what may be stored in each layer and
+   what must be fetched or verified at the authoritative boundary.
+
+You complete the chapter when you can reason about the identity, source,
+age, eligibility and lifecycle of any saved representation, not merely
+when you know how to call a caching library. The next planned chapter,
+Mutations and Consistency, will build on these confirmed-write examples
+with optimistic state, rollback and concurrent acknowledgement ordering.
+
+## Further reading
+
+- [RFC 9111: HTTP Caching](https://www.rfc-editor.org/rfc/rfc9111)
+- [RFC 9110: HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110)
+- [RFC 5861: HTTP Cache-Control Extensions for Stale Content](https://www.rfc-editor.org/rfc/rfc5861)
+- [MDN: HTTP caching](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching)
+- [MDN: Cache-Control](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control)
+- [MDN: Cache API](https://developer.mozilla.org/en-US/docs/Web/API/Cache)
+- [MDN: Request cache property](https://developer.mozilla.org/en-US/docs/Web/API/Request/cache)

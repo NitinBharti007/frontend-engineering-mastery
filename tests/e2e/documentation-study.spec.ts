@@ -10,10 +10,10 @@ for (const width of [320, 768, 1440]) {
     await expect(roadmap.getByRole("heading", { name: "Learning roadmap" })).toBeVisible();
     await expect(roadmap.locator(".doc-roadmap-phase")).toHaveCount(7);
     await expect(roadmap.locator(".doc-module-row")).toHaveCount(20);
-    await expect(roadmap.locator(".doc-module-chapters a")).toHaveCount(10);
+    await expect(roadmap.locator(".doc-module-chapters a")).toHaveCount(11);
     await expect(roadmap.locator(".core-panel")).toHaveCount(0);
-    await expect(roadmap.locator("#module-19")).toContainText("7 of 38 chapters published");
-    await expect(roadmap.locator("#module-19")).toContainText("31 planned");
+    await expect(roadmap.locator("#module-19")).toContainText("8 of 38 chapters published");
+    await expect(roadmap.locator("#module-19")).toContainText("30 planned");
     await expect(roadmap.locator("#module-02")).toContainText("Planned");
     const track = roadmap.getByRole("group", { name: "Study track" });
     await track.getByRole("button", { name: /Standard/ }).click();
@@ -44,7 +44,7 @@ for (const width of [320, 768, 1440]) {
       progress.getByRole("progressbar", { name: "Curriculum modules complete" }),
     ).toHaveAttribute("aria-valuenow", "5");
     const practice = progress.getByRole("region", { name: "Practice progress" });
-    await expect(practice.locator("dd").first()).toHaveText("0/10");
+    await expect(practice.locator("dd").first()).toHaveText("0/11");
     await expect(progress.locator(".doc-completed-modules li")).toHaveCount(1);
     await expect(progress.locator(".core-progress-ring")).toHaveCount(0);
     await expect(progress.locator(".doc-progress-columns > .core-panel")).toHaveCount(0);
