@@ -391,6 +391,8 @@ export function LayoutReadWriteLab() {
               data-layout-sample
               style={{
                 width: 48,
+                // Keep geometry writes immediate, even under the global reduced-motion rule.
+                transitionProperty: "none",
                 height: 12,
                 borderRadius: 4,
                 background: "#438384",

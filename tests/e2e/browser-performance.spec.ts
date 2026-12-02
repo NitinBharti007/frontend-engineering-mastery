@@ -48,19 +48,29 @@ async function controlsFit(lab: Locator) {
   );
 }
 
+async function expectSampleWidths(lab: Locator, width: number) {
+  const samples = lab.locator("[data-layout-sample]");
+  await expect(samples).toHaveCount(6);
+  for (const sample of await samples.all()) {
+    await expect(sample).toHaveCSS("transition-property", "none");
+  }
+  expect(
+    await samples.evaluateAll((items) => items.map((item) => (item as HTMLElement).offsetWidth)),
+  ).toEqual(Array(6).fill(width));
+}
+
 async function exerciseLayout(lab: Locator) {
+  await expectSampleWidths(lab, 48);
   await lab.getByRole("button", { name: "Run experiment" }).click();
   await expect(lab.getByRole("status")).toContainText("Read-after-write groups: 6");
   await expect(lab.getByRole("status")).toContainText("72, 72, 72, 72, 72, 72px");
-  expect(
-    await lab
-      .locator("[data-layout-sample]")
-      .evaluateAll((items) => items.map((item) => (item as HTMLElement).offsetWidth)),
-  ).toEqual([72, 72, 72, 72, 72, 72]);
+  await expectSampleWidths(lab, 72);
   await lab.getByRole("button", { name: "All writes, then reads" }).click();
+  await expectSampleWidths(lab, 48);
   await lab.getByRole("button", { name: "Run experiment" }).click();
   await expect(lab.getByRole("status")).toContainText("Read-after-write groups: 1");
   await expect(lab.getByRole("status")).toContainText("72, 72, 72, 72, 72, 72px");
+  await expectSampleWidths(lab, 72);
 }
 
 test("browser performance workshops demonstrate each repair", async ({ page }) => {
@@ -89,11 +99,7 @@ test("browser performance workshops demonstrate each repair", async ({ page }) =
   const layout = page.getByRole("region", { name: "Layout read and write lab" });
   await exerciseLayout(layout);
   await layout.getByRole("button", { name: "Reset" }).click();
-  expect(
-    await layout
-      .locator("[data-layout-sample]")
-      .evaluateAll((items) => items.map((item) => (item as HTMLElement).offsetWidth)),
-  ).toEqual([48, 48, 48, 48, 48, 48]);
+  await expectSampleWidths(layout, 48);
 
   const thread = page.getByRole("region", { name: "Main thread lab" });
   await thread.getByRole("button", { name: "Reveal timeline" }).click();
@@ -206,6 +212,8 @@ test.describe("touchscreen performance controls", () => {
       await expect(run).toHaveCSS("min-height", "44px");
       await run.tap();
       await expect(layout.getByRole("status")).toContainText("Read-after-write groups: 1");
+      await expect(layout.getByRole("status")).toContainText("72, 72, 72, 72, 72, 72px");
+      await expectSampleWidths(layout, 72);
       await controlsFit(layout);
     });
   }
