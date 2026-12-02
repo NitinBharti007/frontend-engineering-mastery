@@ -1,0 +1,1167 @@
+---
+title: Mutations and Consistency
+description: Design dependable frontend writes with pending state, optimistic updates, rollback, identity reconciliation, idempotency, conflict detection and consistency across views.
+---
+
+## 01. The task you saved but cannot trust
+
+Ravi is working in TaskSpace. The task Design task API is in To Do. He clicks
+Done, sees the task move, and opens another page. When he returns, it appears
+in To Do again. Was the write rejected? Did the request time out? Did an
+older read overwrite the result? Or did another teammate change the task?
+
+Asha has a different problem. She orders one lunch in a food delivery
+application. The screen stops loading without showing a receipt, so she
+presses Order again. Two orders appear at the restaurant.
+
+Both problems concern **mutations and consistency**. We need to understand
+what the person intended, what the service actually changed, and how the
+interface should communicate the gap between them. A fast interface is not
+a good interface if it invents a success or creates a duplicate operation.
+
+**Prerequisites:** objects, functions, promises, Application Programming
+Interfaces (APIs), request identity, client state and cached data.
+Review [API Design and Client–Server Integration](/learn/system-design-architecture/api-design-and-client-server-integration),
+[Fetching, Concurrency and Resilience](/learn/system-design-architecture/fetching-concurrency-and-resilience),
+and [Caching and Invalidation](/learn/system-design-architecture/caching-and-invalidation).
+
+By the end of this chapter, you will be able to design write lifecycles,
+choose between optimistic and pessimistic updates, preserve later edits
+during rollback, reconcile temporary identifiers, reject obsolete results,
+handle version conflicts, avoid duplicate submissions and reason about
+consistency across service replicas and cached views.
+
+The seven workshops are original local simulations. All tasks, orders,
+operation identifiers and network outcomes are fictional. They do not
+send requests to a real service, change the handbook's learning progress,
+or place real orders. They continue our TaskSpace learning checkpoint.
+
+## 02. What is a mutation?
+
+A mutation is an operation intended to change application state. In this
+chapter we focus on mutations of remote authoritative state, such as
+creating a task, moving it to Done, editing its title or deleting it.
+
+Compare two actions in an online store:
+
+- Opening a product description asks for information. It is a read.
+- Placing an order asks the service to create a new order. It is a write.
+
+Changing an input field locally is also a state change in JavaScript, but
+typing an address does not necessarily save it remotely. Distinguish
+editing a local draft from submitting a remote mutation.
+
+Hypertext Transfer Protocol (HTTP) defines method semantics. A GET
+requests a representation, POST asks a resource to process a submitted
+representation according to its own semantics, PUT commonly replaces a
+representation at a known target, PATCH requests a partial modification,
+and DELETE requests removal of the association with the target resource.
+
+These are protocol semantics, not proof that a particular implementation
+is correct. An endpoint is an address and method exposed by a service
+for a defined operation. A business action such as moving a task might
+use a specific POST endpoint with a task-status contract.
+
+For example, TaskSpace's existing learning fixture accepts:
+
+```http
+POST /tasks/t-1/move HTTP/1.1
+Host: taskspace.example
+Content-Type: application/json
+
+{"status":"done","expectedRevision":1}
+```
+
+The request identifies task t-1. The body requests a move to Done and
+includes the revision the client read. JavaScript Object Notation (JSON)
+represents the data being exchanged. A revision is an application-defined
+version identifier that changes when the server accepts a relevant update.
+
+The frontend must not assume that constructing this request is the same
+as completing it. The server still has to authenticate the caller,
+authorize the operation, validate the payload, check any precondition and
+commit the intended change. The fixture is not a real deployed endpoint.
+
+## 03. Authority, intention and visible state
+
+Authoritative state is the state that determines what the system has
+accepted. In TaskSpace, the service owns task status and revision. The
+browser owns the user's unsaved draft, open dialogs, and pending requests.
+
+Imagine writing a lunch order on paper and handing it to a restaurant.
+Your paper records what you want. The restaurant's accepted order record
+determines whether your order exists. A receipt communicates its decision.
+The analogy is useful, but a distributed system may lose messages, duplicate
+requests, process them out of order or serve reads from delayed copies.
+
+Keep four kinds of state separate:
+
+| State | Example | Authority |
+| --- | --- | --- |
+| Confirmed data | Task t-1 is To Do, revision 1 | Service |
+| Local draft | User types a new task title | Browser view |
+| Pending operation | Move t-1 to Done | Client coordinator and service |
+| Visible projection | Show Done while saving | Browser derived state |
+
+A projection is a view calculated from other state. The optimistic task
+status may be a projection of the latest confirmed data and an unconfirmed
+operation. It is not a second independent authoritative task.
+
+This separation matters when a server returns a normalized title, a new
+identifier, a different price, or an updated permission. The client
+must use the validated authoritative response instead of assuming that
+its submitted values were stored without modification.
+
+## 04. Model the mutation lifecycle
+
+A lifecycle describes the states an operation can pass through. Begin
+with a simple task save.
+
+<StepVisualizer
+  title="Follow a task save from intention to confirmation"
+  steps={[
+    {
+      title: "Draft",
+      description: "Ravi chooses Done. The input is local until the mutation starts.",
+      state: [
+        { label: "Confirmed status", value: "todo" },
+        { label: "Draft", value: "done" },
+      ],
+    },
+    {
+      title: "Submit",
+      description: "Validate local input, create an operation identifier and send the request.",
+      state: [
+        { label: "Operation", value: "move-1" },
+        { label: "Client state", value: "Pending" },
+      ],
+    },
+    {
+      title: "Decide",
+      description: "The service validates permissions and the expected revision before changing the authoritative task.",
+      state: [{ label: "Service", value: "Accept or reject" }],
+    },
+    {
+      title: "Settle",
+      description: "The browser validates the response. Confirmation, rejection and an uncertain outcome require different state transitions.",
+      state: [{ label: "Client state", value: "Confirmed / rejected / unknown" }],
+    },
+    {
+      title: "Reconcile",
+      description: "Update confirmed data, remove settled pending work, and repair affected cached views.",
+      state: [{ label: "Goal", value: "Consistent visible task" }],
+    },
+  ]}
+/>
+
+Do not use one Boolean called loading to represent every outcome. An
+operation can be ready, pending, confirmed, definitively rejected, or
+uncertain. A rejected draft may still be editable. An uncertain operation
+may need a status lookup rather than an ordinary retry.
+
+The server's transaction boundary determines when a durable change has
+been accepted. A transaction groups related data changes according to
+the storage system's guarantees. Receiving a request, beginning a
+transaction and committing it are different events.
+
+A response status of 202 Accepted means processing was accepted but is not
+necessarily complete. A response of 200 OK or 201 Created must be interpreted
+according to the endpoint's contract. For a background export, the server
+might acknowledge a job now and provide its eventual completion status
+through a separate read. Do not present a queued export as a finished file.
+
+## 05. Pessimistic updates: wait before changing the confirmed view
+
+A pessimistic update waits for the service's confirmation before applying
+the requested change to the visible confirmed data. The word pessimistic
+does not mean a bad user experience. It means the interface avoids
+assuming the write will succeed.
+
+Imagine buying the last available movie ticket. The seat is not yours
+simply because you selected it. The ticket service must confirm the
+reservation. A useful interface immediately shows Reserving seat, then
+shows the confirmed ticket only when the contract establishes success.
+
+In TaskSpace, Ravi clicks Move to Done. The task remains in To Do while
+the save is pending. If the response confirms revision 2, move the task
+to Done and show Saved. If the service definitively rejects the change,
+keep To Do and explain the rejection.
+
+```js
+async function moveTask(task, nextStatus) {
+  showSaving(task.id);
+
+  try {
+    const saved = await sendMove(task.id, {
+      status: nextStatus,
+      expectedRevision: task.revision,
+    });
+
+    replaceConfirmedTask(saved);
+  } finally {
+    stopSaving(task.id);
+  }
+}
+```
+
+This illustrative JavaScript assumes sendMove validates the response
+and rejects failures, while the caller handles errors and uncertain
+outcomes. The first line declares an asynchronous function that accepts
+the confirmed task and the requested status. showSaving marks the
+operation pending. The await waits for a validated result. The result
+replaces the confirmed task only after the request fulfills. The finally
+block cleans up the indicator on either completion path.
+
+In a production design, scope the indicator to the specific operation.
+An older request's cleanup must not clear a newer request's pending
+state. The example omits that coordinator so the basic strategy is clear.
+
+Pessimistic updates are useful when confirmation is essential: account
+security settings, bookings, permission changes, important irreversible
+operations or actions whose outcome depends on current server constraints.
+Even here, the UI should immediately acknowledge the click, preserve
+the draft, and show a precise pending state.
+
+## 06. Optimistic updates: show the expected result first
+
+An optimistic update immediately presents the expected result before
+the service confirms the operation. If the write succeeds, reconcile with
+the response. If it definitively fails, remove or repair the tentative
+change.
+
+Think about liking a photo. A person expects the heart to fill immediately.
+Waiting for a full network round trip before any visual feedback makes
+a frequent, reversible interaction feel sluggish. The frontend can fill
+the heart at once, send the desired state, and correct it if the service
+rejects the change.
+
+A task move can also be optimistic. The board displays Done immediately,
+with a small Saving label or pending marker. The confirmed task still
+says To Do, revision 1. If the operation succeeds, replace it with the
+validated revision 2 and remove the pending operation.
+
+An illustrative projection in JavaScript:
+
+```js
+const confirmed = { status: "todo", revision: 1 };
+const pending = { status: "done" };
+
+const visible = { ...confirmed, ...pending };
+```
+
+The first object is the accepted task state. The second object stores
+only the desired change. The spread syntax copies the properties from
+the first object, then the second. Later properties override earlier
+ones with the same name. The visible result has status done and revision
+1. The revision remains 1 because the browser has not obtained revision
+2 from the service. Do not increment a server-owned revision locally and
+present it as confirmed.
+
+The example is intentionally small. A real operation also has an
+identifier, pending state, identity scope, validation contract and
+settlement behavior.
+
+## 07. Compare the two strategies
+
+<div id="lab-mutation-feedback" className="engineering-lab-anchor">
+  <MutationFeedbackLab />
+</div>
+
+Start with Optimistic success and click Next step. At Send, the browser
+shows Done tentatively while the service still shows To Do. Advance
+again: the server accepts revision 2 and the browser confirms it.
+
+Switch to Wait for confirmation. The same intended operation remains
+pending, but the visible task stays in To Do until acceptance. Neither
+strategy changes the service's authority.
+
+Then choose Optimistic rejection. In this fixture the server rejects
+the request with 403 before changing the task, and the browser returns
+to To Do. Finally choose Lost response. The service has actually saved
+revision 2, but the browser has no confirmation yet. The final step
+models an operation lookup that establishes the outcome without sending
+another write.
+
+| Question | Optimistic | Pessimistic |
+| --- | --- | --- |
+| When does the visible value change? | Immediately, tentatively | After confirmation |
+| What happens while waiting? | Predicted value and pending status | Confirmed value and pending status |
+| What if rejected? | Remove the failed intention | Keep confirmed data |
+| What if outcome is unknown? | Keep tentative status clearly labeled; reconcile | Keep known state; reconcile |
+| Suitable example | Reversible task move or reaction | Final ticket reservation |
+
+Neither strategy is automatically correct for all features. Choose at the
+operation boundary using reversibility, failure probability, cost of a
+wrong prediction, requirements for authoritative confirmation, and the
+user's need for immediate feedback.
+
+## 08. Failure is not always rejection
+
+A network timeout is a statement about what the client observed, not
+proof that a service rejected the operation. Consider this sequence:
+
+1. Asha sends an order.
+2. The service stores the order successfully.
+3. The connection fails before the receipt reaches her browser.
+4. The browser sees an error.
+
+From the browser's perspective the outcome is unknown. Repeating the
+order with a fresh operation identifier could create a second order.
+Removing a tentative task after a timeout could also falsely imply that
+the server has not accepted the move.
+
+Distinguish definitive rejection from uncertain completion using the
+endpoint's contract.
+
+| Observation | Appropriate client decision |
+| --- | --- |
+| Local input invalid | Do not send; explain what to fix |
+| Server validation rejection before commit | Preserve draft; remove failed tentative effect |
+| Permission rejected before commit | Explain denial; do not keep retrying |
+| Version conflict | Preserve draft; review newer state |
+| Network error or timeout | Mark outcome unknown when commit may have occurred |
+| Accepted background job | Track actual completion |
+| Valid confirmed response | Reconcile with authoritative state |
+
+A generic 500 error is not always proof of non-commit. A service might
+fail while constructing a response after a durable change. Browser
+AbortController cancellation also cannot establish whether remote work
+already completed.
+
+Use an operation-status endpoint, an idempotent replay contract, or an
+authoritative read with a reliable correlation mechanism when available.
+A read showing the desired status may not by itself prove that this
+specific operation succeeded: another user could have caused the same
+state. Avoid inventing certainty that the protocol does not provide.
+
+## 09. Rollback and compensating actions
+
+Rollback means removing or correcting the effect of an unsuccessful
+tentative operation. In the frontend, this is a repair of the visible
+state. It is not necessarily a database transaction rollback.
+
+For one isolated optimistic task move, saving the previous task and
+restoring it after a definite rejection is a simple approach. If no
+other operations or newer reads have changed the task, the old confirmed
+copy remains appropriate.
+
+But consider a shopping cart. You optimistically add an item and change
+the quantity of another item. The first request fails while the second
+succeeds. Restoring the entire cart captured before the first request
+would erase the successfully updated quantity. The failed operation
+must not remove unrelated accepted work.
+
+A compensating action is a new business operation that counteracts a
+previous accepted operation when the domain allows it. Canceling an
+accepted booking is not the same as undoing a local optimistic label.
+It requires a separate authorized request and can itself fail. Do not
+send a compensation automatically merely because a response was lost.
+
+## 10. Concurrent optimistic mutations: the snapshot trap
+
+Concurrency means operations overlap in time. Suppose Ravi edits two
+different fields of one task. Operation A changes its title. Operation
+B moves it to Done. Both can be displayed tentatively.
+
+In this example, the service supports independent field edits. B succeeds,
+producing revision 2, but A is rejected later. This is a deliberately
+defined contract; a service requiring the same whole-entity version for
+both operations might reject a competing write instead.
+
+| Event | Confirmed task | Pending intentions |
+| --- | --- | --- |
+| Initial | Design task API, To Do | None |
+| Send A | Original task | New title |
+| Send B | Original task | New title, Done |
+| B accepted | Original title, Done | New title |
+| A rejected | Original title, Done | None |
+
+The correct final result is the original title with the successful
+Done status. Restoring A's whole-task snapshot gives the original title
+and To Do, even though B has already been accepted.
+
+<div id="lab-concurrent-rollback" className="engineering-lab-anchor">
+  <RollbackMutationLab />
+</div>
+
+Follow the unsafe path first. After B is accepted, the service is at
+revision 2. When A fails, the browser reverts to the old whole-task
+snapshot and loses the accepted move. Switch to Remove failed operation:
+the browser removes only the failed title edit and still shows Done.
+
+## 11. Confirmed base plus pending operations
+
+A safer general mental model is to keep a confirmed base and a collection
+of pending intentions. Derive the visible value by replaying applicable
+pending intentions over the base. When one settles, update the base from
+a validated authoritative response if appropriate, remove the settled
+operation, and recompute the projection.
+
+<CodePlayground
+  title="Replay only the remaining pending operations"
+  initialCode={
+    'let confirmed = { title: "Design task API", status: "todo" };\nlet pending = [\n  { id: "A", changes: { title: "Design task API v2" } },\n  { id: "B", changes: { status: "done" } },\n];\nfunction visible() {\n  return pending.reduce((task, op) => ({ ...task, ...op.changes }), confirmed);\n}\nconsole.log(visible());\nconfirmed = { ...confirmed, status: "done" };\npending = pending.filter(op => op.id !== "B");\npending = pending.filter(op => op.id !== "A");\nconsole.log(visible());'
+  }
+/>
+
+Predict the first and final visible tasks before running. This synchronous
+JavaScript example runs in the isolated handbook worker. It models a
+successful B followed by rejection of A.
+
+The confirmed variable contains the accepted data. The pending array
+contains two operations, each with its own identifier and partial change.
+The reduce method walks through the pending array in order, using the
+confirmed object as its starting value. Each iteration returns a new
+object containing the changes from that operation. filter constructs
+a new array without the operation whose identifier settled.
+
+The first output is the new title and Done. The second is the original
+title and Done. B is now represented in the confirmed base, so its
+pending operation must be removed to avoid applying it twice.
+
+Change the final filter so A remains pending and run again. The tentative
+title remains visible. This illustrates why the pending collection, not
+a single snapshot, determines the projection.
+
+This minimal example uses independent absolute field assignments. A
+relative change such as increment by one, inserting an item at an index,
+or a text-edit command may need a more careful operation model. A
+relative operation must not be replayed over a confirmed result that
+already includes it. Some intentions no longer make sense after a
+conflict and must be revalidated or presented for review.
+
+## 12. Acknowledgement order is not operation order
+
+An acknowledgement is a response or event communicating the service's
+decision about an operation. Two requests can be processed in one order
+and their acknowledgements arrive in another.
+
+Imagine changing a delivery instruction twice. You first write Leave
+at gate, then change it to Ring bell. The latest confirmed instruction
+must not revert simply because an older response arrives later.
+
+TaskSpace illustrates two status assignments. A sets In Progress and the
+server accepts revision 2. B sets Done and the server accepts revision 3.
+The service explicitly guarantees this application order in the fixture.
+However, B's response arrives before A's.
+
+<div id="lab-acknowledgement-order" className="engineering-lab-anchor">
+  <AcknowledgementOrderLab />
+</div>
+
+Observe B arriving with revision 3 and coverage of both A and B.
+The unsafe path accepts the delayed revision 2 afterward, so the
+browser incorrectly shows In Progress. The guarded path keeps revision 3.
+
+A revision guard is useful only when the contract guarantees that
+revisions for the same entity and representation are ordered and
+comparable. A timestamp guessed from the browser clock is not an
+authoritative version. An opaque validator cannot generally be sorted.
+
+The operation coverage is also important. B's response in this lab
+explicitly says that A and B are incorporated. Without that information
+the browser might replay A over the new base. In a different contract,
+an acknowledgement of B might cover only B. Do not infer acknowledgement
+coverage from arrival order or from a larger revision alone.
+
+If a product must preserve a user's latest same-field intention, consider
+serializing dependent writes per entity, using ordered commands with
+server-defined semantics, or allowing a new reviewed write after
+reconciliation. Ignoring an older response repairs a display race; it
+cannot force the server to process operations in the desired order.
+
+## 13. Temporary identifiers for optimistic creation
+
+An identifier (ID) distinguishes an entity from others. When a service
+creates a new task, it may allocate the permanent ID. An optimistic
+interface needs a way to display the task before receiving that ID.
+
+Suppose Ravi creates Write API tests. The browser creates a local
+temporary identifier temp-7 and a stable client operation identifier
+create-7. A new row appears with a pending status. The service creates
+the permanent entity t-42.
+
+Keep these identities distinct:
+
+| Identity | Example | Purpose |
+| --- | --- | --- |
+| Temporary entity ID | temp-7 | Address local pending data |
+| Client operation ID | create-7 | Correlate one intended operation |
+| Server entity ID | t-42 | Address the accepted entity |
+| Stable UI key | create-7 | Preserve component identity during reconciliation |
+
+UI means User Interface. A stable rendering key is a frontend identity,
+not necessarily an API identifier. In a keyed list, changing the key from
+temp-7 to t-42 can cause a component to unmount and remount, losing
+focus or local input. A stable view key can preserve the row while its
+data identifier is reconciled.
+
+If another pending operation references the temporary task, do not
+blindly send the temporary ID to an endpoint expecting a permanent one.
+Queue the dependent operation until creation succeeds, rewrite its
+reference using the mapping, or use a service contract that accepts
+client-generated permanent IDs. A failed creation must cancel or
+resolve its dependent work rather than leaving orphaned operations.
+
+## 14. Reconcile acknowledgement and duplicate events
+
+Reconciliation means bringing local state into agreement with accepted
+server information while preserving legitimate pending intentions.
+A single creation can produce both an HTTP response and a real-time
+event. They are two messages about one operation, not two new tasks.
+
+<div id="lab-temporary-task" className="engineering-lab-anchor">
+  <TemporaryTaskLab />
+</div>
+
+Create the task using the unsafe policy. The temporary row appears.
+A task-created event reaches the browser with permanent ID t-42
+before the HTTP acknowledgement. Appending that event creates another
+row. The acknowledgement replaces the temporary ID but does not remove
+the duplicate. Receiving the same event again adds yet another row.
+
+Repeat using Reconcile task identity. Match the event's client operation
+ID to the pending row, replace the entity ID with t-42, and preserve the
+stable UI key. The acknowledgement and repeated event update that
+same row. The service still has only one created task.
+
+In production, a service must explicitly provide a reliable correlation
+identifier or an equivalent lookup mechanism. A task title is not an
+identity; two legitimate tasks can have the same title.
+
+An upsert means update an existing entity when its identity matches or
+insert a new entity when no match exists. Upserting a complete entity
+by ID can be naturally repeatable, but applying a relative event such
+as increment count twice is not. Deduplicate such events by a stable
+event ID or use an authoritative sequence/version contract.
+
+Maintain an event-processing boundary that checks workspace and identity
+scope, detects duplicate or obsolete events, and reconciles gaps with a
+fresh read. Keep deduplication storage bounded according to the service's
+delivery and replay guarantees. A reconnecting browser may receive
+previously delivered events. It should not assume that every incoming
+event is new or ordered.
+
+## 15. Idempotency: distinguish a retry from a new intention
+
+An operation is idempotent when repeating the same operation has the same
+intended effect as performing it once. It does not mean every response is
+identical, that no incidental logging occurs, or that the operation cannot
+fail.
+
+Setting a task's status to Done twice has the same intended status effect
+as setting it once, provided the endpoint's contract does not attach
+additional business effects to each invocation. Incrementing the number
+of meals by one twice changes the quantity twice.
+
+HTTP defines safe methods and idempotent methods. GET has safe,
+read-oriented semantics. PUT and DELETE are idempotent according to
+their defined method semantics, although responses and incidental effects
+can differ. POST and PATCH are not generally guaranteed to be idempotent;
+a service can provide a specific replay-safe contract for particular
+operations.
+
+An idempotency key is an identifier that a client sends to associate
+retries with one logical intention. A service that supports the contract
+can recognize the key, check that the caller and request are equivalent,
+and return the earlier outcome instead of repeating a business effect.
+
+```http
+POST /orders HTTP/1.1
+Host: lunch.example
+Content-Type: application/json
+Idempotency-Key: lunch-1
+
+{"mealId":"meal-42","quantity":1}
+```
+
+This is an illustrative API contract, not a universally supported HTTP
+feature. The chosen service must document the header or other mechanism,
+scope, request equivalence rules, expiration and behavior for concurrent
+or incomplete operations.
+
+The key identifies an intention, not just a payload. If Asha deliberately
+places two identical orders, those are two distinct intentions and need
+different operation keys. If she retries one order because the receipt
+was lost, she must reuse the original key for the equivalent request.
+
+## 16. Duplicate submission workshop
+
+<div id="lab-idempotent-submission" className="engineering-lab-anchor">
+  <IdempotencyLab />
+</div>
+
+Asha wants one lunch. Start without an idempotency contract. The first
+request commits order-1 but the receipt is lost. Retry the same
+intention: the server creates order-2. The changed quantity request and
+a genuinely new order are also treated as new writes. The final fixture
+has four orders, although only the first and last represent intended
+purchases.
+
+Now choose Scoped idempotency key. The service records lunch-1 with one
+meal and order-1. Retrying the equivalent request returns order-1 rather
+than inserting another order. Reusing lunch-1 with two meals is rejected
+by this example contract. The final new intention, lunch-2, creates
+order-2. There are two intended orders and no accidental duplicate.
+
+A reliable service implementation needs more than a frontend UUID
+(Universally Unique Identifier) or a disabled button. The operation
+identifier must be scoped to the authorized caller and operation,
+compared against an equivalent request fingerprint, and coordinated
+atomically with the business effect. A request fingerprint is a
+representation of the relevant request content used to check equivalence.
+
+Two concurrent requests with the same key must not both observe an
+empty record and independently create an order. The server needs an
+atomic claim, unique constraint, transaction or equivalent coordination
+that fits the architecture. It must define what happens while the
+first operation is still pending and when a stored outcome expires.
+External side effects, such as notifying another service, may need
+additional durable coordination.
+
+A 409 Conflict for a changed payload is a choice of our fixture,
+not a universal status requirement. Read the actual API contract.
+Never expose raw credentials or sensitive payloads in diagnostic keys.
+
+## 17. Prevent duplicate submissions at the interface
+
+A disabled submit button can prevent many accidental double clicks.
+Mark the operation pending immediately, prevent a second invocation
+from the same form while pending, and provide accessible progress feedback.
+
+But a button is not a distributed consistency mechanism. Another tab,
+a repeated network delivery, an automatic retry or a user returning
+after a connection failure may still repeat a request. The backend must
+enforce the business invariant where authoritative effects occur.
+
+For a form submission, distinguish these cases:
+
+- The user presses Submit twice for the same draft while it is pending.
+  Reuse the operation or suppress the second local invocation.
+- The response is lost and the user chooses to retry the same operation.
+  Use its replay-safe contract or check its outcome.
+- The user changes the draft and intentionally starts a new operation.
+  Create a new operation identity when the domain permits it.
+
+For a search filter, suppressing repeated input may be harmless. For
+an order or booking, blindly debouncing or throttling does not identify
+which business action the user intended. Use the domain contract.
+
+Do not block an entire application because one independent mutation
+is pending. Disable only the relevant action or serialize dependent
+actions. A user should still be able to read other tasks when a save is
+in progress.
+
+## 18. Lost updates and version conflicts
+
+A lost update occurs when an accepted write unintentionally overwrites
+another accepted change. Imagine two teammates editing the same task
+title. Both start from revision 1.
+
+One teammate saves Review task API, producing revision 2. Ravi's old
+draft says Document task API. If the server unconditionally replaces
+the current title, revision 3 becomes Document task API and the other
+teammate's change is lost.
+
+Optimistic concurrency control is a strategy that detects a competing
+change when an operation is submitted rather than holding an exclusive
+lock for the whole user-editing period. It checks a version or
+precondition before applying a write. This is different from an
+optimistic UI update: the first concerns server conflict detection,
+the second concerns when the frontend shows a tentative result.
+
+A server-side version check must be atomic with the update. If two
+requests check revision 1 in separate steps before either commits,
+both could incorrectly pass. A service can enforce the precondition in
+a transaction or conditional database operation, depending on its
+storage guarantees.
+
+## 19. If-Match, revision checks and conflict resolution
+
+HTTP supports conditional operations with validators. An Entity Tag
+(ETag) is an opaque representation validator. A strong entity tag can
+be used with If-Match to require that the selected representation
+matches the client's expected validator before performing a method.
+
+```http
+PATCH /tasks/t-1 HTTP/1.1
+Host: taskspace.example
+If-Match: "task-v1"
+Content-Type: application/json
+
+{"title":"Document task API"}
+```
+
+This example assumes the endpoint supports a JSON partial-edit contract
+and a suitable strong validator for the task representation. The
+If-Match header sends the previously obtained tag. If the current tag
+is task-v2, the precondition fails and the service normally returns
+412 Precondition Failed rather than applying the stale replacement.
+
+A service can also define an application-level expectedRevision field,
+as our earlier task-move fixture does. It may report a conflicting
+revision with 409 Conflict. These are different mechanisms; follow
+the documented contract rather than assuming every version mismatch
+must use the same status. A server can require preconditions for some
+operations, for example by returning 428 Precondition Required.
+
+<div id="lab-mutation-conflict" className="engineering-lab-anchor">
+  <ConflictResolutionLab />
+</div>
+
+Use Unconditional save. Ravi's draft overwrites the remote title.
+Choose Check version before save and repeat. The service rejects
+the old precondition. The browser retains Ravi's draft, displays the
+current server value and allows a review. In the final step Ravi
+explicitly chooses a combined title and saves against revision 2.
+The model assumes no further competing write before this reviewed save.
+
+An automatic merge is reasonable only when the service and application
+can determine that the changes are compatible. Two edits to different
+fields may be mergeable; two competing replacements of the same title
+may require the person to decide. Do not automatically retry the stale
+draft against the newest version just to turn an error into success.
+That defeats the protection and can still erase another user's work.
+
+Some domains use last-write-wins, field-level merge rules, explicit
+locks or specialized collaborative data structures. Collaborative
+text editing needs more than a whole-document snapshot and is covered
+at greater depth in the planned real-time and offline topics.
+Choose conflict policy according to the product's requirements.
+
+## 20. Consistency and why a successful read can be old
+
+Consistency describes guarantees about which values operations can
+observe and how accepted changes become visible. The word has several
+technical meanings; do not treat it as a single guarantee.
+
+Think of a restaurant with a main order register and a second display
+that receives updates from it. The main register accepts Asha's new
+order. For a short interval, the second display still has the old list.
+Both are communicating honestly about their local information, but
+the user may see contradictory results.
+
+A primary is a service or storage node responsible for accepted writes
+in the illustrated architecture. A replica is a copy of its data
+used for availability or read capacity. Replication transfers changes
+between copies. With asynchronous replication, a successful write can
+be confirmed before every replica has received it.
+
+A read routed to a lagging replica may return revision 1 after the
+primary has committed revision 2. The same symptom may also arise
+from a stale browser cache or an older in-flight response. Diagnose
+the layer before selecting a fix.
+
+## 21. Read-your-writes, monotonic reads and eventual consistency
+
+Read-your-writes is a guarantee that, within its defined session or
+scope, a later read observes the effects of a user's earlier completed
+write or an appropriately newer state. It does not mean the write's
+exact value will remain forever when legitimate later changes occur.
+
+Monotonic reads mean a reader does not move backward to an older
+version after observing a newer one, under the defined ordering and
+scope. For example, after seeing task revision 3, a later read should
+not replace it with revision 2 merely because a replica is behind.
+
+Eventual consistency means that if no further changes occur and the
+system's convergence assumptions hold, replicas eventually agree.
+It does not specify a universal delay and does not automatically
+provide read-your-writes or monotonic reads.
+
+For comparison, linearizability is a stronger correctness condition
+in which operations appear to take effect atomically at some point
+between invocation and completion, respecting real-time ordering.
+A frontend cannot create this service guarantee just by keeping a
+local cache. The required guarantee belongs in the end-to-end
+system design.
+
+<div id="lab-read-your-writes" className="engineering-lab-anchor">
+  <ReadYourWritesLab />
+</div>
+
+The service accepts the task move at the primary and returns revision 2.
+A replica temporarily remains at revision 1. Choose Accept any
+successful read: the browser shows To Do again. Choose Require confirmed
+revision: the browser retains the validated revision 2, labels the
+older read as insufficient, and waits for a sufficiently recent result.
+The final step models the replica catching up, with no additional writes.
+
+This is a local monotonic display guard, not a proof that all service
+reads are strongly consistent. If the browser no longer has the
+confirmed representation, it cannot fabricate it. It needs a suitable
+service read strategy.
+
+Possible service contracts include routing an immediate read to a
+primary, using a session consistency token or minimum accepted revision,
+waiting for a replica to catch up, or returning the authoritative
+representation with the write response. The correct choice depends
+on the actual architecture and availability requirements.
+
+## 22. Keep derived views consistent after mutation
+
+TaskSpace has more than one representation of a task: details, To Do,
+Done, search results, and possibly task counts or activity summaries.
+A mutation that changes one entity may change the membership and
+ordering of multiple queries.
+
+For a successful move to Done, update the confirmed task from the
+response, settle the correct pending operation, then update or invalidate
+affected cached representations as appropriate. The previous chapter
+showed why updating only the detail cache is insufficient.
+
+Consider a task list and its count. An optimistic move might remove one
+row from To Do and increment the tentative Done count. If the move is
+rejected, both projections must remove that pending effect. Maintaining
+each number as an unrelated mutable copy invites inconsistent results.
+Derive views from normalized data and pending operations where practical,
+and invalidate server-computed aggregates whose rules are not available
+to the browser.
+
+Do not indiscriminately refetch everything on every mutation. A title
+edit might change search results and sorting, but it may not require
+reloading the unrelated member directory. Use affected query families.
+Refetching should also respect the confirmed revision and request
+generation, so an older read cannot undo a newer write.
+
+## 23. Production architecture and state ownership
+
+High-Level Design (HLD) describes the major responsibilities and their
+connections. Low-Level Design (LLD) defines the state shape, transitions,
+operation identity, contracts, invariants and failure behavior.
+
+For TaskSpace, the view collects intent and renders status. A mutation
+coordinator owns operation identity, pending work, relevant cancellation
+and settlement. The API client constructs requests, validates responses
+and normalizes errors. The confirmed query store contains accepted
+representations. A projection derives visible state. The server owns
+authorization, business rules, version checks and durable effects.
+
+A useful operation record might contain:
+
+```js
+const operation = {
+  id: "move-1",
+  workspaceId: "alpha",
+  entityId: "t-1",
+  expectedRevision: 1,
+  changes: { status: "done" },
+  phase: "pending",
+};
+```
+
+The id correlates one intended operation. workspaceId scopes the
+target and client state. entityId identifies the task. expectedRevision
+is the confirmed version used when preparing the mutation. changes
+records the intended edit. phase distinguishes pending from later
+outcomes. This is a conceptual client record, not a trusted server
+authorization decision.
+
+On logout or a workspace change, isolate the pending operations and
+confirmed data from the new identity. An older response must not
+repopulate the new workspace's cache. Cancel obsolete requests where
+appropriate, but remember that aborting a client request does not undo
+a committed server mutation.
+
+A client library can implement portions of this lifecycle. It cannot
+decide whether a payment or task move is replay-safe, which queries are
+affected, or how to resolve a domain conflict. Establish the contract
+before relying on a mutation hook.
+
+## 24. Offline operations and uncertain delivery
+
+A disconnected browser can still collect some intentions. For example,
+a person can draft a note offline. Whether it may queue a remote write
+depends on the product and data sensitivity. A queued operation is
+not an accepted remote operation.
+
+If an application supports offline writes, store a durable operation
+identity with the necessary scoped draft, show a clear Queued or Not
+synced status, and validate access and current constraints when
+connectivity returns. Preserve the identity across retries and account
+for operations whose result is unknown. An old queued intent can become
+invalid if a permission or server revision changes while offline.
+
+Ordering matters when a queued edit depends on a queued creation.
+Do not send the edit using an unresolved temporary ID. Wait for the
+creation's authoritative identity, or use a contract that supports
+dependent operation references.
+
+Do not assume that every irreversible action may be queued and executed
+later without fresh user consent or current validation. A booking,
+payment or security change can have time-sensitive consequences.
+Detailed offline storage, synchronization, background execution,
+conflict handling and service-worker lifecycle are planned for later
+chapters. This chapter establishes the mutation semantics needed
+before implementing them.
+
+## 25. Accessible feedback and failure recovery
+
+A mutation changes what a person believes the application has done.
+Communicate the state with more than color or a disappearing spinner.
+
+For a pending task move, show Saving near the affected task. When
+confirmed, provide an accessible Saved message. When rejected, keep
+the draft where useful and explain how to recover. For an uncertain
+outcome, say Checking whether the save completed instead of Saved or
+Failed when neither is established.
+
+Use a status region for important asynchronous changes, and avoid
+announcing every intermediate progress detail repeatedly. Preserve
+keyboard focus when replacing a temporary row or refreshing a list.
+A disabled control needs a nearby explanation if the reason is not
+obvious. Provide appropriate retry, review or cancel actions based
+on the actual operation state.
+
+Distinguish Cancel waiting from Cancel operation. The former may stop
+the browser waiting while remote processing continues. The latter
+requires an explicit server cancellation contract and can race with
+completion. Label them according to what they actually do.
+
+Avoid showing temporary, server-owned values as authoritative. A
+tentative inventory quantity, bank balance or booking confirmation
+can mislead a person into taking another action. The product's safety
+and correctness constraints determine what may be projected.
+
+## 26. Debug a mutation that behaves incorrectly
+
+In a controlled development or test environment, inspect the browser
+developer tools Network panel. Record the request method, target, input
+revision, client operation identity, request order, response order,
+response status and validated returned representation. Avoid including
+tokens, private customer data or sensitive payloads in logs.
+
+Simulate a slow request and rapid repeated clicks. Verify that one
+logical intention does not create duplicate effects. Delay response A
+until after response B. Test a rejection of A while B succeeds. Check
+that the successful B survives. Reproduce a lost response after a
+server commit, not only a request that never reached the service.
+
+Use two test identities to exercise version conflicts and permissions.
+A client-only check is not evidence that the server prevents a stale
+or unauthorized write. Test a repeated idempotency key with an
+equivalent payload, a different payload and concurrent arrivals.
+Verify cleanup across logout and workspace switching.
+
+Use deterministic fixtures for exact orderings, then test the real
+integration with suitable failure injection. Measure time to pending
+feedback, confirmation latency, rejected operations, uncertain outcomes,
+retry counts, duplicate effects, conflict rates, reconciliation delay
+and stale-view duration. A low visible latency is not success if
+the user cannot trust the result.
+
+## 27. Knowledge checks
+
+<KnowledgeCheck
+  activityId="quiz.19.09.authority"
+  question="An optimistic task shows Done while the request is pending. Has the service necessarily accepted it?"
+  options={[
+    "Yes, because the interface already changed",
+    "No, it is a tentative projection",
+    "Yes, if the button is disabled",
+  ]}
+  correct={1}
+  explanation="The visible prediction is not the authoritative outcome. Confirmation must come from the service contract."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.09.pessimistic"
+  question="Which operation is generally a better candidate for waiting for authoritative confirmation?"
+  options={[
+    "Filling a tentative reaction heart",
+    "Opening a local menu",
+    "Confirming the last available ticket",
+  ]}
+  correct={2}
+  explanation="A final reservation depends on authoritative inventory and acceptance; pending feedback should still be immediate."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.09.unknown"
+  question="The response to a create-order request is lost. What can the browser conclude?"
+  options={[
+    "The operation definitely failed",
+    "The outcome may be unknown; reconcile or use the supported replay contract",
+    "A new order identifier makes retrying safe",
+  ]}
+  correct={1}
+  explanation="The service may already have committed. Repeating a non-replay-safe write could duplicate the effect."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.09.rollback"
+  question="Title edit A fails after status edit B succeeds. Which repair is appropriate for these independent field operations?"
+  options={[
+    "Restore the entire original task",
+    "Remove failed A and preserve confirmed B",
+    "Remove the accepted task from the server",
+  ]}
+  correct={1}
+  explanation="The visible projection should retain the accepted status while removing the rejected title intention."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.09.ack"
+  question="Revision 3 explicitly covers A and B; a delayed revision 2 acknowledgement arrives later. What should the client do?"
+  options={[
+    "Replace revision 3 with revision 2",
+    "Replay both operations over revision 3",
+    "Keep revision 3 and its operation coverage",
+  ]}
+  correct={2}
+  explanation="Comparable authoritative revisions and explicit coverage prevent an older acknowledgement from regressing the view."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.09.temporary"
+  question="A creation event and HTTP acknowledgement describe the same permanent task. How should the optimistic row be handled?"
+  options={[
+    "Append a new row for every message",
+    "Match the operation/entity identity and reconcile the row",
+    "Match solely by the task title",
+  ]}
+  correct={1}
+  explanation="A single operation can produce multiple messages. Stable identities prevent duplicates and preserve the view key."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.09.idempotency"
+  question="Asha retries one order under a supported idempotency contract. Which identity should she send?"
+  options={[
+    "The original key with the equivalent payload",
+    "A fresh key every time",
+    "The same key for all future orders",
+  ]}
+  correct={0}
+  explanation="The key represents a logical intention. A genuine new order needs a new key."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.09.conflict"
+  question="The current strong ETag no longer matches Ravi's If-Match header. What is the appropriate recovery?"
+  options={[
+    "Remove the precondition and silently overwrite",
+    "Discard all of Ravi's input",
+    "Preserve the draft, obtain the current version and resolve the conflict",
+  ]}
+  correct={2}
+  explanation="A failed precondition protects against a lost update. A reviewed new save can use the current validator."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.09.consistency"
+  question="The primary confirmed revision 2 but the replica returns revision 1. Which statement is correct?"
+  options={[
+    "Every successful read is newer than all writes",
+    "The replica may be behind; preserve the confirmed result and obtain a suitable read",
+    "Eventual consistency guarantees a fixed catch-up time",
+  ]}
+  correct={1}
+  explanation="Asynchronous replication can expose an older value. A local guard helps the display but is not a complete service consistency guarantee."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.09.invalidation"
+  question="After confirming a task move, why must the client consider both board columns?"
+  options={[
+    "The move changes membership in both affected queries",
+    "All queries must be deleted after every write",
+    "Only the original column contains meaningful data",
+  ]}
+  correct={0}
+  explanation="A confirmed move changes multiple representations. Update or invalidate affected views while retaining unrelated data."
+/>
+
+## 28. Interview questions with reasoning
+
+**When would you avoid optimistic updates?** When a wrong prediction
+can cause a significant incorrect action, when the service decides
+scarce availability, or when a write is difficult to reverse. Show
+immediate pending feedback, but reserve confirmation for the authoritative
+result.
+
+**How would you prevent a duplicate order if a response times out?**
+Treat the outcome as uncertain. Use a scoped operation identity and
+the service's replay-safe or operation-lookup contract. A disabled
+button only protects one local interaction, not the entire system.
+
+**Why can snapshot rollback be unsafe?** The snapshot can predate
+other accepted edits. Keep a confirmed base and pending operations,
+and remove only the failed intention when the operation semantics
+permit replay.
+
+**How do you handle out-of-order acknowledgements?** Use a contract
+with comparable authoritative revisions, operation identities and
+explicit acknowledgement coverage, or serialize dependent operations.
+Do not apply a representation merely because it arrived last.
+
+**How would you create an optimistic row with no server ID yet?**
+Give it a temporary ID and a stable client operation identity. Reconcile
+the permanent ID on acknowledgement or correlated event, preserve the
+view key, and resolve dependent operations before sending them.
+
+**How do you handle a stale edit?** Use an atomic version precondition
+on the server. When it fails, keep the draft, display current state,
+and choose a compatible merge or ask the user to review the conflict.
+
+**What is the difference between eventual consistency and
+read-your-writes?** Eventual consistency concerns convergence under
+its assumptions. Read-your-writes concerns what a reader observes
+after its own completed write within a defined scope. One does not
+automatically imply the other.
+
+## 29. TaskSpace checkpoint 4 and acceptance
+
+Extend the earlier task workspace with a mutation coordinator and a
+design note that states the authoritative API contract. Start with
+deterministic data before integrating a real service.
+
+1. Implement or trace the task save lifecycle. Show the pending state,
+   optimistic and pessimistic success, a definitive rejection and an
+   unknown result. Never report a timeout as proof of failure.
+2. Use the runnable projection example. Confirm that rejection of A
+   preserves the accepted B. Explain why restoring the whole snapshot
+   loses work.
+3. Reproduce the acknowledgement race: B returns revision 3 before
+   A returns revision 2. Verify the guarded view retains revision 3
+   only under the explicit ordering and coverage contract.
+4. Create one temporary task and receive the creation event before its
+   acknowledgement. Reconcile temp-7 to t-42; verify a repeated event
+   leaves one row and its stable UI key.
+5. Submit one fictional lunch order and lose the receipt. Replay the
+   equivalent key and verify one order. Reject a different payload
+   under the same key, then create a genuine new intention.
+6. Save an old draft after another teammate edits the same field.
+   Compare the lost update with conditional rejection. Preserve the
+   draft and explicitly review the new save.
+7. Confirm a move at revision 2, then read replica revision 1. Retain
+   the confirmed result with a clear status while obtaining a recent
+   read. Verify convergence without claiming a fixed delay.
+8. Write the affected query relationships from the caching chapter.
+   Test pending and confirmed projections across both board columns,
+   details and search. Keep unrelated member data unchanged.
+9. Verify permission enforcement, identity switching, timeout after
+   commit, duplicate events and late reads in the real test integration.
+   Include keyboard use, readable status messages, narrow screens
+   and both appearance themes.
+
+The learning checkpoint consists of the seven local workshops,
+the runnable JavaScript projection, and this design assignment.
+It is not yet a deployed transactional TaskSpace backend or a
+complete collaborative/offline implementation. The next planned
+chapter, Rendering, Routing and Navigation, will return to how
+frontend representations are delivered and navigated.
+
+Completion means that you can explain the intention, authoritative
+state, pending work, visible projection, settlement and recovery
+for every important write.
+
+## Further reading
+
+- [RFC 9110: HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110)
+- [RFC 5789: PATCH Method for HTTP](https://www.rfc-editor.org/rfc/rfc5789)
+- [RFC 6585: Additional HTTP Status Codes](https://www.rfc-editor.org/rfc/rfc6585)
+- [MDN: If-Match](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/If-Match)
+- [MDN: Idempotent](https://developer.mozilla.org/en-US/docs/Glossary/Idempotent)
+- [React: Updating objects in state](https://react.dev/learn/updating-objects-in-state)
+- [React: Rendering lists and keys](https://react.dev/learn/rendering-lists)

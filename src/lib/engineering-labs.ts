@@ -63,4 +63,13 @@ export const engineeringLabs: Readonly<Record<string, readonly EngineeringLab[]>
     ["lab-cache-invalidation", "TaskSpace invalidation", "CacheInvalidationLab"],
     ["lab-cache-eviction", "Cache eviction", "CacheEvictionLab"],
   ],
+  "19.09": [
+    ["lab-mutation-feedback", "Mutation feedback", "MutationFeedbackLab"],
+    ["lab-concurrent-rollback", "Concurrent rollback", "RollbackMutationLab"],
+    ["lab-acknowledgement-order", "Acknowledgement order", "AcknowledgementOrderLab"],
+    ["lab-temporary-task", "Temporary task", "TemporaryTaskLab"],
+    ["lab-idempotent-submission", "Duplicate submission", "IdempotencyLab"],
+    ["lab-mutation-conflict", "Version conflict", "ConflictResolutionLab"],
+    ["lab-read-your-writes", "Read-your-writes", "ReadYourWritesLab"],
+  ],
 };

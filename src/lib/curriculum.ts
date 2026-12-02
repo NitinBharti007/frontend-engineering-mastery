@@ -151,6 +151,13 @@ export const chapters: readonly Chapter[] = [
     title: "Caching and Invalidation",
     minutes: 135,
   },
+  {
+    id: "19.09",
+    moduleId: 19,
+    slug: "mutations-and-consistency",
+    title: "Mutations and Consistency",
+    minutes: 150,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {
