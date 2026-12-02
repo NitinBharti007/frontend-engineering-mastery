@@ -12,7 +12,9 @@ async function advance(lab: Locator, count: number) {
 
 async function controlsFit(lab: Locator) {
   await expect(lab).toBeVisible();
-  for (const group of await lab.locator(".story-choice-grid:has(> button), .story-action-row").all()) {
+  for (const group of await lab
+    .locator(".story-choice-grid:has(> button), .story-action-row")
+    .all()) {
     await group.scrollIntoViewIfNeeded();
     const buttons = group.locator("button");
     for (const button of await buttons.all()) await expect(button).toBeVisible();
@@ -51,10 +53,15 @@ async function controlsFit(lab: Locator) {
   }
   const reset = lab.getByRole("button", { name: "Reset", exact: true });
   expect((await reset.boundingBox())!.width).toBeLessThanOrEqual(90);
-  expect(await lab.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  expect(await lab.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(
+    true,
+  );
 }
 
-test("standalone loopback example serves readable HTML and attaches behavior to the existing document", async ({ browser, page }) => {
+test("standalone loopback example serves readable HTML and attaches behavior to the existing document", async ({
+  browser,
+  page,
+}) => {
   const server = createRenderingServer();
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
@@ -90,17 +97,42 @@ test("standalone loopback example serves readable HTML and attaches behavior to 
   } finally {
     await page.goto("about:blank");
     await new Promise<void>((resolve, reject) => {
-      server.close((error) => error ? reject(error) : resolve());
+      server.close((error) => (error ? reject(error) : resolve()));
     });
   }
 });
 
 const scenarios = [
-  { label: "Rendering strategy lab", choice: "Server-side rendering", steps: 2, status: "Product visible · Waiting for code" },
-  { label: "Static regeneration lab", choice: "Regeneration fails", steps: 3, status: "Regeneration failed" },
-  { label: "Component boundary lab", choice: "Interactive islands", steps: 2, status: "Quantity island ready" },
-  { label: "Streaming dashboard lab", choice: "Stream · Members fail", steps: 3, status: "Tasks retained · Members failed" },
-  { label: "Route loading lab", choice: "Details chunk fails", steps: 2, status: "Route boundary caught failure" },
+  {
+    label: "Rendering strategy lab",
+    choice: "Server-side rendering",
+    steps: 2,
+    status: "Product visible · Waiting for code",
+  },
+  {
+    label: "Static regeneration lab",
+    choice: "Regeneration fails",
+    steps: 3,
+    status: "Regeneration failed",
+  },
+  {
+    label: "Component boundary lab",
+    choice: "Interactive islands",
+    steps: 2,
+    status: "Quantity island ready",
+  },
+  {
+    label: "Streaming dashboard lab",
+    choice: "Stream · Members fail",
+    steps: 3,
+    status: "Tasks retained · Members failed",
+  },
+  {
+    label: "Route loading lab",
+    choice: "Details chunk fails",
+    steps: 2,
+    status: "Route boundary caught failure",
+  },
 ];
 
 async function exerciseHydration(lab: Locator) {
@@ -128,7 +160,9 @@ async function exerciseNavigation(lab: Locator) {
   await expect(lab.getByRole("button", { name: "Back", exact: true })).toBeDisabled();
 }
 
-test("all rendering strategies and recovery paths produce their documented states", async ({ page }) => {
+test("all rendering strategies and recovery paths produce their documented states", async ({
+  page,
+}) => {
   test.setTimeout(90_000);
   await page.goto(chapter);
   const strategy = page.getByRole("region", { name: "Rendering strategy lab" });
@@ -145,7 +179,9 @@ test("all rendering strategies and recovery paths produce their documented state
     await expect(lab.getByRole("status")).toContainText(scenario.status);
     if (scenario.label === "Streaming dashboard lab" || scenario.label === "Route loading lab") {
       await advance(lab, 1);
-      await expect(lab.getByRole("status")).toContainText(scenario.label === "Streaming dashboard lab" ? "Members recovered" : "Route recovered");
+      await expect(lab.getByRole("status")).toContainText(
+        scenario.label === "Streaming dashboard lab" ? "Members recovered" : "Route recovered",
+      );
     }
     await lab.getByRole("button", { name: "Previous step" }).click();
     await lab.getByRole("button", { name: "Reset", exact: true }).click();
@@ -217,9 +253,13 @@ for (const width of [320, 360, 390, 480, 768, 1024, 1280, 1920, 2560]) {
     const history = page.getByRole("region", { name: "Navigation history lab" });
     await exerciseNavigation(history);
     await controlsFit(history);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+      true,
+    );
     if (width === 360 || width === 1280) {
-      const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+      const result = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
       expect(result.violations.map((item) => item.id)).toEqual([]);
       await info.attach("rendering-history-" + width, {
         body: await history.screenshot({ animations: "disabled" }),

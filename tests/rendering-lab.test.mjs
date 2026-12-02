@@ -81,7 +81,10 @@ test("navigation records positions per entry and supports push, replace, travers
   state = directNavigation(state, "/tasks/t-1");
   assert.equal(state.entries.length, 1);
   assert.equal(routeTitle(currentRoute(state)), "Design task API");
-  const noRestore = traverse(navigate(rememberScroll(initialNavigation(false), 480), "/tasks/t-1"), -1);
+  const noRestore = traverse(
+    navigate(rememberScroll(initialNavigation(false), 480), "/tasks/t-1"),
+    -1,
+  );
   assert.equal(noRestore.scroll, 0);
   assert.equal(routeTitle("/unknown"), "Not found");
 });

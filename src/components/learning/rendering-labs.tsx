@@ -125,13 +125,23 @@ function TraceWorkshop<T extends string>({
         <p>{frame.detail}</p>
       </div>
       <div className="story-action-row">
-        <button type="button" className={secondary} disabled={step === 0} onClick={() => setStep(step - 1)}>
+        <button
+          type="button"
+          className={secondary}
+          disabled={step === 0}
+          onClick={() => setStep(step - 1)}
+        >
           Previous step
         </button>
         <button type="button" className={secondary} onClick={() => setStep(0)}>
           Reset
         </button>
-        <button type="button" className={primary} disabled={step === frames.length - 1} onClick={() => setStep(step + 1)}>
+        <button
+          type="button"
+          className={primary}
+          disabled={step === frames.length - 1}
+          onClick={() => setStep(step + 1)}
+        >
           Next step
         </button>
       </div>
@@ -218,7 +228,12 @@ export function HydrationLab() {
           <strong>Browser · Counter preview</strong>
           <p>{state.phase === "empty" ? "No markup yet" : "Tasks completed: " + state.count}</p>
           <div className="story-action-row">
-            <button type="button" className={primary} disabled={!ready} onClick={() => setState(incrementHydrated)}>
+            <button
+              type="button"
+              className={primary}
+              disabled={!ready}
+              onClick={() => setState(incrementHydrated)}
+            >
               Complete one task
             </button>
           </div>
@@ -229,7 +244,13 @@ export function HydrationLab() {
       </div>
       <div className="story-insight" role="status">
         <strong>
-          {mismatch ? "Initial markup mismatch" : ready ? "Interactive" : state.phase === "html" ? "HTML visible · Not interactive" : "Waiting for markup"}
+          {mismatch
+            ? "Initial markup mismatch"
+            : ready
+              ? "Interactive"
+              : state.phase === "html"
+                ? "HTML visible · Not interactive"
+                : "Waiting for markup"}
         </strong>
         <p>
           {mismatch
@@ -238,13 +259,27 @@ export function HydrationLab() {
         </p>
       </div>
       <div className="story-action-row">
-        <button type="button" className={secondary} disabled={state.phase !== "empty"} onClick={() => setState(receiveMarkup)}>
+        <button
+          type="button"
+          className={secondary}
+          disabled={state.phase !== "empty"}
+          onClick={() => setState(receiveMarkup)}
+        >
           Deliver HTML
         </button>
-        <button type="button" className={primary} disabled={state.phase !== "html"} onClick={() => setState(attachBehavior)}>
+        <button
+          type="button"
+          className={primary}
+          disabled={state.phase !== "html"}
+          onClick={() => setState(attachBehavior)}
+        >
           Attach behavior
         </button>
-        <button type="button" className={secondary} onClick={() => setState(initialHydration(state.mode))}>
+        <button
+          type="button"
+          className={secondary}
+          onClick={() => setState(initialHydration(state.mode))}
+        >
           Reset
         </button>
       </div>
@@ -302,10 +337,12 @@ export function NavigationHistoryLab() {
       </div>
       <Choices
         label="Scroll policy"
-        choices={[
-          ["restore", "Restore entry position"],
-          ["top", "Always reset to top"],
-        ] as const}
+        choices={
+          [
+            ["restore", "Restore entry position"],
+            ["top", "Always reset to top"],
+          ] as const
+        }
         value={state.restore ? "restore" : "top"}
         onChange={(value) => setState(initialNavigation(value === "restore"))}
       />
@@ -318,7 +355,9 @@ export function NavigationHistoryLab() {
         <div className="architecture-provider-node">
           <strong>Simulated address bar</strong>
           <code className="break-all">{path}</code>
-          <p>{routeTitle(path)} · Scroll position: {state.scroll} CSS pixels</p>
+          <p>
+            {routeTitle(path)} · Scroll position: {state.scroll} CSS pixels
+          </p>
         </div>
         <div className="architecture-provider-node">
           <strong>History entries</strong>
@@ -326,41 +365,81 @@ export function NavigationHistoryLab() {
             {state.entries.map((entry, index) => (
               <li key={index} aria-current={index === state.index ? "true" : undefined}>
                 <code className="break-all">{entry.path}</code>
-                <p>{entry.scroll}px{index === state.index ? " · Current entry" : ""}</p>
+                <p>
+                  {entry.scroll}px{index === state.index ? " · Current entry" : ""}
+                </p>
               </li>
             ))}
           </ol>
         </div>
       </div>
       <div className="story-action-row">
-        <button type="button" className={secondary} disabled={!list} onClick={() => setState((current) => rememberScroll(current, 480))}>
+        <button
+          type="button"
+          className={secondary}
+          disabled={!list}
+          onClick={() => setState((current) => rememberScroll(current, 480))}
+        >
           Scroll list to 480px
         </button>
-        <button type="button" className={primary} disabled={path === "/tasks/t-1"} onClick={() => setState((current) => navigate(current, "/tasks/t-1"))}>
+        <button
+          type="button"
+          className={primary}
+          disabled={path === "/tasks/t-1"}
+          onClick={() => setState((current) => navigate(current, "/tasks/t-1"))}
+        >
           Open task
         </button>
-        <button type="button" className={secondary} onClick={() => setState((current) => navigate(current, "/tasks?status=done"))}>
+        <button
+          type="button"
+          className={secondary}
+          onClick={() => setState((current) => navigate(current, "/tasks?status=done"))}
+        >
           Push Done filter
         </button>
-        <button type="button" className={secondary} onClick={() => setState((current) => navigate(current, "/tasks?status=todo", true))}>
+        <button
+          type="button"
+          className={secondary}
+          onClick={() => setState((current) => navigate(current, "/tasks?status=todo", true))}
+        >
           Replace with To-do
         </button>
-        <button type="button" className={secondary} disabled={state.index === 0} onClick={() => setState((current) => traverse(current, -1))}>
+        <button
+          type="button"
+          className={secondary}
+          disabled={state.index === 0}
+          onClick={() => setState((current) => traverse(current, -1))}
+        >
           Back
         </button>
-        <button type="button" className={secondary} disabled={state.index === state.entries.length - 1} onClick={() => setState((current) => traverse(current, 1))}>
+        <button
+          type="button"
+          className={secondary}
+          disabled={state.index === state.entries.length - 1}
+          onClick={() => setState((current) => traverse(current, 1))}
+        >
           Forward
         </button>
-        <button type="button" className={secondary} onClick={() => setState((current) => directNavigation(current, "/tasks/t-1"))}>
+        <button
+          type="button"
+          className={secondary}
+          onClick={() => setState((current) => directNavigation(current, "/tasks/t-1"))}
+        >
           Open direct task URL
         </button>
-        <button type="button" className={secondary} onClick={() => setState(initialNavigation(state.restore))}>
+        <button
+          type="button"
+          className={secondary}
+          onClick={() => setState(initialNavigation(state.restore))}
+        >
           Reset
         </button>
       </div>
       <div className="story-insight" role="status">
         <strong>{state.status}</strong>
-        <p>History entry {state.index + 1} of {state.entries.length} · Position {state.scroll}px</p>
+        <p>
+          History entry {state.index + 1} of {state.entries.length} · Position {state.scroll}px
+        </p>
       </div>
     </section>
   );

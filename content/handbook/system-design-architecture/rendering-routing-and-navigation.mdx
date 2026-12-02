@@ -95,7 +95,8 @@ not always arrive before any useful content appears.
   steps={[
     {
       title: "Navigate",
-      description: "Asha opens a product URL. The browser requests the document or receives an eligible cached response.",
+      description:
+        "Asha opens a product URL. The browser requests the document or receives an eligible cached response.",
       state: [{ label: "Address", value: "/products/p-42" }],
     },
     {
@@ -105,17 +106,20 @@ not always arrive before any useful content appears.
     },
     {
       title: "Display",
-      description: "The browser applies available styles, performs layout and paints eligible content.",
+      description:
+        "The browser applies available styles, performs layout and paints eligible content.",
       state: [{ label: "Visible content", value: "Keyboard · ₹1,299" }],
     },
     {
       title: "Activate",
-      description: "The browser executes the needed client code and connects custom controls to the interface.",
+      description:
+        "The browser executes the needed client code and connects custom controls to the interface.",
       state: [{ label: "Custom action", value: "Quantity selector ready" }],
     },
     {
       title: "Navigate again",
-      description: "A link can request a new document or an enhanced router can update the appropriate region in the current document.",
+      description:
+        "A link can request a new document or an enhanced router can update the appropriate region in the current document.",
       state: [{ label: "Goal", value: "Correct content, URL, focus and history" }],
     },
   ]}
@@ -289,13 +293,13 @@ less JavaScript, or that CSR always waits this long. A warmed client
 cache, streaming response, slow service or different browser can
 change the outcome.
 
-| Question | CSR | SSR | SSG |
-| --- | --- | --- | --- |
-| Where is initial feature content created? | Browser | Service | Build or generation process |
-| When is it generated? | During browser startup or navigation | During an uncached request | Ahead of a visitor's request |
-| Typical strength | Interactive local state | Useful request-specific HTML | Reusable prebuilt content |
-| Typical cost | Client code and data wait | Request generation work | Snapshot freshness and build work |
-| Example | Private task editor | Current public product detail | Handbook chapter |
+| Question                                  | CSR                                  | SSR                           | SSG                               |
+| ----------------------------------------- | ------------------------------------ | ----------------------------- | --------------------------------- |
+| Where is initial feature content created? | Browser                              | Service                       | Build or generation process       |
+| When is it generated?                     | During browser startup or navigation | During an uncached request    | Ahead of a visitor's request      |
+| Typical strength                          | Interactive local state              | Useful request-specific HTML  | Reusable prebuilt content         |
+| Typical cost                              | Client code and data wait            | Request generation work       | Snapshot freshness and build work |
+| Example                                   | Private task editor                  | Current public product detail | Handbook chapter                  |
 
 Treat rendering as a per-route or per-region decision, not one
 technology label for the entire application. A documentation website
@@ -711,13 +715,13 @@ address pattern and the rules used to resolve it.
 
 For TaskSpace:
 
-| Example URL path | Meaning |
-| --- | --- |
-| /tasks | Task list |
-| /tasks?status=done | List filtered to Done |
-| /tasks/t-1 | Details of task t-1 |
+| Example URL path    | Meaning                                  |
+| ------------------- | ---------------------------------------- |
+| /tasks              | Task list                                |
+| /tasks?status=done  | List filtered to Done                    |
+| /tasks/t-1          | Details of task t-1                      |
 | /tasks/t-1#activity | Activity fragment within the detail view |
-| /settings | Settings view |
+| /settings           | Settings view                            |
 
 The path identifies a resource or view structure, query parameters
 often describe filters, sorting or pagination, and the fragment
@@ -1049,15 +1053,15 @@ access. The board should preserve useful content during slow reads.
 The task detail route must support direct links. The editor must
 preserve pending drafts and show authoritative save outcomes.
 
-| Feature | Candidate strategy | Important constraint |
-| --- | --- | --- |
-| Public help article | Generated HTML | Regenerate after content changes |
-| Public product detail | Request-rendered or generated with freshness policy | Validate price at purchase |
-| Private workspace shell | Authorized request-time or client-enhanced view | No shared private cache |
-| Task board | Streamable shell with independently loaded regions | Keep partial failure local |
-| Task editor | Interactive client boundary, route split if suitable | Preserve pending edits |
-| Direct task URL | Server and client route contract | Authorize task identity |
-| Back to list | History-entry restoration | Wait for relevant list content |
+| Feature                 | Candidate strategy                                   | Important constraint             |
+| ----------------------- | ---------------------------------------------------- | -------------------------------- |
+| Public help article     | Generated HTML                                       | Regenerate after content changes |
+| Public product detail   | Request-rendered or generated with freshness policy  | Validate price at purchase       |
+| Private workspace shell | Authorized request-time or client-enhanced view      | No shared private cache          |
+| Task board              | Streamable shell with independently loaded regions   | Keep partial failure local       |
+| Task editor             | Interactive client boundary, route split if suitable | Preserve pending edits           |
+| Direct task URL         | Server and client route contract                     | Authorize task identity          |
+| Back to list            | History-entry restoration                            | Wait for relevant list content   |
 
 This is a design proposal rather than a claim about an implemented
 production TaskSpace backend. A real system must choose based on
@@ -1139,7 +1143,11 @@ profiling and Core Web Vitals follow in Chapter 19.11.
 <KnowledgeCheck
   activityId="quiz.19.10.ssr"
   question="A framework delivers server-rendered HTML and later enhances links with a client router. Is this possible?"
-  options={["No, SSR requires full document navigation forever", "Yes, initial rendering and later navigation are separate decisions", "Only if all links are removed"]}
+  options={[
+    "No, SSR requires full document navigation forever",
+    "Yes, initial rendering and later navigation are separate decisions",
+    "Only if all links are removed",
+  ]}
   correct={1}
   explanation="A hybrid architecture can use initial server rendering and subsequent client-enhanced navigation."
 />
@@ -1147,7 +1155,11 @@ profiling and Core Web Vitals follow in Chapter 19.11.
 <KnowledgeCheck
   activityId="quiz.19.10.regeneration"
   question="The origin price changes after a page was generated. What can a later visitor see?"
-  options={["Only the new price in every possible cache", "No price until the whole website is rebuilt", "An older eligible generated snapshot, depending on regeneration and cache policy"]}
+  options={[
+    "Only the new price in every possible cache",
+    "No price until the whole website is rebuilt",
+    "An older eligible generated snapshot, depending on regeneration and cache policy",
+  ]}
   correct={2}
   explanation="Origin updates do not automatically replace every previously generated representation."
 />
@@ -1155,7 +1167,11 @@ profiling and Core Web Vitals follow in Chapter 19.11.
 <KnowledgeCheck
   activityId="quiz.19.10.hydration"
   question="The server rendered count 2 and the initial client tree expects 3. What is the correct first repair?"
-  options={["Make the initial data and rendering agree", "Always suppress the warning", "Delete all server-generated HTML by default"]}
+  options={[
+    "Make the initial data and rendering agree",
+    "Always suppress the warning",
+    "Delete all server-generated HTML by default",
+  ]}
   correct={0}
   explanation="Hydration expects compatible initial output. Correct the differing initial inputs."
 />
@@ -1163,7 +1179,11 @@ profiling and Core Web Vitals follow in Chapter 19.11.
 <KnowledgeCheck
   activityId="quiz.19.10.components"
   question="Does a React Client Component necessarily mean its initial HTML cannot be generated on the server?"
-  options={["Yes, by definition", "No, client components may be pre-rendered and hydrated", "Only when it has no styles"]}
+  options={[
+    "Yes, by definition",
+    "No, client components may be pre-rendered and hydrated",
+    "Only when it has no styles",
+  ]}
   correct={1}
   explanation="The client module boundary and the location of initial HTML generation are different concerns."
 />
@@ -1171,7 +1191,11 @@ profiling and Core Web Vitals follow in Chapter 19.11.
 <KnowledgeCheck
   activityId="quiz.19.10.streaming"
   question="The task list is ready but the optional member list is slow. What can an appropriate streaming boundary achieve?"
-  options={["Make the member service execute instantly", "Remove the need for error handling", "Reveal useful independent content while the other section is pending"]}
+  options={[
+    "Make the member service execute instantly",
+    "Remove the need for error handling",
+    "Reveal useful independent content while the other section is pending",
+  ]}
   correct={2}
   explanation="Streaming can reduce blocking relationships; it does not make a slow data source faster."
 />
@@ -1187,7 +1211,11 @@ profiling and Core Web Vitals follow in Chapter 19.11.
 <KnowledgeCheck
   activityId="quiz.19.10.deep-link"
   question="A user opens an authorized task URL in a new tab without a previous list cache. What must the route do?"
-  options={["Require a previous visit to the list", "Resolve the task from the URL and authorized data", "Trust the URL as authorization"]}
+  options={[
+    "Require a previous visit to the list",
+    "Resolve the task from the URL and authorized data",
+    "Trust the URL as authorization",
+  ]}
   correct={1}
   explanation="A deep link must resolve independently; the service still enforces access."
 />
@@ -1195,7 +1223,11 @@ profiling and Core Web Vitals follow in Chapter 19.11.
 <KnowledgeCheck
   activityId="quiz.19.10.scroll"
   question="Why associate scroll position with a history entry rather than one global value?"
-  options={["Scroll is a server-owned task field", "Every path always has exactly one position", "Different visits can have different positions and filters"]}
+  options={[
+    "Scroll is a server-owned task field",
+    "Every path always has exactly one position",
+    "Different visits can have different positions and filters",
+  ]}
   correct={2}
   explanation="Restore the particular navigation context, including suitable route and content state."
 />
@@ -1203,7 +1235,11 @@ profiling and Core Web Vitals follow in Chapter 19.11.
 <KnowledgeCheck
   activityId="quiz.19.10.split"
   question="Route splitting defers 42 KiB of feature code until details are opened. Does it remove that code forever?"
-  options={["No, the route still needs its code when it is used", "Yes, all deferred modules are deleted", "Yes, if a skeleton is visible"]}
+  options={[
+    "No, the route still needs its code when it is used",
+    "Yes, all deferred modules are deleted",
+    "Yes, if a skeleton is visible",
+  ]}
   correct={0}
   explanation="Splitting changes when code is delivered. Total cost depends on the actual routes visited and build output."
 />
@@ -1211,7 +1247,11 @@ profiling and Core Web Vitals follow in Chapter 19.11.
 <KnowledgeCheck
   activityId="quiz.19.10.seo"
   question="Is a noindex directive sufficient to protect a private task page?"
-  options={["Yes, it prevents every visitor from reading it", "No, the service must enforce authentication and authorization", "Yes, if the page is generated statically"]}
+  options={[
+    "Yes, it prevents every visitor from reading it",
+    "No, the service must enforce authentication and authorization",
+    "Yes, if the page is generated statically",
+  ]}
   correct={1}
   explanation="Indexing policy is not an access-control mechanism."
 />

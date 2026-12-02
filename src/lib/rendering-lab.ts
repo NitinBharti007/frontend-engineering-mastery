@@ -47,7 +47,9 @@ export function renderingTrace(mode: RenderMode): RenderFrame[] {
         mode === "ssg"
           ? "Build snapshot: ₹1299"
           : mode === "ssr"
-            ? html ? "Request-rendered HTML sent" : "Preparing request HTML"
+            ? html
+              ? "Request-rendered HTML sent"
+              : "Preparing request HTML"
             : "Static shell + product data endpoint",
       ],
       browser: [
@@ -92,7 +94,8 @@ export function regenerationTrace(mode: RegenerationMode): RenderFrame[] {
       producer: ["Saved page: revision 1 · ₹1299", "Origin: revision 2 · ₹1499"],
       browser: ["Visitor 2 sees ₹1299"],
       status: "Generated snapshot is older",
-      detail: "Changing the product record does not automatically replace every previously generated document.",
+      detail:
+        "Changing the product record does not automatically replace every previously generated document.",
       mood: "wait",
     },
     {
@@ -103,17 +106,26 @@ export function regenerationTrace(mode: RegenerationMode): RenderFrame[] {
       ],
       browser: ["Visitor 3 sees the eligible older snapshot"],
       status: mode === "fixed" ? "Waiting for a new build" : "Regeneration pending",
-      detail: "Our example policy allows an older page during regeneration. Other systems can block or use another policy.",
+      detail:
+        "Our example policy allows an older page during regeneration. Other systems can block or use another policy.",
       mood: "wait",
     },
     {
       label: "Outcome",
       producer: [
         updated ? "Saved page: revision 2 · ₹1499" : "Saved page: revision 1 · ₹1299",
-        failed ? "Regeneration failed; old eligible page retained" : updated ? "New page published" : "No new build",
+        failed
+          ? "Regeneration failed; old eligible page retained"
+          : updated
+            ? "New page published"
+            : "No new build",
       ],
       browser: ["Next visitor sees ₹" + (updated ? "1499" : "1299")],
-      status: updated ? "New snapshot available" : failed ? "Regeneration failed" : "Old snapshot retained",
+      status: updated
+        ? "New snapshot available"
+        : failed
+          ? "Regeneration failed"
+          : "Old snapshot retained",
       detail: updated
         ? "Later eligible requests obtain the new generated document."
         : failed
@@ -177,17 +189,29 @@ export function streamingTrace(mode: StreamingMode): RenderFrame[] {
       label: ["Request", "Shell", "Tasks", "Members", "Recover"][tick],
       producer: [
         tick >= 2 ? "Task result ready" : "Preparing tasks",
-        membersFailed ? "Member result failed" : members ? "Member result ready" : "Preparing members",
+        membersFailed
+          ? "Member result failed"
+          : members
+            ? "Member result ready"
+            : "Preparing members",
       ],
       browser: [
         shell ? "TaskSpace dashboard" : "Waiting for document",
         tasks ? "Design task API · Review data model" : shell ? "Loading tasks…" : "Tasks not sent",
-        membersFailed ? "Members unavailable · Retry" : members && shell ? "Ravi · Asha" : shell ? "Loading members…" : "Members not sent",
+        membersFailed
+          ? "Members unavailable · Retry"
+          : members && shell
+            ? "Ravi · Asha"
+            : shell
+              ? "Loading members…"
+              : "Members not sent",
       ],
       status: membersFailed
         ? "Tasks retained · Members failed"
         : tick === 4
-          ? mode === "error" ? "Members recovered" : "Dashboard interactive"
+          ? mode === "error"
+            ? "Members recovered"
+            : "Dashboard interactive"
           : tasks && members && shell
             ? "Both sections visible"
             : tasks
@@ -199,8 +223,12 @@ export function streamingTrace(mode: StreamingMode): RenderFrame[] {
       mood: membersFailed ? "worried" : tick === 4 ? "happy" : "wait",
       ...(stream && tick === 1 ? { transfer: "HTML shell with fallbacks" } : {}),
       ...(stream && tick === 2 ? { transfer: "Task section ready" } : {}),
-      ...(tick === 3 && !membersFailed ? { transfer: stream ? "Member section ready" : "Complete HTML response" } : {}),
-      ...(mode === "error" && tick === 4 ? { transfer: "Retry member read · successful result" } : {}),
+      ...(tick === 3 && !membersFailed
+        ? { transfer: stream ? "Member section ready" : "Complete HTML response" }
+        : {}),
+      ...(mode === "error" && tick === 4
+        ? { transfer: "Retry member read · successful result" }
+        : {}),
     };
   });
 }
@@ -215,22 +243,29 @@ export function componentBoundaryTrace(mode: BoundaryMode): RenderFrame[] {
       producer: ["Product description", "Quantity selector", "Independent reviews toggle"],
       browser: ["No document yet"],
       status: "Choose which code belongs in the browser",
-      detail: "The product description needs no event handler. The quantity and reviews controls need interaction.",
+      detail:
+        "The product description needs no event handler. The quantity and reviews controls need interaction.",
       mood: "think",
     },
     {
       label: "Deliver",
       producer: [
-        mode === "all-client" ? "All feature modules included in the client plan" : "Description generated outside interactive modules",
+        mode === "all-client"
+          ? "All feature modules included in the client plan"
+          : "Description generated outside interactive modules",
         "Serialized public product values only",
       ],
-      browser: ["Illustrative client code: " + clientKb + " KiB", "Shared runtime and other assets excluded"],
+      browser: [
+        "Illustrative client code: " + clientKb + " KiB",
+        "Shared runtime and other assets excluded",
+      ],
       status: "Browser code allocation",
-      detail: mode === "all-client"
-        ? "A client component tree can still be pre-rendered on the server. Its client modules are needed for hydration."
-        : mode === "split"
-          ? "The Server Component implementation stays outside the client bundle. Interactive Client Components receive allowed data."
-          : "Independent interactive islands sit inside a mostly static document. Each island has its own activation boundary.",
+      detail:
+        mode === "all-client"
+          ? "A client component tree can still be pre-rendered on the server. Its client modules are needed for hydration."
+          : mode === "split"
+            ? "The Server Component implementation stays outside the client bundle. Interactive Client Components receive allowed data."
+            : "Independent interactive islands sit inside a mostly static document. Each island has its own activation boundary.",
       mood: "explain",
       transfer: "HTML and the selected client entry modules",
     },
@@ -243,7 +278,8 @@ export function componentBoundaryTrace(mode: BoundaryMode): RenderFrame[] {
         mode === "islands" ? "Reviews island: activation deferred" : "Reviews toggle: ready",
       ],
       status: mode === "islands" ? "Quantity island ready" : "Interactive controls ready",
-      detail: "The illustrative module sizes are chosen for comparison, not actual bundle measurements. Less client code can reduce work, but fetching, rendering and interactivity still have costs.",
+      detail:
+        "The illustrative module sizes are chosen for comparison, not actual bundle measurements. Less client code can reduce work, but fetching, rendering and interactivity still have costs.",
       mood: "happy",
     },
     {
@@ -251,7 +287,8 @@ export function componentBoundaryTrace(mode: BoundaryMode): RenderFrame[] {
       producer: ["Reviews requested only when needed in the island variant"],
       browser: ["Description visible", "Quantity selector ready", "Reviews toggle ready"],
       status: "Requested interaction available",
-      detail: "An island may load and activate later. Do not split tightly coordinated controls without planning shared state and focus.",
+      detail:
+        "An island may load and activate later. Do not split tightly coordinated controls without planning shared state and focus.",
       mood: "happy",
     },
   ];
@@ -269,14 +306,22 @@ export type NavigationState = {
 const listPath = "/tasks?status=todo";
 
 export function initialNavigation(restore = true): NavigationState {
-  return { entries: [{ path: listPath, scroll: 0 }], index: 0, scroll: 0, restore, status: "Task list opened" };
+  return {
+    entries: [{ path: listPath, scroll: 0 }],
+    index: 0,
+    scroll: 0,
+    restore,
+    status: "Task list opened",
+  };
 }
 
 export function rememberScroll(state: NavigationState, scroll: number): NavigationState {
   return {
     ...state,
     scroll,
-    entries: state.entries.map((entry, index) => index === state.index ? { ...entry, scroll } : entry),
+    entries: state.entries.map((entry, index) =>
+      index === state.index ? { ...entry, scroll } : entry,
+    ),
     status: "Position saved for this history entry",
   };
 }
@@ -285,13 +330,21 @@ export function navigate(state: NavigationState, path: string, replace = false):
   if (replace) {
     return {
       ...state,
-      entries: state.entries.map((entry, index) => index === state.index ? { path, scroll: 0 } : entry),
+      entries: state.entries.map((entry, index) =>
+        index === state.index ? { path, scroll: 0 } : entry,
+      ),
       scroll: 0,
       status: "Current history entry replaced",
     };
   }
   const entries = [...state.entries.slice(0, state.index + 1), { path, scroll: 0 }];
-  return { ...state, entries, index: entries.length - 1, scroll: 0, status: "New history entry pushed" };
+  return {
+    ...state,
+    entries,
+    index: entries.length - 1,
+    scroll: 0,
+    status: "New history entry pushed",
+  };
 }
 
 export function traverse(state: NavigationState, delta: -1 | 1): NavigationState {
@@ -306,7 +359,13 @@ export function traverse(state: NavigationState, delta: -1 | 1): NavigationState
 }
 
 export function directNavigation(state: NavigationState, path: string): NavigationState {
-  return { entries: [{ path, scroll: 0 }], index: 0, scroll: 0, restore: state.restore, status: "Direct URL resolved without prior list state" };
+  return {
+    entries: [{ path, scroll: 0 }],
+    index: 0,
+    scroll: 0,
+    restore: state.restore,
+    status: "Direct URL resolved without prior list state",
+  };
 }
 
 export function currentRoute(state: NavigationState) {
@@ -331,15 +390,20 @@ export function routeLoadingTrace(mode: RouteMode): RenderFrame[] {
       producer: ["Shared shell: 30 KiB", "List module: 18 KiB", "Details module: 42 KiB"],
       browser: ["Task list visible", "Feature modules transferred: " + (eager ? 90 : 48) + " KiB"],
       status: "List route ready",
-      detail: "The numbers describe hypothetical module sizes, excluding other assets and compression differences.",
+      detail:
+        "The numbers describe hypothetical module sizes, excluding other assets and compression differences.",
       mood: "think",
     },
     {
       label: "Navigate",
-      producer: [eager ? "Details module already loaded" : "Request the details module", "Read task data"],
+      producer: [
+        eager ? "Details module already loaded" : "Request the details module",
+        "Read task data",
+      ],
       browser: ["Shared navigation remains available", "Task detail loading state"],
       status: "Navigation pending",
-      detail: "A route can load data and code concurrently. Prefetch may move some work earlier, but costs network and memory.",
+      detail:
+        "A route can load data and code concurrently. Prefetch may move some work earlier, but costs network and memory.",
       mood: "tap",
       ...(eager ? {} : { transfer: "Details module requested · 42 KiB" }),
     },
