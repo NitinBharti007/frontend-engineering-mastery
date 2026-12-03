@@ -30,5 +30,5 @@ test("every engineering lab has a unique stable anchor wrapping its published co
       count++;
     }
   }
-  assert.equal(count, 68);
+  assert.equal(count, 76);
 });

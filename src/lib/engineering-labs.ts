@@ -100,4 +100,14 @@ export const engineeringLabs: Readonly<Record<string, readonly EngineeringLab[]>
     ["lab-asset-release", "Asset releases", "AssetReleaseLab"],
     ["lab-delivery-scale", "Delivery scale", "DeliveryScaleLab"],
   ],
+  "19.13": [
+    ["lab-dataset-filtering", "Dataset filtering", "DatasetFilterLab"],
+    ["lab-cursor-pagination", "Cursor pagination", "CursorPaginationLab"],
+    ["lab-progressive-feed", "Progressive feed", "ProgressiveFeedLab"],
+    ["lab-fixed-virtual-list", "Fixed virtual list", "FixedVirtualListLab"],
+    ["lab-variable-height", "Variable-height rows", "VariableHeightLab"],
+    ["lab-dataset-worker", "Dataset worker", "DatasetWorkerLab"],
+    ["lab-chart-aggregation", "Chart aggregation", "ChartAggregationLab"],
+    ["lab-dataset-retention", "Dataset retention", "DatasetRetentionLab"],
+  ],
 };

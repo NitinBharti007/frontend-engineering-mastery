@@ -179,6 +179,13 @@ export const chapters: readonly Chapter[] = [
     title: "Resource Delivery and Scaling",
     minutes: 160,
   },
+  {
+    id: "19.13",
+    moduleId: 19,
+    slug: "large-datasets-and-virtualization",
+    title: "Large Datasets and Virtualization",
+    minutes: 170,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {
