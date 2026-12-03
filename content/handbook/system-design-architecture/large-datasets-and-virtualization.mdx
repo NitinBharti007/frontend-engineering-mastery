@@ -48,13 +48,13 @@ at a time.
 
 The web application has several different quantities:
 
-| Quantity | Meaning | Example |
-| --- | --- | --- |
-| Authoritative collection | Records the service owns | 1,000,000 tasks |
-| Requested records | Records the current request returns | 50 tasks |
-| Retained records | Loaded data kept by the browser | 150 tasks |
-| Rendered records | Rows currently represented in the interface | 10 tasks |
-| Visible records | Rows within the visible region | 6 tasks |
+| Quantity                 | Meaning                                     | Example         |
+| ------------------------ | ------------------------------------------- | --------------- |
+| Authoritative collection | Records the service owns                    | 1,000,000 tasks |
+| Requested records        | Records the current request returns         | 50 tasks        |
+| Retained records         | Loaded data kept by the browser             | 150 tasks       |
+| Rendered records         | Rows currently represented in the interface | 10 tasks        |
+| Visible records          | Rows within the visible region              | 6 tasks         |
 
 These are separate decisions. Pagination limits a response. Data retention
 limits the working set kept in the browser. Virtualization limits rendered
@@ -227,9 +227,7 @@ const tasks = [
   { id: 8, created: 80 },
 ];
 
-const ordered = [...tasks].sort(
-  (a, b) => b.created - a.created || b.id - a.id,
-);
+const ordered = [...tasks].sort((a, b) => b.created - a.created || b.id - a.id);
 
 console.log(ordered.map((task) => task.id));
 ```
@@ -565,10 +563,7 @@ const viewportHeight = 240;
 const scrollTop = 4000;
 
 const visibleStart = Math.floor(scrollTop / rowHeight);
-const visibleEnd = Math.min(
-  count,
-  Math.ceil((scrollTop + viewportHeight) / rowHeight),
-);
+const visibleEnd = Math.min(count, Math.ceil((scrollTop + viewportHeight) / rowHeight));
 
 console.log(visibleStart, visibleEnd);
 ```
@@ -580,8 +575,7 @@ Expected output:
 ```
 
 The end is exclusive: index 106 is not included. Render indices 100
-through 105, which correspond to displayed task numbers 101 through
-106.
+through 105, which correspond to displayed task numbers 101 through 106.
 
 At a non-aligned offset, a partial row can appear at the top and another
 at the bottom. Using the ceiling of the viewport's ending position
@@ -1127,17 +1121,17 @@ manageable transfer, responsive interaction, bounded working memory,
 correct identity and access boundaries, accessible navigation and
 reliable restoration.
 
-| Boundary | Design decision | Verify |
-| --- | --- | --- |
-| Authorized service | Filter and deterministic order before pagination | Correct isolated workspace results |
-| Query cache | Key includes workspace, filter, sort and continuation | No cross-query data mixing |
-| Feed controller | One accepted request per continuation and generation | Duplicate trigger, retry and late response |
-| Rendering window | Mount visible range plus appropriate overscan | Real DOM count, narrow-screen usability |
-| Measurement cache | Track item sizes by stable identity | Resize and expanded rows |
-| Selection and focus | Preserve identity and usable navigation | Keyboard, page alternative and deletion |
-| Worker | Bounded off-main-thread computations | Result correctness, error and cleanup |
-| Chart summary | Suitable aggregation and detail contract | Peak preservation and readable labels |
-| Data retention | Explicit budget, reload and pinned records | Long scrolling, draft safety and memory |
+| Boundary            | Design decision                                       | Verify                                     |
+| ------------------- | ----------------------------------------------------- | ------------------------------------------ |
+| Authorized service  | Filter and deterministic order before pagination      | Correct isolated workspace results         |
+| Query cache         | Key includes workspace, filter, sort and continuation | No cross-query data mixing                 |
+| Feed controller     | One accepted request per continuation and generation  | Duplicate trigger, retry and late response |
+| Rendering window    | Mount visible range plus appropriate overscan         | Real DOM count, narrow-screen usability    |
+| Measurement cache   | Track item sizes by stable identity                   | Resize and expanded rows                   |
+| Selection and focus | Preserve identity and usable navigation               | Keyboard, page alternative and deletion    |
+| Worker              | Bounded off-main-thread computations                  | Result correctness, error and cleanup      |
+| Chart summary       | Suitable aggregation and detail contract              | Peak preservation and readable labels      |
+| Data retention      | Explicit budget, reload and pinned records            | Long scrolling, draft safety and memory    |
 
 An initial architecture can use a paged interface without virtualization
 if that meets the requirements. Do not add a complex virtualizer merely
@@ -1218,7 +1212,11 @@ fictional fixture values alone.
 <KnowledgeCheck
   activityId="quiz.19.13.filter"
   question="You fetched the first 50 of one million tasks and found no open tasks locally. Can you conclude the whole collection has no open tasks?"
-  options={["Yes, the page represents every result","No, filter the authorized collection before pagination or clearly label the local scope","Yes, if the page is sorted"]}
+  options={[
+    "Yes, the page represents every result",
+    "No, filter the authorized collection before pagination or clearly label the local scope",
+    "Yes, if the page is sorted",
+  ]}
   correct={1}
   explanation="Filtering only a loaded page cannot answer a global query. The server must apply the global filter before pagination when it owns the larger collection."
 />
@@ -1226,7 +1224,11 @@ fictional fixture values alone.
 <KnowledgeCheck
   activityId="quiz.19.13.sort"
   question="Two tasks have the same creation timestamp. What makes newest-first pagination deterministic?"
-  options={["Use an additional unique ordered key, such as task ID","Sort randomly on every request","Use the array index of each response"]}
+  options={[
+    "Use an additional unique ordered key, such as task ID",
+    "Sort randomly on every request",
+    "Use the array index of each response",
+  ]}
   correct={0}
   explanation="A complete ordering needs a deterministic tie-breaker. A stable sort alone does not ensure the same initial input order across independent requests."
 />
@@ -1234,7 +1236,11 @@ fictional fixture values alone.
 <KnowledgeCheck
   activityId="quiz.19.13.offset"
   question="Page one returns 8, 7 and 6. Task 9 is inserted ahead of them. Why can offset page two repeat task 6?"
-  options={["The browser cannot display six tasks","Every cursor is invalid","Skipping the first three current rows now skips 9, 8 and 7"]}
+  options={[
+    "The browser cannot display six tasks",
+    "Every cursor is invalid",
+    "Skipping the first three current rows now skips 9, 8 and 7",
+  ]}
   correct={2}
   explanation="Offsets count positions in the current ordered collection. The insertion shifted an existing record into the second page."
 />
@@ -1242,7 +1248,11 @@ fictional fixture values alone.
 <KnowledgeCheck
   activityId="quiz.19.13.cursor"
   question="Does an ordered-key cursor guarantee an immutable snapshot?"
-  options={["No, changing sort keys, deletions and other mutations can still affect results","Yes, every database freezes records automatically","Yes, if the cursor contains a task ID"]}
+  options={[
+    "No, changing sort keys, deletions and other mutations can still affect results",
+    "Yes, every database freezes records automatically",
+    "Yes, if the cursor contains a task ID",
+  ]}
   correct={0}
   explanation="A keyset boundary is useful, but snapshot consistency requires an additional server contract and suitable storage or transaction behavior."
 />
@@ -1250,7 +1260,11 @@ fictional fixture values alone.
 <KnowledgeCheck
   activityId="quiz.19.13.generation"
   question="A response for All tasks arrives after the user switches to Open tasks. What should the current feed do?"
-  options={["Append it because it arrived last","Discard it unless its request identity and query generation match","Replace the current query with the older one"]}
+  options={[
+    "Append it because it arrived last",
+    "Discard it unless its request identity and query generation match",
+    "Replace the current query with the older one",
+  ]}
   correct={1}
   explanation="Request completion order is not user intent. Cancellation is helpful, but a response acceptance guard protects current state."
 />
@@ -1258,7 +1272,7 @@ fictional fixture values alone.
 <KnowledgeCheck
   activityId="quiz.19.13.window"
   question="A fixed-height list has 10,000 tasks and a 240px viewport with 40px rows. How many complete rows fit at an aligned position?"
-  options={["10,000","240","6"]}
+  options={["10,000", "240", "6"]}
   correct={2}
   explanation="Divide viewport height by row height. Overscan may mount more rows than the visible six."
 />
@@ -1266,7 +1280,11 @@ fictional fixture values alone.
 <KnowledgeCheck
   activityId="quiz.19.13.overscan"
   question="Why render a small number of rows outside the visible window?"
-  options={["To reduce the chance of blank space when scrolling","To download the entire database","To avoid all network latency"]}
+  options={[
+    "To reduce the chance of blank space when scrolling",
+    "To download the entire database",
+    "To avoid all network latency",
+  ]}
   correct={0}
   explanation="Overscan prepares nearby rendered rows. Larger overscan also uses more rendering resources and does not guarantee data has arrived."
 />
@@ -1274,7 +1292,7 @@ fictional fixture values alone.
 <KnowledgeCheck
   activityId="quiz.19.13.anchor"
   question="Task 4 was at the top with scrollTop 120px. A row above it grows by 40px. What correction preserves the anchor in this example?"
-  options={["Set scrollTop to zero","Increase scrollTop to 160px","Decrease scrollTop to 80px"]}
+  options={["Set scrollTop to zero", "Increase scrollTop to 160px", "Decrease scrollTop to 80px"]}
   correct={1}
   explanation="The anchor's top moved down 40 pixels. Add the measured offset delta to the previous scroll position."
 />
@@ -1282,7 +1300,11 @@ fictional fixture values alone.
 <KnowledgeCheck
   activityId="quiz.19.13.focus"
   question="A keyboard-focused button belongs to a virtual row about to unmount. What must the interface do?"
-  options={["Ignore it because virtualized lists have no accessibility needs","Change its role to a heading","Preserve or deliberately move focus using a stable, understandable navigation strategy"]}
+  options={[
+    "Ignore it because virtualized lists have no accessibility needs",
+    "Change its role to a heading",
+    "Preserve or deliberately move focus using a stable, understandable navigation strategy",
+  ]}
   correct={2}
   explanation="Removing a focused element can disrupt navigation. Keep a focused row mounted, move focus deliberately, or offer an accessible alternative suited to the interaction model."
 />
@@ -1290,7 +1312,11 @@ fictional fixture values alone.
 <KnowledgeCheck
   activityId="quiz.19.13.worker"
   question="What is a Web Worker useful for in a large dataset interface?"
-  options={["Suitable computation away from the main thread, with results sent by message","Directly editing the page's DOM","Making all network and rendering costs disappear"]}
+  options={[
+    "Suitable computation away from the main thread, with results sent by message",
+    "Directly editing the page's DOM",
+    "Making all network and rendering costs disappear",
+  ]}
   correct={0}
   explanation="A worker can handle filtering, sorting or aggregation. Communication, startup, memory and main-thread rendering costs remain."
 />
@@ -1298,7 +1324,11 @@ fictional fixture values alone.
 <KnowledgeCheck
   activityId="quiz.19.13.chart"
   question="Which representation preserves the 30ms peak in a bucket containing 4, 6, 5 and 30ms?"
-  options={["Only the mean of 11.25ms","A minimum–maximum range with a maximum of 30ms","A random sample that happens to omit 30ms"]}
+  options={[
+    "Only the mean of 11.25ms",
+    "A minimum–maximum range with a maximum of 30ms",
+    "A random sample that happens to omit 30ms",
+  ]}
   correct={1}
   explanation="A range preserves the extreme value but still loses the exact sequence. Choose aggregation according to the question."
 />
@@ -1306,7 +1336,11 @@ fictional fixture values alone.
 <KnowledgeCheck
   activityId="quiz.19.13.memory"
   question="The virtual list mounts ten rows but has cached 600 records. Has virtualization bounded the data cache?"
-  options={["Yes, mounted row count equals retained record count","Yes, the browser deletes every unmounted record","No, apply a separate retention policy and protect drafts and selected identities"]}
+  options={[
+    "Yes, mounted row count equals retained record count",
+    "Yes, the browser deletes every unmounted record",
+    "No, apply a separate retention policy and protect drafts and selected identities",
+  ]}
   correct={2}
   explanation="Virtualization bounds rendered elements. Data retention, cached pages, subscriptions and decoded resources have their own lifetimes."
 />
