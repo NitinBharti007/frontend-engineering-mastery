@@ -1,0 +1,1410 @@
+---
+title: Large Datasets and Virtualization
+description: Design responsive interfaces for large collections using filtering, stable ordering, pagination, progressive loading, real virtual lists, variable-height measurement, workers, accessible navigation and bounded memory.
+---
+
+## 01. The problem: one million records and one small screen
+
+Asha opens TaskSpace. Her workspace contains a million historical tasks,
+but her phone can show only a few task rows at a time.
+
+Imagine that the application requests every task, stores every response,
+sorts everything on the browser's main thread, and creates one visual
+row for each task. Asha may wait a long time before she can search, tap
+a task, or scroll. Her device may run out of useful memory.
+
+Now imagine a different approach. The application asks the authorized
+service for a small ordered page, renders the visible rows, loads more
+only when needed, and remembers where Asha was reading. She can use
+the interface without receiving or rendering the entire workspace.
+
+This chapter teaches the second approach, including its trade-offs.
+
+**Prerequisites:** basic JavaScript arrays and functions, Hypertext
+Markup Language (HTML), Cascading Style Sheets (CSS), browser
+requests, state ownership, caching and rendering. Review
+[Requirements, Constraints and Capacity Estimation](/learn/system-design-architecture/requirements-constraints-and-capacity-estimation),
+[Fetching, Concurrency and Resilience](/learn/system-design-architecture/fetching-concurrency-and-resilience),
+[Browser Rendering and Performance](/learn/system-design-architecture/browser-rendering-and-performance)
+and [Resource Delivery and Scaling](/learn/system-design-architecture/resource-delivery-and-scaling).
+
+By the end, you can choose the location of filtering, design deterministic
+ordering and pagination, handle overlapping asynchronous pages, calculate
+a virtual window, measure a changing row, preserve reading position
+and focus, use a Web Worker for appropriate computation, aggregate charts,
+and control the lifetime of loaded records.
+
+The eight workshops distinguish actual browser behavior from simplified
+models. The virtual list creates real elements. The variable-height
+workshop reads real row heights and scroll offsets. The Worker workshop
+performs a bounded local computation. The other workshops use small
+fictional datasets, not a remote service or a performance benchmark.
+
+## 02. Separate data size, network size and rendering size
+
+Think of a library with one million books. The catalogue records describe
+the books, shelves hold them, and a visitor can see only part of one shelf
+at a time.
+
+The web application has several different quantities:
+
+| Quantity | Meaning | Example |
+| --- | --- | --- |
+| Authoritative collection | Records the service owns | 1,000,000 tasks |
+| Requested records | Records the current request returns | 50 tasks |
+| Retained records | Loaded data kept by the browser | 150 tasks |
+| Rendered records | Rows currently represented in the interface | 10 tasks |
+| Visible records | Rows within the visible region | 6 tasks |
+
+These are separate decisions. Pagination limits a response. Data retention
+limits the working set kept in the browser. Virtualization limits rendered
+elements. None automatically performs the other two jobs.
+
+The Document Object Model (DOM) represents the page as nodes. A row can
+contain many nodes: its title, icon, status, date, menu and other elements.
+One thousand visual rows may mean far more than one thousand DOM nodes.
+
+As discussed in the browser rendering chapter, large amounts of work can
+affect style calculation, layout, painting, memory and interaction.
+The exact cost depends on the structure, browser and device, not only a
+universal element count.
+
+## 03. Start with a capacity estimate
+
+A large collection does not necessarily produce a large response.
+State the assumptions before calculating.
+
+Suppose one million records have an average serialized size of one
+kibibyte (KiB). One KiB is 1,024 bytes. A mebibyte (MiB) is 1,024 KiB.
+
+```text
+All records:
+1,000,000 × 1 KiB = 1,000,000 KiB
+                    ≈ 976.56 MiB
+
+A page of 50 records:
+50 × 1 KiB = 50 KiB
+```
+
+These estimates describe serialized payload data before network
+compression and response overhead. JavaScript objects in memory may
+occupy a different amount of space.
+
+A real response might include nested objects, repeated metadata and
+attachments. Measure actual encoded and decoded sizes instead of
+assuming one KiB per record forever.
+
+The goal is not to choose the smallest possible page without context.
+A page of one record may require excessive requests. A page of ten
+thousand records may transfer unnecessary data. Choose a page size
+based on the visible area, row complexity, likely scrolling behavior,
+network conditions and service capacity.
+
+## 04. Filtering in the browser
+
+Filtering selects records that match a condition. Imagine looking through
+a short list of books already on your desk and keeping only the books you
+want to read.
+
+For a small authorized collection, the browser can perform filtering
+without sending another request.
+
+```js
+const tasks = [
+  { id: 1, title: "Review cache", status: "open" },
+  { id: 2, title: "Write docs", status: "done" },
+  { id: 3, title: "Test login", status: "open" },
+];
+
+const openTasks = tasks.filter((task) => task.status === "open");
+
+console.log(openTasks.map((task) => task.id));
+```
+
+Expected output:
+
+```text
+[1, 3]
+```
+
+The filter method visits each array item and calls the supplied
+function. Returning true keeps the item. The map method here
+extracts each remaining task's identifier for the output.
+
+The original array remains available; filter creates a new array of
+references. It does not make a deep copy of every task.
+
+Filtering these three records is straightforward. Filtering a very large
+collection can take significant computation, and obtaining the whole
+collection first may consume unnecessary network and memory resources.
+
+Browser filtering is useful for a small known collection or an explicitly
+local search, such as filtering the currently loaded items.
+
+## 05. Filtering at the authoritative service
+
+Imagine asking a librarian for the first 50 books matching a subject,
+rather than carrying every book to your desk.
+
+An Application Programming Interface (API) is a defined interface
+through which components communicate. The frontend can express a
+filter, ordering and page size to the service.
+
+```http
+GET /api/tasks?status=open&sort=newest&limit=50
+```
+
+This is an example Hypertext Transfer Protocol (HTTP) request line.
+The query parameters express the desired result. The service should
+validate them, authorize the current user and workspace, and apply the
+filter before pagination.
+
+If the frontend fetches an arbitrary page of 50 tasks and finds no
+open tasks in that page, it cannot conclude that no open tasks exist
+in the whole workspace.
+
+The correct global order is conceptually:
+
+```text
+Authorized collection
+  → filter matching records
+  → deterministic ordering
+  → requested page
+  → response
+  → render useful rows
+```
+
+Only send the fields needed for the current list, while preserving the
+identifiers required to fetch details later. Do not expose a private
+record because a client-side filter will hide it. The server must enforce
+the permission boundary independently of the presentation.
+
+## 06. Compare client and server filtering
+
+<div id="lab-dataset-filtering" className="engineering-lab-anchor">
+  <DatasetFilterLab />
+</div>
+
+The fictional authorized collection has eight records, four open
+and four done. The workshop displays the first three matches.
+
+Start with All tasks and browser filtering. All eight records are
+transferred in the model. Change the query to Open tasks. Four records
+match, and three appear.
+
+Switch to server filtering. The service applies the same filter and
+deterministic ordering before taking the page. Only three records
+are transferred in this fixture.
+
+The browser approach could reuse an already loaded collection for later
+filters. The server approach requires a new request or an eligible cached
+response for a new query. Compare both against the real constraints.
+
+This lab assumes a small known authorized collection to teach the
+difference. A real server may return an approximate or absent total
+count rather than counting millions of matching records on every request.
+
+## 07. Sorting and stable ordering
+
+Sorting arranges items according to a rule. A library can sort by title,
+publication date, or catalogue number.
+
+A task interface might sort newest first. Two tasks can share a creation
+timestamp, so sorting only by time may leave their relative order
+dependent on the source order.
+
+A stable sorting algorithm keeps the relative input order of equal
+elements. Modern JavaScript array sorting is specified to be stable.
+That property is useful, but it does not guarantee that two independent
+server responses begin with the same input order.
+
+For pagination, use an ordering that resolves ties deterministically.
+
+```js
+const tasks = [
+  { id: 6, created: 60 },
+  { id: 7, created: 80 },
+  { id: 8, created: 80 },
+];
+
+const ordered = [...tasks].sort(
+  (a, b) => b.created - a.created || b.id - a.id,
+);
+
+console.log(ordered.map((task) => task.id));
+```
+
+Expected output:
+
+```text
+[8, 7, 6]
+```
+
+The spread syntax creates a new array. The sort method changes the
+array on which it operates, so sorting the copy preserves the original
+array's order.
+
+The comparator returns a negative, zero or positive number to decide
+relative ordering. The first subtraction orders creation values from
+larger to smaller. If the values are equal, the logical OR operator
+uses the identifier comparison.
+
+The identifier is a unique tie-breaker in this example. Do not assume
+every identifier can be subtracted numerically; many applications use
+strings or compound keys. Match the ordering rules and data types of
+the authoritative service, including null values, locale-sensitive text
+and ascending versus descending directions.
+
+An immutable record identifier is also useful for rendering keys and
+selection. The record's current array position is not its identity.
+
+## 08. Pagination: return manageable portions
+
+Pagination divides an ordered collection into portions.
+
+A catalogue may let a reader view page one, page two, and so on.
+A task application may expose a numbered page or a Load more control.
+Both approaches can obtain one small portion at a time.
+
+The server defines the ordering, page size limits and continuation
+contract. The frontend needs to know which query produced the records,
+whether another page exists, and what to request next.
+
+A fictional response might contain:
+
+```json
+{
+  "items": [
+    { "id": 8, "created": 80, "title": "Design search" },
+    { "id": 7, "created": 80, "title": "Write docs" },
+    { "id": 6, "created": 60, "title": "Review API" }
+  ],
+  "nextCursor": "opaque-continuation-value",
+  "hasMore": true
+}
+```
+
+JSON means JavaScript Object Notation, a text data format.
+
+An opaque cursor is a continuation value the client treats as a token.
+The client should send the provided token back rather than inventing
+its internal structure. The server must validate the token, query
+context and permissions. Possessing a cursor is not authorization.
+
+A service may determine whether another page exists by requesting one
+extra matching record, returning only the requested number and setting
+hasMore based on the extra result. The exact contract must be consistent.
+
+## 09. Offset pagination
+
+An offset is a number of records to skip in an ordered collection.
+A limit is the maximum number to return.
+
+```http
+GET /api/tasks?offset=0&limit=3
+GET /api/tasks?offset=3&limit=3
+```
+
+For the ordered collection 8, 7, 6, 5, 4, 3, 2, 1, the first request
+returns 8, 7, 6 and the second returns 5, 4, 3.
+
+Offset pagination is simple for numbered pages. It can be suitable for
+smaller collections, static results and direct page navigation.
+
+Large offsets may require significant database work, depending on the
+query, indexes and storage engine. Counting the entire matching collection
+can also be expensive. Measure the actual query plan rather than assuming
+a constant cost for every page.
+
+There is a correctness problem when results change between requests.
+If task 9 is inserted before page one after the first request, the
+second request skips 9, 8 and 7. It returns 6, 5 and 4.
+Task 6 is repeated.
+
+If task 8 is deleted instead, skipping three current rows can skip
+task 5, which the reader has not yet received.
+
+## 10. Cursor and keyset pagination
+
+Imagine marking the last book you read using its catalogue position
+in a stable ordering, instead of saying you read exactly three books.
+
+Keyset pagination uses an ordered boundary rather than a numerical
+offset. A cursor can encode or refer to such a boundary.
+
+For descending creation time and descending unique identifier, a
+boundary of creation 60 and identifier 6 means that the next page
+must contain records strictly after that pair in the specified order.
+
+The following Structured Query Language (SQL) example illustrates
+a PostgreSQL-style keyset query for one authorized workspace.
+
+```sql
+SELECT id, created_at, title
+FROM tasks
+WHERE workspace_id = $1
+  AND (created_at, id) < ($2, $3)
+ORDER BY created_at DESC, id DESC
+LIMIT 51;
+```
+
+The first parameter represents the authorized workspace identifier.
+The second and third represent the last returned record's creation
+timestamp and identifier. The query asks for up to 51 records to
+determine whether another 50-record page may follow.
+
+For the first page there is no boundary condition. A separate validated
+query can omit it. For subsequent pages, the comparison must match
+the ordering exactly. This example assumes both ordering columns are
+non-null and suitable for ordered comparison.
+
+A matching index may help the database locate the next range of rows.
+The backend engineer must review query plans, filter selectivity and
+index cost. The frontend engineer must use the continuation contract
+correctly and must not choose a different order for later pages.
+
+A keyset cursor is not automatically a snapshot. New records before
+the boundary may be omitted from the continuing view until refresh.
+Updates that change a sorting field can move records across a boundary.
+Deletion and permission changes can also affect later results.
+
+If the product requires an immutable historical export or a consistent
+audit snapshot, define a separate consistency mechanism with the service.
+A cursor alone does not provide that guarantee.
+
+## 11. See what changes between pages
+
+<div id="lab-cursor-pagination" className="engineering-lab-anchor">
+  <CursorPaginationLab />
+</div>
+
+Read the first page, then insert task 9. Advance to the second page.
+
+With offset pagination, page two is 6, 5, 4. Task 6 appears twice
+across the pages, and task 3 is absent from the expected next three.
+
+Switch to cursor pagination and repeat. The last key on page one
+is creation 60 and identifier 6. Page two contains 5, 4, 3.
+
+Try deleting task 8 instead. Offset pagination skips task 5 because
+the remaining collection shifted. The cursor comparison still uses
+the previous boundary and returns 5, 4, 3 in this fixture.
+
+Deduplicating identifiers on the frontend can hide a repeated row,
+but it cannot reconstruct a skipped record. A suitable continuation
+contract is still necessary.
+
+## 12. Infinite scrolling and Load more
+
+Infinite scrolling progressively loads more records when the reader
+approaches the end of a loaded collection. The term does not mean the
+application should allocate unlimited memory or request forever.
+
+A Load more button offers a clear alternative. It is especially useful
+for keyboard navigation, accessible reading, recovery from errors, and
+situations where automatic loading would make a footer hard to reach.
+
+An Intersection Observer is a browser interface for observing when an
+element intersects a specified root or its expanded boundary. A small
+sentinel element near the end of a list can signal that the next page
+may be useful.
+
+```js
+const observer = new IntersectionObserver(
+  (entries) => {
+    if (entries.some((entry) => entry.isIntersecting)) {
+      requestNextPageIfAllowed();
+    }
+  },
+  { root: null, rootMargin: "200px 0px" },
+);
+
+observer.observe(sentinel);
+
+// During cleanup:
+observer.disconnect();
+```
+
+Here the root is the viewport because root is null. The root margin
+expands the vertical observation boundary by 200 CSS pixels. It can
+trigger a request shortly before the reader reaches the sentinel.
+
+The requestNextPageIfAllowed function is an application-specific guard,
+not a browser function. It should refuse a request when the current
+query is already loading, has no more pages, or needs deliberate
+recovery from an error. The sentinel must be an actual element.
+
+In a component with its own scrolling region, pass that element as the
+observer root where appropriate. Disconnect the observer when it is no
+longer needed, and ensure callbacks use the current query and request
+state.
+
+An observer is a loading trigger, not a concurrency guarantee. Its
+callback can run more than once. Guard the actual request state.
+
+## 13. Progressive feed state and response acceptance
+
+The frontend has to distinguish user intent from response completion
+order.
+
+Suppose Asha loads All tasks and immediately changes the filter to
+Open tasks. The first request may finish after the second query has
+already become active.
+
+A stale response is a response that no longer belongs to the current
+intent or accepted state. Appending its items to the new query can
+produce a mixed list.
+
+One useful state model contains:
+
+```text
+query key: current filter, sort, workspace, page size
+generation: identity of current query session
+request identity: unique identity of an in-flight load
+next cursor: continuation for the accepted query
+records: accepted and deduplicated item identities
+loading: current request state
+error: recoverable page failure, if any
+has more: continuation availability
+```
+
+When a new query becomes active, reset or restore its appropriate
+query-specific state. A response may update the active list only when
+its identity, generation and continuation match the intended request.
+
+An AbortController can request cancellation of supported work such
+as fetch. Cancellation saves some unnecessary processing, but
+acceptance guards remain important: cancellation does not guarantee
+that every older operation stopped before completion.
+
+When a later page fails, keep the accepted previous pages and retry
+the same continuation. Do not increment the cursor before a response
+has been accepted. When the service reports the end, stop automatically
+loading pages.
+
+## 14. Test duplicates, retry and late responses
+
+<div id="lab-progressive-feed" className="engineering-lab-anchor">
+  <ProgressiveFeedLab />
+</div>
+
+Start Load more, then try it again before delivering a response.
+The second load is prevented by the in-flight guard.
+
+Deliver the first page: tasks 8, 7 and 6 appear. Request and deliver
+the second page. The fixture returns 6, 5 and 4, overlapping task 6.
+The merged result has five unique tasks.
+
+Fail a later request. The accepted records remain visible and the
+continuation is unchanged. Retry and deliver the response.
+
+Reset the workshop. Start a request, switch the query while it is
+pending, and choose Deliver old response. The old response is ignored.
+Now request the Open tasks page and accept only its matching result.
+
+This model stores a small page index rather than a real opaque cursor.
+The request identity and generation demonstrate acceptance rules.
+It is not a network request or a production cache implementation.
+
+## 15. Why rendering everything becomes expensive
+
+Imagine a long printed catalogue. It may contain thousands of pages,
+but a reader opens only a few pages at once.
+
+A normal list implementation often creates one element for every loaded
+record.
+
+```js
+const rows = tasks.map((task) => ({
+  key: task.id,
+  label: task.title,
+}));
+```
+
+This example creates view descriptions, not actual DOM nodes. In a
+rendering library, mapping each description into a visual row can
+eventually create many DOM elements. More complex rows may also create
+event handlers, component state, layout work and retained references.
+
+Pagination helps if only one page is mounted. An infinite feed can still
+grow large when every loaded page remains rendered.
+
+Virtualization, also called windowing, represents a large logical
+collection using a smaller range of mounted visual elements.
+
+The browser still needs a logical scroll position that corresponds to
+the collection. A virtualizer often uses a large scrollable spacer and
+places only the relevant rows within that extent.
+
+This is not the same as CSS visibility. Hiding an element with a style
+does not necessarily release its data, component state, or DOM node.
+A virtual list typically avoids creating, or unmounts, rows outside
+its rendering window.
+
+## 16. Fixed-height virtualization from first principles
+
+A fixed-height list is the simplest geometry model. Suppose all rows
+are 40 CSS pixels tall, the viewport is 240 CSS pixels high, and the
+collection has 10,000 rows.
+
+```text
+Total scroll extent = 10,000 × 40 = 400,000 CSS pixels
+Visible capacity at an aligned position = 240 / 40 = 6 rows
+```
+
+If the scroll position is 4,000 pixels from the top, the first visible
+zero-based index is 100. Its displayed task number is 101.
+
+Use zero-based indices internally because JavaScript arrays start at
+index zero. A label for a reader can use one-based positions.
+
+```js
+const count = 10000;
+const rowHeight = 40;
+const viewportHeight = 240;
+const scrollTop = 4000;
+
+const visibleStart = Math.floor(scrollTop / rowHeight);
+const visibleEnd = Math.min(
+  count,
+  Math.ceil((scrollTop + viewportHeight) / rowHeight),
+);
+
+console.log(visibleStart, visibleEnd);
+```
+
+Expected output:
+
+```text
+100 106
+```
+
+The end is exclusive: index 106 is not included. Render indices 100
+through 105, which correspond to displayed task numbers 101 through
+106.
+
+At a non-aligned offset, a partial row can appear at the top and another
+at the bottom. Using the ceiling of the viewport's ending position
+includes the partially visible last row.
+
+Clamp ranges to the collection and clamp the requested scroll position
+to valid scroll bounds. Handle an empty collection separately.
+
+## 17. Overscan: prepare nearby rows
+
+Overscan means mounting a small buffer of rows outside the visible
+range. If a reader scrolls a little, those rows are already available.
+
+For the previous example, add two rows before and after:
+
+```js
+const overscan = 2;
+const start = Math.max(0, visibleStart - overscan);
+const end = Math.min(count, visibleEnd + overscan);
+console.log(start, end, end - start);
+```
+
+Expected output:
+
+```text
+98 108 10
+```
+
+Ten rows are mounted instead of only six. Near the start or end of the
+list, the buffer may be smaller because there are no rows beyond the
+collection boundary.
+
+Overscan can reduce the chance of blank areas during scrolling. A
+larger buffer increases work. The useful amount depends on row
+complexity, scroll velocity, device capability and scheduling.
+
+Overscan in the rendering window is different from prefetching future
+network pages. Nearby row data may not have been fetched yet. Display
+an appropriate loading placeholder or request the relevant data without
+creating a giant data cache.
+
+## 18. Scroll a real virtualized list
+
+<div id="lab-fixed-virtual-list" className="engineering-lab-anchor">
+  <FixedVirtualListLab />
+</div>
+
+Start with Render all 200. All 200 task row elements exist in the
+actual sample DOM, even though only six fit inside its scroll area.
+
+Choose Virtualize 200. At the top with two extra rows, eight row
+elements are mounted: six visible and two below. The total scroll
+extent remains 8,000 CSS pixels.
+
+Choose Virtualize 10,000. The logical scroll extent is 400,000 CSS
+pixels, but the initial mounted row count is still eight. Scroll the
+actual region, use the navigation buttons, or go to task 100.
+
+At task 100, the first visible zero-based index is 99, and two rows
+on each side create ten mounted elements when the range is not at an
+edge. Choose No overscan or 8 extra rows and compare.
+
+The position of each mounted row is based on its logical index times
+40 CSS pixels. The scroll spacer preserves the logical extent. The
+workshop generates labels only for the mounted range; it does not
+allocate ten thousand task objects.
+
+Try Paged 10,000. Each page contains at most six records. The reader
+can use explicit page controls instead of an enormous scroll surface.
+Use Go to end to inspect the final page. It has four records:
+tasks 9,997 through 10,000. Unlike the continuous virtual viewport,
+a numbered page does not shift backwards to fill its final page
+with repeated records.
+
+The count shown reflects the rendered sample row elements, not every
+DOM node in the page. This workshop does not claim a particular
+performance improvement in milliseconds. Inspect the sample's row
+elements and record real performance if you want to compare timing.
+
+## 19. Variable-height rows and measurement
+
+Real rows are often not equally tall. A title can wrap, a message
+may include an image, a task may expand, and text size can change.
+
+Multiplying every index by a single height no longer gives the
+correct position.
+
+Imagine shelves of different heights. The top of shelf four is the
+sum of the previous three shelf heights.
+
+For these measured row heights:
+
+```js
+const heights = [40, 80, 40, 60];
+
+const offsets = [0];
+
+for (const height of heights) {
+  offsets.push(offsets[offsets.length - 1] + height);
+}
+
+console.log(offsets);
+```
+
+Expected output:
+
+```text
+[0, 40, 120, 160, 220]
+```
+
+The array stores prefix offsets: the first row starts at zero,
+the second starts at 40, the third at 120 and the fourth at 160.
+The final value is the total height.
+
+A virtualizer can use an estimated height before a row is measured.
+When the actual height becomes known, it updates the measurement and
+the offsets of later rows.
+
+For large measured collections, repeatedly scanning all heights on
+every scroll event is expensive. A sorted array of prefix offsets
+supports binary search: repeatedly divide the remaining search
+range to find the row containing a scroll position. Updating many
+prefix offsets can still be expensive; advanced implementations use
+appropriate indexed structures or virtualizer libraries.
+
+A ResizeObserver can notify an application when an observed element's
+size changes. Observe the rendered rows, associate measurements with
+stable record identities, and clean up observations for removed
+elements.
+
+Measurements must be invalidated or updated when width, font metrics,
+expanded content or other geometry changes. Avoid interleaving repeated
+geometry reads and writes unnecessarily; batch updates where suitable.
+Do not assume the initial estimated row height is permanently accurate.
+
+## 20. Scroll anchoring: preserve the reader's task
+
+Scroll anchoring is about keeping the reader's useful reference point
+in approximately the same visible place when content changes above it.
+
+Suppose Task 4 is at the top of the viewport. The preceding three
+rows each measure 40 pixels. The scrollTop value is 120 pixels.
+
+Task 1 expands from 40 to 80 pixels. Task 4 now starts at 160 pixels.
+If scrollTop remains 120, the reader sees Task 3 at the top instead.
+
+The correction in this controlled case is:
+
+```text
+Old anchor offset = 120px
+New anchor offset = 160px
+Difference = 40px
+Corrected scrollTop = old scrollTop + difference
+                    = 160px
+```
+
+<div id="lab-variable-height" className="engineering-lab-anchor">
+  <VariableHeightLab />
+</div>
+
+Choose Leave offset unchanged and run the experiment. The workshop
+scrolls to Task 4, expands the first actual element and reads each
+row's offsetHeight. It leaves the original numerical scroll offset
+unchanged. The first visible row becomes Task 3.
+
+Choose Preserve Task 4 anchor and run again. It calculates the offset
+difference from measured heights and adjusts the actual scrollTop.
+Task 4 stays at the top.
+
+The sample intentionally disables native scroll anchoring for its
+small viewport so that the difference is observable. In production,
+the browser may already perform scroll anchoring. Applying a second
+correction without accounting for that behavior can overcorrect.
+
+Prefer a stable item identity and an offset within the item as the
+anchor. If the anchor is removed or no longer matches the query,
+choose a reasonable nearby item and explain the change where needed.
+Respect deliberate scrolling and user intent rather than fighting
+every movement.
+
+## 21. Scroll restoration and query-specific state
+
+Asha opens a task from a long list and returns to the list. Restoring
+only a numerical scrollTop can be incorrect if records were inserted
+or their heights changed while she was away.
+
+Save a meaningful restoration record:
+
+```js
+const restoration = {
+  queryKey: "workspace-1:open:newest",
+  anchorId: "task-104",
+  offsetWithinRow: 12,
+  continuation: "saved-page-token",
+};
+```
+
+The query key identifies the compatible list state. The anchor
+identifies the task, and the inner offset describes where the reader
+was within that row. The continuation is an illustrative value that
+may help restore the relevant cached or requested region.
+
+When returning, restore the matching query, obtain the required records,
+measure or estimate the anchor's position, then apply a suitable
+scroll correction. Do not force the browser to scroll to a row that
+has not been made available.
+
+If the record is gone or inaccessible, choose a sensible fallback.
+Never fetch unauthorized records simply to recreate a visual position.
+
+Browser history, route restoration and virtualizer state need to
+cooperate. Review the earlier rendering and routing chapter for
+browser navigation behavior. A new query generally needs a new
+scroll position unless a compatible saved state is restored.
+
+## 22. Virtual grids, large tables and sticky headers
+
+A list has one main sequence of rows. A grid can have both row and
+column dimensions. For example, a reporting table might have 100,000
+rows and 200 columns.
+
+Rendering all cells would mean 20 million cells, even before headers,
+icons and controls are counted. A visible area of 20 rows and 8 columns
+contains only 160 visible cells.
+
+For a fixed grid, calculate a row window from vertical scroll position
+and a column window from horizontal scroll position. Add modest
+overscan in each direction.
+
+Rows and columns may have different sizes. Resizing a column can
+change text wrapping and row heights, so geometry caches need suitable
+invalidation.
+
+Keep header labels aligned with their columns. Sticky headers or
+columns are useful only when they remain readable and do not cover
+important focus targets. Large tables must handle small screens with
+intentional horizontal scrolling or a responsive alternative, not
+unreadable word-by-word wrapping.
+
+Use a semantic table for ordinary tabular reading when practical.
+An interactive grid has a different keyboard contract: moving focus
+between cells, editing and selection require clear behavior. Do not
+add a grid role to a collection merely for visual appearance.
+
+Test row and column changes, sorting, filters, selection, fixed headers,
+horizontal scrolling, mobile layout and keyboard interaction together.
+
+## 23. Accessibility and preserving focus
+
+A screen reader cannot read an unmounted DOM node as if it still
+exists. A virtualizer must provide a usable navigation and information
+model, not just a fast visual result.
+
+For a simple read-only collection, list semantics can identify the
+mounted rows. Accessible Rich Internet Applications (ARIA) attributes
+such as aria-posinset and aria-setsize can describe an item's logical
+position and the known total when only part of a list is present.
+
+These attributes do not create the missing elements. They also do not
+guarantee identical behavior in every assistive technology. Test the
+actual interaction with supported browser and assistive-technology
+combinations.
+
+The fixed-list workshop keeps its focusable scroll region and external
+page controls stable. Its rows are read-only, so scrolling does not
+remove a focused row button. It exposes a paged alternative for
+predictable movement.
+
+For an interactive row, consider what happens when focus is inside
+a row that would unmount. Possible strategies include:
+
+- Keep the focused row mounted until focus moves.
+- Move focus deliberately to an appropriate stable control before removing it.
+- Use a composite widget with a correctly implemented active-item strategy.
+- Offer an accessible paged or non-virtualized mode suited to the task.
+
+When using an active descendant pattern, the element referenced as
+active must exist and belong to the correct widget relationship. Do not
+leave the accessibility tree pointing at an unmounted item.
+
+Use meaningful status messages for loading, errors and end-of-results.
+Do not announce every scroll position as a new live message. Provide
+keyboard-operable loading controls, stable selection identities, visible
+focus, readable text and support for reduced motion.
+
+Automated accessibility checks help find certain problems, but cannot
+prove that the whole navigation experience is usable. Manual keyboard
+and screen-reader evaluation remains necessary.
+
+## 24. Use Web Workers for suitable computation
+
+JavaScript work on the browser's main thread can delay input processing
+and rendering. A Web Worker provides a separate execution context for
+suitable computation.
+
+Imagine asking a colleague to sort a large set of documents while you
+continue talking to a customer. The colleague returns a result when
+ready. You still have to use that result correctly.
+
+A dedicated Worker can generate, filter, sort or aggregate data.
+It cannot directly manipulate the page's DOM. It sends and receives
+messages using postMessage and message events.
+
+A simplified browser example:
+
+```js
+const worker = new Worker("/learning/dataset-worker.js");
+
+worker.onmessage = (event) => {
+  console.log(event.data.count);
+  worker.terminate();
+};
+
+worker.onerror = () => {
+  worker.terminate();
+};
+
+worker.postMessage("run");
+```
+
+The Worker constructor starts a worker using a script URL. The message
+handler receives a result object. The error handler provides a place
+for failure recovery. Calling terminate stops a worker that is no
+longer needed.
+
+The corresponding script for the chapter uses the browser Worker
+environment, not a page script or an application server.
+
+```js
+self.addEventListener("message", (event) => {
+  if (event.data !== "run") return;
+
+  const rows = Array.from({ length: 100000 }, (_, index) => ({
+    id: index + 1,
+    priority: (index + 1) % 5,
+  }));
+
+  const matches = rows.filter((row) => row.id % 2 === 0);
+  matches.sort((a, b) => b.priority - a.priority || b.id - a.id);
+
+  self.postMessage({
+    count: matches.length,
+    first: matches.slice(0, 3).map((row) => row.id),
+  });
+});
+```
+
+Array.from creates one hundred thousand fictional records. The remainder
+operator checks which identifiers are even. The comparator orders
+higher priorities first and then larger identifiers.
+
+Expected matching count: 50,000. Expected first identifiers:
+99,994, 99,984 and 99,974.
+
+Workers have startup and communication costs. Messages use structured
+cloning for supported values, and some buffers can be transferred
+rather than copied. Transferring ownership makes the original
+transferable buffer unavailable to its previous owner, so design
+ownership carefully.
+
+If you send a huge array to a worker on every keystroke, the copying
+and repeated computation can become another bottleneck. Keep suitable
+data near the computation, send only necessary changes and return
+only the result needed by the interface.
+
+## 25. Run the actual Worker experiment
+
+<div id="lab-dataset-worker" className="engineering-lab-anchor">
+  <DatasetWorkerLab />
+</div>
+
+Press Run worker. A real browser Worker generates, filters and sorts
+a bounded fictional dataset and returns a small summary. Check that
+50,000 records match and the first three identifiers match the
+expected output.
+
+Try incrementing the independent counter while the operation is running.
+The work may finish before you can interact, especially on fast
+hardware. The counter is not proof of a measured responsiveness
+improvement.
+
+The result includes worker-local computation duration using the
+browser's performance clock. It excludes worker startup, message
+delivery and rendering of the response. Actual timing varies across
+devices and runs.
+
+The workshop creates a worker only when requested, terminates it
+after completion, and cleans up on cancellation, reset or unmount.
+A response from an obsolete worker cannot update the current run.
+
+The script is a same-origin resource, uses no external requests and
+processes no private data. If the worker is blocked or unavailable,
+the interface shows an error rather than pretending the calculation
+completed.
+
+In production, compare a suitable main-thread implementation with
+a worker implementation under the same test conditions. Use worker
+computation when its trade-offs justify the extra complexity.
+
+## 26. Large charts: reduce points without hiding meaning
+
+A chart showing one year of measurements can contain millions of
+samples. Plotting every point on a small screen may be unnecessary,
+and rendering one DOM element per point can be expensive.
+
+Aggregation combines several records into a summary. Downsampling
+chooses a reduced representation of the data. Neither is identical
+to list virtualization, which keeps logical items but mounts only
+nearby visual rows.
+
+Imagine measuring response latency four times:
+
+```text
+4ms, 6ms, 5ms, 30ms
+```
+
+The mean is:
+
+```text
+(4 + 6 + 5 + 30) / 4 = 11.25ms
+```
+
+The mean is useful for a question about the average, but it hides the
+30-millisecond spike. A minimum–maximum range of 4–30 milliseconds
+preserves the extreme values. It still loses the exact sequence and
+details of individual measurements.
+
+For a time series, use meaningful time buckets, define units and
+preserve the statistics needed for the user's question. A peak,
+total, count, percentile and mean are different summaries.
+
+A chart may use Scalable Vector Graphics (SVG), a drawing canvas
+or another rendering approach. Choose the representation based on
+data volume, interaction needs, precision and accessibility rather
+than a universal rule.
+
+Server-side aggregation can reduce transferred data for large queries.
+Client-side aggregation or a worker can be useful for already loaded
+data. If the user zooms in or asks for exact points, fetch or reveal
+the appropriate finer-grained data according to the contract.
+
+<div id="lab-chart-aggregation" className="engineering-lab-anchor">
+  <ChartAggregationLab />
+</div>
+
+The chart contains twelve fictional latency values. Choose three
+averages, then three ranges and averages. All modes share the same
+vertical scale. The range representation preserves the 30ms peak in
+the first bucket, while the mean alone hides it.
+
+A textual representation provides the corresponding values. Do not
+communicate an important spike using color alone. Provide understandable
+labels, summary statistics and suitable access to detailed data.
+
+## 27. Bound data retention independently of rendering
+
+Virtualization limits mounted elements. It does not necessarily remove
+loaded records from the application's memory.
+
+A reader can load twelve pages of 50 records. If the client retains
+every page, it may hold 600 records while only ten rows are mounted.
+
+At an assumed one KiB of serialized payload per record, that represents
+600 KiB of retained payload information. The actual heap usage can be
+larger or smaller than a simple estimate.
+
+A bounded working set might retain only the latest 150 records or
+selected recent pages, depending on the navigation model. When older
+records are needed again, reload them with a valid query and continuation.
+
+<div id="lab-dataset-retention" className="engineering-lab-anchor">
+  <DatasetRetentionLab />
+</div>
+
+Load all twelve pages. The retain-everything fixture has 600 retained
+records. Switch to Keep latest 150 records. It retains 150 and
+evicts 450 from this simulated local cache.
+
+Eviction is removal from a particular local retention structure,
+not deletion from the authoritative collection. A production feed
+must preserve relevant draft edits and selected record identities.
+It may pin certain records or pages rather than blindly discard
+everything older than a threshold.
+
+A Least Recently Used (LRU) policy is one way of choosing entries
+that have not been accessed recently. Time-based expiration,
+explicit invalidation and size limits can also be useful.
+Choose a policy that respects product behavior, memory budgets
+and safe identity boundaries.
+
+A normalized store can keep records by stable identifier, with page
+structures holding references. Removing a page does not necessarily
+remove every entity it references; another page, detail view or draft
+may still need the entity. Track ownership and cleanup accordingly.
+
+Decoded images, measurement caches, event listeners, subscriptions
+and worker data can also use memory. Use actual browser profiling to
+inspect the lifetime of resources, rather than assuming a bounded
+DOM count proves a bounded heap.
+
+## 28. Progressive loading, scheduling and useful feedback
+
+Progressive loading means obtaining or revealing useful parts of
+the result as appropriate instead of blocking the whole interface
+on all remaining work.
+
+A large task page can show the first useful page while the next page
+loads. Expensive optional details can be fetched when the reader
+opens a task. A chart can show an appropriate summary before more
+detailed points are requested.
+
+Batch state updates and expensive calculations when appropriate.
+A long synchronous loop can block input even if it creates only
+one final element. Smaller units of suitable work, browser scheduling
+or a worker may help. Measure rather than add artificial delays.
+
+Show meaningful loading, empty, error, partial and end states.
+An empty authorized collection differs from an error loading it.
+Keep existing accepted records visible during next-page loading.
+A retry should preserve the current query and continuation.
+
+Use placeholders with an appropriate size where useful to avoid
+unnecessary geometry changes. Do not represent a placeholder as a
+real record or allow an action intended for a loaded task.
+
+On a slow network, avoid fetching too far ahead. On a fast-scrolling
+interface, a modest prefetch margin may be useful. These decisions
+have a transfer and memory cost; use the resource delivery chapter's
+budget approach.
+
+## 29. TaskSpace checkpoint 8: design the large task browser
+
+High-Level Design (HLD) describes the important responsibilities.
+Low-Level Design (LLD) describes concrete state, interfaces,
+algorithms and transitions.
+
+Start with functional requirements: Asha can filter, sort, browse,
+open and return to tasks. She can load more results, retry failed
+pages and use a keyboard.
+
+Non-functional requirements describe constraints and qualities:
+manageable transfer, responsive interaction, bounded working memory,
+correct identity and access boundaries, accessible navigation and
+reliable restoration.
+
+| Boundary | Design decision | Verify |
+| --- | --- | --- |
+| Authorized service | Filter and deterministic order before pagination | Correct isolated workspace results |
+| Query cache | Key includes workspace, filter, sort and continuation | No cross-query data mixing |
+| Feed controller | One accepted request per continuation and generation | Duplicate trigger, retry and late response |
+| Rendering window | Mount visible range plus appropriate overscan | Real DOM count, narrow-screen usability |
+| Measurement cache | Track item sizes by stable identity | Resize and expanded rows |
+| Selection and focus | Preserve identity and usable navigation | Keyboard, page alternative and deletion |
+| Worker | Bounded off-main-thread computations | Result correctness, error and cleanup |
+| Chart summary | Suitable aggregation and detail contract | Peak preservation and readable labels |
+| Data retention | Explicit budget, reload and pinned records | Long scrolling, draft safety and memory |
+
+An initial architecture can use a paged interface without virtualization
+if that meets the requirements. Do not add a complex virtualizer merely
+because the service has many records.
+
+For a long continuous feed, virtualize the rendering layer and retain
+a deliberate page window. The service and frontend must agree how to
+fetch older and newer ranges and restore anchors when pages are
+evicted.
+
+A production design must include loading state, authorization,
+version-compatible contracts, observability and recovery. Test a
+million-record query using suitable controlled fixtures rather than
+creating a million actual DOM rows in a learner's browser.
+
+## 30. Diagnose common failures
+
+**The search shows no results even though tasks exist.** Inspect
+whether the filter was applied only to the current page. Verify the
+query key, authorized service response and ordering.
+
+**The next page contains duplicates.** Inspect the continuation and
+sort tie-breaker. Check for concurrent next-page requests and
+collection changes. Deduplicate by stable identity without assuming
+that solves missing records.
+
+**A new filter contains tasks from the old filter.** Check response
+acceptance, cancellation and query generation. Inspect the order
+requests were started and responses completed.
+
+**Scrolling shows blank gaps.** Check the visible range calculations,
+row height assumptions, mounted data availability and overscan. Do
+not increase every buffer indefinitely.
+
+**The reader jumps when an image loads.** Inspect actual dimensions
+and reserved layout space, estimated row heights and scroll anchoring.
+Avoid duplicate correction from the browser and the virtualizer.
+
+**Keyboard focus disappears.** Check whether its element was
+unmounted. Verify navigation and focus transfer, not only CSS colors.
+
+**Memory grows while mounted row count stays low.** Inspect retained
+pages, normalized entities, image resources, listeners, workers
+and measurement caches.
+
+**A chart no longer shows an important spike.** Check the aggregation
+policy, bucket boundaries and units. Preserve the statistics required
+by the user.
+
+## 31. Measure and verify before optimizing
+
+Open browser developer tools on a site you control. Use a consistent
+device and network profile. Compare a bounded ordinary list with a
+virtualized list containing the same logical records.
+
+Inspect the number of mounted row elements, record the interaction
+and scrolling experience, and inspect the memory behavior. Compare
+the same data, row content and conditions. Do not compare a tiny
+empty row with a complex production row and claim a general speedup.
+
+For data loading, record request counts, transferred and decoded
+payload, accepted continuations, errors and recovery. Verify that
+rapid filter changes cannot accept stale responses.
+
+Use a real device where possible. Test widths from small phones to
+desktop, both themes, zoom, touch, keyboard, reduced motion and
+assistive technology. Confirm that internal scroll areas are usable
+and do not cause unintended page overflow.
+
+Continuous Integration (CI) can protect deterministic geometry,
+pagination, request-state transitions, browser interactions and
+some accessibility requirements. A performance budget should use
+controlled measurements and product-specific limits, not the
+fictional fixture values alone.
+
+## 32. Knowledge checks
+
+<KnowledgeCheck
+  activityId="quiz.19.13.filter"
+  question="You fetched the first 50 of one million tasks and found no open tasks locally. Can you conclude the whole collection has no open tasks?"
+  options={["Yes, the page represents every result","No, filter the authorized collection before pagination or clearly label the local scope","Yes, if the page is sorted"]}
+  correct={1}
+  explanation="Filtering only a loaded page cannot answer a global query. The server must apply the global filter before pagination when it owns the larger collection."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.13.sort"
+  question="Two tasks have the same creation timestamp. What makes newest-first pagination deterministic?"
+  options={["Use an additional unique ordered key, such as task ID","Sort randomly on every request","Use the array index of each response"]}
+  correct={0}
+  explanation="A complete ordering needs a deterministic tie-breaker. A stable sort alone does not ensure the same initial input order across independent requests."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.13.offset"
+  question="Page one returns 8, 7 and 6. Task 9 is inserted ahead of them. Why can offset page two repeat task 6?"
+  options={["The browser cannot display six tasks","Every cursor is invalid","Skipping the first three current rows now skips 9, 8 and 7"]}
+  correct={2}
+  explanation="Offsets count positions in the current ordered collection. The insertion shifted an existing record into the second page."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.13.cursor"
+  question="Does an ordered-key cursor guarantee an immutable snapshot?"
+  options={["No, changing sort keys, deletions and other mutations can still affect results","Yes, every database freezes records automatically","Yes, if the cursor contains a task ID"]}
+  correct={0}
+  explanation="A keyset boundary is useful, but snapshot consistency requires an additional server contract and suitable storage or transaction behavior."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.13.generation"
+  question="A response for All tasks arrives after the user switches to Open tasks. What should the current feed do?"
+  options={["Append it because it arrived last","Discard it unless its request identity and query generation match","Replace the current query with the older one"]}
+  correct={1}
+  explanation="Request completion order is not user intent. Cancellation is helpful, but a response acceptance guard protects current state."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.13.window"
+  question="A fixed-height list has 10,000 tasks and a 240px viewport with 40px rows. How many complete rows fit at an aligned position?"
+  options={["10,000","240","6"]}
+  correct={2}
+  explanation="Divide viewport height by row height. Overscan may mount more rows than the visible six."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.13.overscan"
+  question="Why render a small number of rows outside the visible window?"
+  options={["To reduce the chance of blank space when scrolling","To download the entire database","To avoid all network latency"]}
+  correct={0}
+  explanation="Overscan prepares nearby rendered rows. Larger overscan also uses more rendering resources and does not guarantee data has arrived."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.13.anchor"
+  question="Task 4 was at the top with scrollTop 120px. A row above it grows by 40px. What correction preserves the anchor in this example?"
+  options={["Set scrollTop to zero","Increase scrollTop to 160px","Decrease scrollTop to 80px"]}
+  correct={1}
+  explanation="The anchor's top moved down 40 pixels. Add the measured offset delta to the previous scroll position."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.13.focus"
+  question="A keyboard-focused button belongs to a virtual row about to unmount. What must the interface do?"
+  options={["Ignore it because virtualized lists have no accessibility needs","Change its role to a heading","Preserve or deliberately move focus using a stable, understandable navigation strategy"]}
+  correct={2}
+  explanation="Removing a focused element can disrupt navigation. Keep a focused row mounted, move focus deliberately, or offer an accessible alternative suited to the interaction model."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.13.worker"
+  question="What is a Web Worker useful for in a large dataset interface?"
+  options={["Suitable computation away from the main thread, with results sent by message","Directly editing the page's DOM","Making all network and rendering costs disappear"]}
+  correct={0}
+  explanation="A worker can handle filtering, sorting or aggregation. Communication, startup, memory and main-thread rendering costs remain."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.13.chart"
+  question="Which representation preserves the 30ms peak in a bucket containing 4, 6, 5 and 30ms?"
+  options={["Only the mean of 11.25ms","A minimum–maximum range with a maximum of 30ms","A random sample that happens to omit 30ms"]}
+  correct={1}
+  explanation="A range preserves the extreme value but still loses the exact sequence. Choose aggregation according to the question."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.13.memory"
+  question="The virtual list mounts ten rows but has cached 600 records. Has virtualization bounded the data cache?"
+  options={["Yes, mounted row count equals retained record count","Yes, the browser deletes every unmounted record","No, apply a separate retention policy and protect drafts and selected identities"]}
+  correct={2}
+  explanation="Virtualization bounds rendered elements. Data retention, cached pages, subscriptions and decoded resources have their own lifetimes."
+/>
+
+## 33. Interview questions with reasoning
+
+**Why not fetch and render one million records?** Network transfer,
+memory, computation and rendering have separate costs. Fetch a useful
+authorized portion, render a suitable window and bound retention.
+
+**What is the difference between pagination and virtualization?**
+Pagination limits portions of the data obtained or displayed.
+Virtualization limits the visual elements mounted for a larger
+logical collection. They can be combined.
+
+**How do offset and cursor pagination differ?** Offset skips a
+number of ordered current rows. Keyset continuation uses a boundary
+in a deterministic ordering. Collection changes can shift offset
+positions; cursor consistency still needs a defined contract.
+
+**Why is a stable sort not enough for pagination?** Equal sort keys
+may have different input orders across separate requests. Use a
+deterministic unique tie-breaker and matching continuation comparison.
+
+**How do you prevent an old request from updating a new filter?**
+Associate requests with query identity, generation and continuation.
+Accept only the matching response. Cancel obsolete work where
+appropriate, but do not depend solely on cancellation.
+
+**How does a virtual list know where to place rows?** Fixed-height
+rows use index times height. Variable-height rows use estimates and
+measurements to derive positions, with a suitable lookup structure.
+
+**What is overscan?** A small rendering buffer outside the visible
+range. It trades extra mounted work for preparation near the viewport.
+
+**How do you preserve focus and scroll position?** Use stable
+record identities, maintain suitable mounted focus targets or
+deliberately transfer focus, and correct the scroll offset when
+measurements move an anchor. Provide accessible alternatives.
+
+**When should you use a Web Worker?** When suitable computation can
+be separated from the main thread and its benefit justifies startup,
+message and memory costs. The worker cannot directly render the DOM.
+
+**Why might an aggregated chart be misleading?** A mean can conceal
+peaks and downsampling can lose meaningful patterns. Choose summaries
+and detail levels that match the question.
+
+## 34. Practical assignment and completion checklist
+
+Complete TaskSpace checkpoint 8.
+
+1. Use the filtering workshop. Explain why a local filter over one
+   loaded page cannot answer a global search question. Write the
+   authorized server query and deterministic ordering contract.
+2. Use the pagination workshop. Record page one and page two under
+   insertion and deletion. Explain the duplicate, the skipped item
+   and the limits of cursor consistency.
+3. Use the progressive feed workshop. Verify duplicate trigger
+   prevention, a failed page retry, a repeated item and a late
+   response after changing the query.
+4. Derive the fixed-height range for 10,000 records at scrollTop
+   4,000 pixels, viewport 240 pixels, row height 40 pixels and
+   overscan two. Expected range: indices 98 through 107 mounted,
+   ten elements.
+5. Compare 200 ordinary rows with the same virtual list. Inspect
+   actual mounted elements. Navigate the 10,000-row virtual and
+   paged modes using keyboard and touch or mouse.
+6. Run both variable-height policies. Verify the measured 40-pixel
+   correction and explain how to preserve a stable anchor.
+7. Run the real Worker experiment. Verify 50,000 matching records
+   and the expected first identifiers. Explain what the reported
+   computation time excludes.
+8. Compare chart averages and ranges. Explain why the 30ms peak
+   matters and what exact information was lost.
+9. Compare 600 retained records with a 150-record limit. Write a
+   reload and pinned-draft policy for older pages.
+10. Produce a short large-table and feed design: query contract,
+    ordering, continuation, state transitions, window geometry,
+    focus behavior, memory limits and verification plan.
+
+You have completed the chapter when you can explain and demonstrate
+the difference between fetching a record, retaining it, mounting
+its visual row and making that row visible, and can handle changes
+without losing correctness or accessibility.
+
+The next planned chapter is UI Architecture and Design Systems.
+It continues with responsive layouts, component contracts, tokens,
+composition, theming, forms and reusable accessible interfaces.
+
+## Further reading
+
+- [MDN: Array sort](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort)
+- [PostgreSQL: Row and array comparisons](https://www.postgresql.org/docs/current/functions-comparisons.html)
+- [MDN: Intersection Observer API](https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API)
+- [MDN: Resize Observer API](https://developer.mozilla.org/en-US/docs/Web/API/Resize_Observer_API)
+- [MDN: Using Web Workers](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers)
+- [MDN: aria-posinset](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-posinset)
+- [MDN: aria-setsize](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-setsize)
+- [W3C: ARIA Authoring Practices grid pattern](https://www.w3.org/WAI/ARIA/apg/patterns/grid/)

@@ -83,6 +83,16 @@ import {
   TransportDeliveryLab,
 } from "./resource-delivery-labs";
 import {
+  ChartAggregationLab,
+  CursorPaginationLab,
+  DatasetFilterLab,
+  DatasetRetentionLab,
+  DatasetWorkerLab,
+  FixedVirtualListLab,
+  ProgressiveFeedLab,
+  VariableHeightLab,
+} from "./large-datasets-labs";
+import {
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
@@ -168,6 +178,14 @@ export const handbookComponents: MDXComponents = {
   MediaDeliveryLab,
   ResourcePriorityLab,
   TransportDeliveryLab,
+  ChartAggregationLab,
+  CursorPaginationLab,
+  DatasetFilterLab,
+  DatasetRetentionLab,
+  DatasetWorkerLab,
+  FixedVirtualListLab,
+  ProgressiveFeedLab,
+  VariableHeightLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
