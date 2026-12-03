@@ -90,4 +90,14 @@ export const engineeringLabs: Readonly<Record<string, readonly EngineeringLab[]>
     ["lab-web-vitals", "Web Vitals", "WebVitalsLab"],
     ["lab-performance-budget", "Performance budgets", "PerformanceBudgetLab"],
   ],
+  "19.12": [
+    ["lab-edge-delivery","Edge delivery","EdgeDeliveryLab"],
+    ["lab-transport-delivery","HTTP transport","TransportDeliveryLab"],
+    ["lab-compression-delivery","Compression","CompressionDeliveryLab"],
+    ["lab-bundle-graph","Bundle graph","BundleGraphLab"],
+    ["lab-resource-priority","Resource priority","ResourcePriorityLab"],
+    ["lab-media-delivery","Images and fonts","MediaDeliveryLab"],
+    ["lab-asset-release","Asset releases","AssetReleaseLab"],
+    ["lab-delivery-scale","Delivery scale","DeliveryScaleLab"],
+  ],
 };

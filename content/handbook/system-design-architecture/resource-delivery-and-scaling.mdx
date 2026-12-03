@@ -1,0 +1,1253 @@
+---
+title: Resource Delivery and Scaling
+description: Learn how browsers receive assets efficiently, compare HTTP transport and CDN behavior, optimize bundles, images and fonts, and design safe releases at scale.
+---
+
+## 01. Why a fast application can still download slowly
+
+Asha opens a shopping website on a mobile connection. The product name
+appears, but the image takes a long time. The website is downloading
+a large editor that she will never use, a font with unnecessary
+characters, and several optional scripts.
+
+Ravi has another problem in TaskSpace. A new release is deployed while
+his old browser tab remains open. When he opens the task editor, its
+JavaScript file is missing.
+
+Both problems concern resource delivery. We need to send the right
+bytes at the right time, reuse eligible responses, protect private
+data, and keep deployed documents compatible with their assets.
+
+**Prerequisites:** basic Hypertext Markup Language (HTML), Cascading
+Style Sheets (CSS), JavaScript modules, Hypertext Transfer Protocol
+(HTTP), browser requests and caching. Review
+[Rendering, Routing and Navigation](/learn/system-design-architecture/rendering-routing-and-navigation),
+[Browser Rendering and Performance](/learn/system-design-architecture/browser-rendering-and-performance),
+and [Caching and Invalidation](/learn/system-design-architecture/caching-and-invalidation).
+
+By the end you can compare delivery paths, explain transport differences,
+calculate transfer estimates, inspect module dependencies, choose image
+and font candidates, prioritize resources, and design a safe asset
+release and delivery budget.
+
+The eight workshops use fictional data and deterministic steps. They
+do not run a real network, bundler or billing system. A separate
+Node.js example measures actual compressed bytes locally.
+
+## 02. What is a web resource?
+
+A resource is something the application obtains or uses, such as
+a document, stylesheet, script, image, font or data response.
+
+Think of building a desk. You need the desk top, legs, screws and
+tools. Some parts are necessary before you can use the desk; others,
+such as an optional decoration, can arrive later.
+
+A web page has similar dependencies. The browser may need its document
+before discovering a stylesheet, and an application script may import
+another module. A product image may be visible before the optional
+reviews feature becomes ready.
+
+A Uniform Resource Locator (URL) identifies a resource's location
+and related information. Two distinct URLs can represent different
+versions of a file. A request for a URL can be answered by an
+eligible browser cache, a shared cache, or an origin service.
+
+Separate three questions:
+
+- Which bytes does the current user need?
+- Where can the browser obtain them safely?
+- When should it obtain them?
+
+Reducing bytes without preserving correct behavior is not an
+optimization. A missing required stylesheet may produce a smaller
+download and a broken interface.
+
+## 03. Follow a request through the delivery path
+
+When a browser needs a resource and cannot use a fresh local copy,
+it may resolve the hostname using the Domain Name System (DNS).
+It establishes or reuses a suitable network connection, sends an
+HTTP request, waits for a response and receives the body.
+
+Transport Layer Security (TLS) protects communication in transit
+for ordinary HTTPS requests. HTTPS means Hypertext Transfer
+Protocol Secure. Connection setup and name resolution can be
+avoided or shortened when appropriate prior state is reusable.
+The exact steps depend on the protocol, caches and environment.
+
+The origin is the authoritative service for the representation.
+For a static asset it may be storage behind a web server. For a
+private task response it may be an application that authorizes the
+request and reads data.
+
+An intermediary may sit between browser and origin. It can forward
+requests, cache eligible representations or perform other configured
+work. Its existence does not remove the need for access control.
+
+<StepVisualizer
+  title="From an empty browser cache to a delivered image"
+  steps={[
+    { title: "Discover", description: "Asha's document references a keyboard image. The browser needs its bytes.", state: [{ label: "Resource", value: "keyboard.a1.webp" }] },
+    { title: "Connect", description: "Use a suitable existing connection or resolve and establish one.", state: [{ label: "Destination", value: "Delivery host" }] },
+    { title: "Request", description: "The browser requests the image. A delivery edge checks whether it has an eligible copy.", state: [{ label: "Cache state", value: "First request misses" }] },
+    { title: "Respond", description: "The origin supplies the representation. The edge may store it under the cache policy.", state: [{ label: "Response", value: "Public image bytes" }] },
+    { title: "Display", description: "The browser decodes the received image and performs the needed rendering work.", state: [{ label: "User result", value: "Keyboard image visible" }] },
+  ]}
+/>
+
+This is a conceptual sequence, not a promise that every request repeats
+every step. Some resources are discovered concurrently, connections
+are reused, and streaming permits processing before the entire body
+has arrived.
+
+## 04. Content Delivery Network (CDN)
+
+A Content Delivery Network (CDN) is a distributed delivery system
+that can serve resources through infrastructure closer to users
+in network terms. A delivery location is often called an edge.
+The origin remains the source of the authoritative representation.
+
+Imagine a publisher with one central warehouse and several regional
+bookshops. A bookshop can keep copies of popular books. A local
+customer need not wait for every book to arrive from the warehouse.
+
+For a web application, the edge may have a reusable public image,
+script or document. Serving an eligible cached copy can reduce
+origin work and network distance. The exact benefit depends on
+routing, cache state, capacity and the user's connection.
+
+A CDN is not automatically a cache for every response. Some requests
+must be forwarded, some can be validated, and some may be processed
+according to a service-specific edge policy. A geographically near
+edge is not a guarantee of low latency.
+
+Use the earlier caching chapter to understand freshness, validators,
+cache keys and invalidation. Here we focus on the delivery consequences.
+
+## 05. Edge hits, misses and private responses
+
+<div id="lab-edge-delivery" className="engineering-lab-anchor">
+  <EdgeDeliveryLab />
+</div>
+
+Start with Forward every request. Asha requests a keyboard image,
+and the edge forwards it. Ravi later requests the same image.
+The edge forwards again. Two visitors produce two origin reads
+in this fixture.
+
+Choose Fresh public cache. Asha's request fills the eligible cache.
+Ravi's equivalent request finds the fresh copy. Both browsers
+receive the public image, but the origin prepares only one response.
+
+Choose Expired public entry. The second request needs an origin
+check in this model. In a real system, an expired copy might be
+validated using an Entity Tag (ETag) or another validator. A
+successful validation can avoid downloading the entire body again.
+
+Finally choose Private task response. Asha and Ravi receive their
+own authorized records. A shared cache must not reuse one person's
+private response for another person. The service still validates
+identity and access to the task.
+
+A cache hit means an eligible response was reused; a miss means
+the cache could not satisfy the request with such a response.
+Real delivery services may distinguish fresh hits, stale hits,
+revalidation and other outcomes. Read the service's documented
+definitions before comparing hit-rate dashboards.
+
+## 06. Design cache keys and freshness deliberately
+
+A cache key determines which requests can share a stored response.
+The target URL is an important input. Request method, representation
+selection and configured variation can also matter.
+
+For example, the same document URL may offer different languages.
+If the service selects a representation from a request header,
+its cache behavior must respect that variation. The Vary response
+header identifies relevant request-header fields for HTTP caching.
+Do not assume a shared cache automatically understands every
+application-specific difference.
+
+Consider these teaching response policies:
+
+```http
+Cache-Control: public, max-age=31536000, immutable
+```
+
+This can suit a public asset whose URL changes whenever its
+bytes change. It allows long freshness and indicates the
+representation will not change during that freshness period.
+Do not use it for a stable document URL whose contents are
+updated frequently.
+
+```http
+Cache-Control: no-cache
+ETag: "catalogue-v7"
+```
+
+Despite its name, no-cache allows storage when otherwise permitted,
+but requires successful validation before reuse. The Entity Tag
+can help a cache check whether its representation is still current.
+
+```http
+Cache-Control: private, no-store
+```
+
+This example requests no storage and identifies the response as
+private. It can be appropriate for sensitive user-specific data,
+according to the application's policy. Headers are not a replacement
+for authentication, authorization or protection of other data stores.
+
+Do not insert credentials into a cache key as a quick fix for an
+unsafe public cache. Design identity boundaries, choose a deliberate
+storage policy and test two distinct user sessions.
+
+## 07. Latency, bandwidth and throughput
+
+Latency is the time taken for communication or an operation.
+Round-Trip Time (RTT) describes a round trip between communicating
+endpoints. Bandwidth describes a capacity for carrying data.
+Throughput describes the rate actually achieved.
+
+Imagine sending packages along a road. Distance and travel time
+affect how soon a package arrives. Road capacity affects how many
+packages can travel over time. A wide road does not eliminate the
+travel time to a distant warehouse.
+
+A bit represents a binary digit. A byte contains eight bits.
+A kibibyte (KiB) contains 1,024 bytes. A megabit per second
+(Mbit/s) normally means one million bits per second.
+
+For a 240 KiB response on an ideal 2 Mbit/s link:
+
+```text
+Body bytes = 240 × 1024 = 245760
+Body bits  = 245760 × 8 = 1966080
+Body transfer time = 1966080 / 2000000 seconds
+                   = about 983 milliseconds
+```
+
+This is a transfer-only estimate. It excludes connection setup,
+request waiting, headers, retransmission, server work, processing
+and other traffic. Actual achieved throughput can be lower than
+the link's nominal rate.
+
+A small resource may still arrive late if it is discovered late
+or needs several dependent requests. A large response may remain
+slow even with low RTT. Investigate which part matters.
+
+## 08. HTTP/1.1: requests and connections
+
+HTTP describes request and response semantics. Different HTTP
+versions carry those semantics using different message and
+transport designs.
+
+HTTP/1.1 commonly uses persistent connections, so a browser can
+reuse a connection for later requests. On one non-pipelined
+connection, a later response must wait for the earlier request's
+response to finish before its own exchange proceeds.
+
+Browsers can use multiple connections. This means an HTTP/1.1
+page is not necessarily downloading every file one after another.
+Connection limits, setup costs and bandwidth still affect delivery.
+
+Transmission Control Protocol (TCP) provides a reliable ordered
+byte stream. Missing data must be recovered before later bytes
+can be delivered in order to the consuming application. On a
+connection with one active response, loss can delay that response
+and later exchanges using the same connection.
+
+A useful legacy optimization was grouping very small files to
+reduce repeated request overhead. Modern delivery does not make
+request count irrelevant, but the best grouping can change with
+multiplexing, caching and the application's dependency graph.
+
+## 09. HTTP/2: multiplexing
+
+HTTP/2 can carry several logical streams over a connection.
+Multiplexing means that data for different streams can share
+the connection, rather than requiring one complete response
+before another begins.
+
+Imagine one road with packages for three customers traveling
+together. Different packages can arrive during the same period.
+The application does not have to finish one entire delivery
+before starting another.
+
+However, HTTP/2 uses TCP. If an earlier TCP segment is missing,
+later bytes on that connection may have to wait for recovery
+before the HTTP/2 layer receives them. This is a form of
+transport-level head-of-line blocking.
+
+HTTP/2 also uses header compression and binary framing. These
+reduce or organize particular protocol overheads. They do not
+make JavaScript parsing, image decoding or main-thread rendering
+free.
+
+A new connection and an existing connection have different costs.
+Measure the actual request protocol, connection reuse, network
+conditions and resource priorities.
+
+## 10. HTTP/3: independent QUIC streams
+
+HTTP/3 carries HTTP over QUIC, a transport protocol that uses
+User Datagram Protocol (UDP) underneath. QUIC provides reliable
+streams and integrates secure connection establishment.
+
+The important distinction in this lesson is stream delivery.
+A lost piece of data on one QUIC stream does not necessarily
+prevent delivery of available ordered data on another independent
+stream. This can reduce a particular cross-stream blocking
+problem seen with HTTP/2 over TCP.
+
+It does not mean loss becomes free or every other resource
+continues at full speed. Streams share congestion-control
+constraints and connection resources. A lost packet can contain
+data for more than one stream. Additional protocol dependencies
+can also affect progress.
+
+HTTP/3 can be beneficial on some networks. A client or network
+may not support a usable HTTP/3 path, and fallback can be
+necessary. Choose based on support and measured outcomes rather
+than claiming one version always wins.
+
+<div id="lab-transport-delivery" className="engineering-lab-anchor">
+  <TransportDeliveryLab />
+</div>
+
+The example has one already-open connection and three known
+resources: stylesheet, product image and application script.
+Step to Other stream. In the HTTP/1.1 model, the current image
+response is delayed and the script is queued. In the HTTP/2
+model, missing TCP bytes delay later stream data. In the HTTP/3
+model, the independent script stream completes while the image
+waits for recovery.
+
+The timeline is fictional, with deliberately chosen conditions.
+It is not a benchmark or a universal comparison of the protocols.
+Consult the Request for Comments (RFC) specifications for precise
+protocol behavior.
+
+## 11. Compression: send fewer bytes without changing content
+
+Compression represents data using fewer bytes when its structure
+allows it. Lossless compression means the original bytes can
+be recovered exactly.
+
+Think of writing a repeated phrase using a short symbol and
+a legend. The reader can reconstruct the full phrase. Real
+compression algorithms use much more sophisticated techniques.
+
+Gzip and Brotli are widely used content encodings for web text.
+HTML, CSS, JavaScript and JavaScript Object Notation (JSON)
+often contain repeated patterns that can compress well.
+
+A browser can advertise supported encodings in a request:
+
+```http
+Accept-Encoding: gzip, br
+```
+
+A service can select an acceptable representation and identify it:
+
+```http
+Content-Type: application/javascript
+Content-Encoding: br
+Vary: Accept-Encoding
+```
+
+Content-Type describes the media type of the decoded representation.
+Content-Encoding describes an encoding applied to the representation.
+The Vary field helps caches distinguish responses selected using
+the encoding preference.
+
+The service must respect the actual negotiation, including any
+quality values and forbidden encodings. Do not always send Brotli
+without checking support. The browser decodes the content before
+using it as JavaScript.
+
+## 12. Gzip, Brotli and transfer estimates
+
+<div id="lab-compression-delivery" className="engineering-lab-anchor">
+  <CompressionDeliveryLab />
+</div>
+
+The fictional original document is 240 KiB. Gzip produces
+88 KiB, and Brotli produces 72 KiB in this chosen model.
+Every decoded representation contains the same original bytes.
+
+On the example 2 Mbit/s link, the estimated transfer-only times
+are 983 ms, 360 ms and 295 ms respectively. The Brotli fixture
+saves 70 percent of the original bytes.
+
+Those sizes are invented to teach the relationship between bytes
+and transfer time. Actual ratios depend on content, compression
+settings and implementation. Some images and video formats are
+already compressed; another compression pass may save little
+or even add overhead.
+
+Compression does not necessarily reduce the decoded JavaScript's
+parsing or execution cost. A highly compressible large script
+can remain expensive to execute. Consider both network transfer
+and runtime work.
+
+Precompression prepares encoded files ahead of requests. It
+can avoid repeating expensive compression on a busy service.
+Dynamic responses may use suitable asynchronous or streaming
+compression. Evaluate the trade-off between computation,
+response delay and bytes saved.
+
+Sensitive responses require special care: compression combined
+with attacker-influenced content and observable sizes can create
+information leaks in some contexts. Follow security guidance
+for those responses rather than applying one compression rule
+to all content.
+
+## 13. Run an actual compression experiment
+
+From the repository root using Node.js 24, run:
+
+```bash
+node examples/delivery/compression.mjs
+```
+
+The included local example creates 120 fictional product
+records. It converts their JSON text to bytes and compresses
+the same original byte buffer with Gzip and Brotli.
+
+The central operations are:
+
+```js
+import { Buffer } from "node:buffer";
+import {
+  brotliCompressSync,
+  brotliDecompressSync,
+  gzipSync,
+  gunzipSync,
+} from "node:zlib";
+
+const original = Buffer.from(
+  JSON.stringify([{ name: "Keyboard", price: 1499 }]),
+  "utf8",
+);
+
+const gzip = gzipSync(original);
+const brotli = brotliCompressSync(original);
+
+console.log(original.length, gzip.length, brotli.length);
+console.log(gunzipSync(gzip).equals(original));
+console.log(brotliDecompressSync(brotli).equals(original));
+```
+
+The Buffer contains encoded text bytes. Each compression
+function creates a new buffer. The length property reports
+its number of bytes. The decompression functions recover the
+content, and equals compares the original and recovered bytes.
+
+The equality checks should both be true. The tiny single-record
+example may not compress well because encoding overhead matters.
+The runnable catalogue has much more repeated text. Change its
+product count and descriptions, then compare the measured
+sizes instead of assuming a universal winning encoding.
+
+The example is intentionally small and synchronous. Production
+services should not block their execution thread compressing
+large bodies on every request. This is a local byte measurement,
+not a measurement of network transfer, server throughput or
+page speed.
+
+## 14. JavaScript modules and the bundle graph
+
+A module is a unit of code with its own exports and imports.
+A module dependency exists when one module needs another.
+A bundler analyzes and transforms modules into deliverable
+outputs.
+
+Imagine a recipe book. A meal recipe refers to a sauce recipe,
+which refers to a spice mixture. To prepare the meal you need
+the relevant recipes and their dependencies, not every recipe
+the publisher has ever written.
+
+```js
+// format.js
+export function formatTask(task) {
+  return task.title.trim();
+}
+
+export function makeReport(tasks) {
+  return tasks.map(formatTask).join("\n");
+}
+```
+
+```js
+// board.js
+import { formatTask } from "./format.js";
+
+export function showTitle(task) {
+  return formatTask(task);
+}
+```
+
+The board imports formatTask. It does not directly use makeReport.
+If a build tool can establish that the unused function is
+unnecessary and can safely remove it, the delivered code
+may become smaller.
+
+A module graph shows entry points, modules and dependency edges.
+Inspect it to find unexpectedly expensive dependencies, shared
+modules, duplicated packages and unnecessary client entry points.
+Not every source file becomes a separate output file.
+
+A chunk is a generated unit of delivery. One chunk may contain
+many modules. A module used by two routes may be assigned to
+a shared chunk, duplicated or organized another way by the
+build tool. Do not estimate actual bundle size simply by
+counting source files.
+
+## 15. Minification and tree shaking
+
+Minification transforms code into a smaller representation
+while attempting to preserve its intended behavior. It can
+remove unnecessary whitespace and shorten some names.
+
+Tree shaking removes code that static analysis and the build
+configuration establish is unused and safe to omit. Static
+ECMAScript Module (ESM) imports and exports can help a bundler
+reason about dependencies. ECMAScript is the standardized
+language specification underlying JavaScript.
+
+The two optimizations are different. Minification can make
+necessary code smaller. Tree shaking can remove an unnecessary
+part entirely. Neither is the same as network compression.
+
+Some code has side effects: importing or evaluating it changes
+something beyond returning an ordinary value. For example:
+
+```js
+import "./theme.css";
+```
+
+This import is necessary for its stylesheet behavior even
+though the code does not assign an imported variable.
+
+Incorrectly telling a bundler that every module has no side
+effects can remove required initialization or stylesheet
+imports. Package metadata and build tools have specific
+rules for identifying side effects. Do not blindly mark a
+whole package as side-effect-free.
+
+Test the built application, not just a development server.
+A missing theme, registration or initialization is a
+correctness failure even when bundle size improves.
+
+## 16. Code splitting, dynamic imports and shared dependencies
+
+Code splitting changes when necessary code is delivered.
+For example, TaskSpace's board needs to display task titles,
+but a heavy editor may be needed only after a task is opened.
+
+```js
+async function openEditor(task) {
+  const module = await import("./editor.js");
+  module.showEditor(task);
+}
+```
+
+The dynamic import returns a promise for the module. A
+bundler can use a suitable dynamic import as a splitting
+boundary. The function waits for the module before opening
+the editor.
+
+In production, display a meaningful pending state, handle
+import errors, and confirm that the user still wants the
+editor when the operation completes. The example assumes
+the module exists and the task is authorized.
+
+If every user immediately opens the editor, deferring it may
+create unnecessary waiting on the common path. If only a
+small fraction opens it, deferring can avoid a large initial
+download for others.
+
+Shared dependencies matter. A board and editor may both need
+a formatting module. A build can reuse an appropriate shared
+chunk. Too many small chunks can add scheduling and dependency
+costs; one giant bundle can delay useful content and reduce
+cache reuse after small updates.
+
+<div id="lab-bundle-graph" className="engineering-lab-anchor">
+  <BundleGraphLab />
+</div>
+
+Inspect the seven fictional assets. The full plan contains
+176 KiB of feature code and styles. Remove the unused 34 KiB
+report helper and 142 KiB remain. Split the 72 KiB editor and
+the initial group becomes 70 KiB, with 72 KiB deferred.
+Opening the editor requires those deferred bytes.
+
+The incorrect side-effect plan removes the required 6 KiB
+theme as well. Its initial group is 64 KiB but the theme
+is missing. Do not accept the smaller result as a correct
+build.
+
+The model excludes runtime, compression and output overhead.
+Use the real production build's bundle information and network
+measurements to verify any change.
+
+## 17. CSS delivery and unused styles
+
+Stylesheets contribute to the visual presentation and can
+affect when the browser paints useful content. A large stylesheet
+may contain rules for routes that the current user does not need.
+
+Organize styles around meaningful features and shared design
+tokens. A build tool may remove or split some unused styles,
+depending on its configuration. However, a runtime-generated
+class name, a dynamic component or a theme can make an
+apparently unused rule necessary.
+
+Do not delete a rule solely because a single coverage recording
+did not use it. Test multiple routes, error states, appearance
+themes, responsive layouts, hover, keyboard focus and open
+dialogs.
+
+Inlining a small amount of genuinely critical CSS may reduce
+some dependency delays. Inlining everything can enlarge HTML,
+duplicate bytes across pages and complicate caching or content
+security policy. Use measurements to decide.
+
+## 18. Discover important resources early
+
+Resource discovery means finding a URL the browser may need.
+A visible product image referenced directly in the initial
+HTML can be discovered earlier than an image whose URL appears
+only after several scripts and API requests.
+
+Consider these two conceptual paths:
+
+```text
+Document → product image
+Document → application script → product data → product image
+```
+
+The second path may be necessary for some interfaces, but
+it adds dependencies before the image can be requested.
+It is especially relevant when the image is the Largest
+Contentful Paint (LCP) candidate.
+
+Use the earlier rendering chapter to choose an appropriate
+initial representation. Do not fetch every private image
+or personalized resource in advance merely to shorten a
+waterfall. Authorization, current user intent and useful
+content remain important.
+
+The browser's loading scheduler considers available resources
+and their priorities. A priority hint expresses a preference;
+it is not an unconditional guarantee of request order.
+
+## 19. Preload, prefetch, preconnect and DNS prefetch
+
+The names sound similar, but the intentions differ.
+
+| Hint | Purpose | Typical example |
+| --- | --- | --- |
+| Preload | Fetch an important resource for the current page | A critical font discovered late |
+| Prefetch | Speculatively fetch a resource for a likely future use | Next page content |
+| Preconnect | Prepare a connection to an important origin | Known asset host |
+| DNS prefetch | Resolve a hostname early | A likely external origin |
+
+These are ordinary illustrative HTML hints:
+
+```html
+<link
+  rel="preload"
+  href="/fonts/interface.woff2"
+  as="font"
+  type="font/woff2"
+  crossorigin
+/>
+<link rel="prefetch" href="/next-page" />
+<link rel="preconnect" href="https://assets.example.com" crossorigin />
+<link rel="dns-prefetch" href="//assets.example.com" />
+```
+
+The preload's as value identifies its destination type.
+The font's cross-origin request mode must match the eventual
+font request for effective reuse, including appropriate
+anonymous mode for fonts. A mismatched preload can cause
+another download or fail to be reused.
+
+Prefetch is speculative. Browser support, scheduling, cache
+reuse and privacy restrictions vary. A framework's route
+prefetch may have different behavior from an HTML hint.
+Do not assume every prefetched response will be reused.
+
+Preconnect can prepare more than name resolution, while
+DNS prefetch concerns the name resolution step. Preparing
+many unused connections consumes resources. Connections may
+expire before the intended request arrives.
+
+Use these hints sparingly, choose likely critical resources,
+and inspect the actual network recording. They are not
+commands to download everything at maximum priority.
+
+## 20. Network waterfalls and priority trade-offs
+
+A network waterfall displays requests across time. It helps
+identify late discovery, connection setup, waiting for the
+first response byte, response transfer and dependent requests.
+The exact timing categories depend on the measurement tool.
+
+<div id="lab-resource-priority" className="engineering-lab-anchor">
+  <ResourcePriorityLab />
+</div>
+
+This fixture uses one transfer slot at one KiB per millisecond.
+All resources are known at the beginning. The optional analytics
+script is 90 KiB, the stylesheet 30 KiB, the application
+script 60 KiB, the main image 100 KiB and the unused next-page
+prefetch 80 KiB.
+
+With optional work first, the main image finishes at 280 ms.
+With current-page work first, it finishes at 130 ms. With
+the unused prefetch placed first, it finishes at 210 ms.
+
+Compare the bars on their common time scale. Earlier optional
+work uses the same limited transfer slot. The current-page-first
+case also avoids 80 KiB of unused prefetch in this model.
+
+Real browsers can multiplex, change priorities and use multiple
+connections. These are not measured LCP times. A resource finishing
+its network transfer still needs suitable decoding, styling
+and rendering.
+
+A fetchpriority attribute can express the relative importance
+of an eligible resource. For example, a known primary product
+image might use fetchpriority="high". Raising every resource
+to high priority defeats the purpose. Verify the browser's
+actual behavior.
+
+## 21. Lazy loading and eager loading
+
+Eager loading obtains a resource as part of the current
+loading path. Lazy loading delays it until an appropriate
+condition is met, such as approaching the viewport or
+opening a feature.
+
+Imagine preparing the first page of a catalogue for a
+customer while storing the rest nearby. The customer gets
+the content they need now and can obtain later content
+when required.
+
+For a long product list, below-the-fold images may be
+suitable for native image lazy loading. The fold is a
+colloquial name for the lower edge of the initially visible
+viewport. Do not lazy-load the likely main LCP image simply
+because lazy loading sounds faster.
+
+```html
+<img
+  src="/images/keyboard.webp"
+  width="800"
+  height="600"
+  alt="Compact mechanical keyboard"
+  fetchpriority="high"
+/>
+<img
+  src="/images/keyboard-detail.webp"
+  width="800"
+  height="600"
+  alt="Close view of the keyboard keys"
+  loading="lazy"
+/>
+```
+
+The first image is assumed important to the current view.
+The second is assumed further down the page. The dimensions
+provide an intrinsic aspect ratio, helping reserve space.
+Alternative text describes meaningful image content.
+
+The browser decides when to fetch lazy resources according
+to its implementation and conditions. A feature must still
+handle failed loads. Do not hide important content from
+users who navigate using a keyboard or assistive technology.
+
+## 22. Responsive image sizes and device pixel ratio
+
+A CSS pixel is a logical layout unit. An image file contains
+a grid of image pixels. Device Pixel Ratio (DPR) describes
+the relation between device pixels and CSS pixels under
+the relevant display conditions.
+
+Suppose a product image occupies a 320 CSS-pixel slot on
+a display with DPR 2. A simple target is around 640 image
+pixels across. Delivering a 2,400-pixel image may spend
+far more bytes than the small view needs.
+
+Responsive image markup offers candidates:
+
+```html
+<img
+  src="/images/keyboard-800.webp"
+  srcset="
+    /images/keyboard-480.webp 480w,
+    /images/keyboard-800.webp 800w,
+    /images/keyboard-1600.webp 1600w
+  "
+  sizes="(max-width: 600px) 320px, 800px"
+  width="800"
+  height="600"
+  alt="Mechanical keyboard"
+/>
+```
+
+The w descriptors state candidate image widths. The sizes
+attribute describes the expected display slot under the
+given conditions. The example assumes matching CSS layout
+and a consistent aspect ratio. A real responsive layout
+must supply sizes that reflect its actual slot, including
+very narrow screens.
+
+The browser uses its information about the slot, density
+and conditions to choose an appropriate candidate. It is
+not required to follow the exact simple selection formula
+used in our workshop.
+
+The picture element can provide alternative sources for
+format support or different crops. Choose a format and
+quality level appropriate to the content. WebP and AVIF
+can reduce bytes for suitable images; AVIF refers to the
+AV1 Image File Format. Joint Photographic Experts Group
+(JPEG) and Portable Network Graphics (PNG) remain useful
+in appropriate situations.
+
+Do not assume one format is best for every asset. Compare
+quality, size, decode cost and browser support. Scalable
+Vector Graphics (SVG) can be useful for appropriate icons
+and illustrations.
+
+## 23. Font delivery and readable text
+
+A web font is a downloadable typeface resource. Web Open
+Font Format 2 (WOFF2) is a common compressed web font format.
+
+A font file can include many glyphs, weights and styles.
+A glyph is a visual form used to represent a character
+or related text shape. Subsetting creates a font with a
+selected set of supported characters or other font data.
+
+A site supporting Hindi and English must not remove
+Devanagari characters merely to produce a smaller font.
+A subset must preserve the characters, shaping behavior,
+styles and accessibility needs of the supported content.
+
+```css
+@font-face {
+  font-family: Interface;
+  src: url("/fonts/interface.woff2") format("woff2");
+  font-display: swap;
+}
+
+body {
+  font-family: Interface, system-ui, sans-serif;
+}
+```
+
+The custom font is declared with its source. The fallback
+font family provides text when the custom font is unavailable
+or not ready. The swap policy permits fallback text to
+appear early and the custom font to replace it when available,
+under the browser's font-display behavior.
+
+Different fallback font metrics can cause text to move when
+the custom font arrives. Choose a suitable fallback, inspect
+line wrapping and layout shifts, and use compatible metric
+adjustments when justified. A font that arrives sooner is
+not useful if its glyphs are missing.
+
+Avoid preloading every possible weight and style. Measure
+which files the current route uses. Respect font licensing.
+
+<div id="lab-media-delivery" className="engineering-lab-anchor">
+  <MediaDeliveryLab />
+</div>
+
+The original fixture downloads a 2,400-pixel image of
+460 KiB and a 96 KiB font. A 320 CSS-pixel phone with DPR 1
+selects the 480-pixel candidate in the model. The same slot
+with DPR 2 selects 800 pixels. A desktop slot of 800 pixels
+with DPR 2 selects 1,600 pixels.
+
+The optimized phone fixture combines the 78 KiB image and
+32 KiB font, for 110 KiB rather than 556 KiB. It reserves
+image space and shows fallback text early.
+
+All sizes are fictional. The real decision depends on image
+quality, font characters, browser selection and measured
+layout stability.
+
+## 24. Third-party scripts and competing resources
+
+A third-party resource is supplied by another organization
+or service outside the application's direct first-party
+delivery boundary. Examples include analytics, maps, chat
+widgets and video players.
+
+A third-party script can consume network capacity, execute
+on the main thread, introduce more requests, and access
+information according to its execution context and permissions.
+The cost includes more than the script's transfer size.
+
+Start by asking whether the feature is essential for this
+route. A map on a delivery tracking page may be essential.
+A promotional widget on every task editor may not be.
+
+Load optional features when they are needed and permitted.
+A user who declines optional tracking should not receive
+the tracking script simply because it was prefetched early.
+Follow the application's privacy and consent requirements.
+
+For classic external scripts, async allows execution when
+the script is available, while defer normally preserves
+document order for deferred classic scripts and executes
+after document parsing. Module scripts have their own
+default behavior and dependency processing. These attributes
+do not eliminate CPU work.
+
+A third-party failure must not prevent the main application
+from working unless that dependency is truly essential.
+Use suitable timeouts, isolation and fallbacks. Review
+security controls, including Content Security Policy (CSP)
+and Subresource Integrity (SRI) where applicable. We will
+study these controls more deeply in the security chapter.
+
+## 25. Asset versioning and cache busting
+
+Asset versioning makes a resource's identity reflect a
+specific version. A build may include a content hash in
+an asset filename. A hash is a value computed from data;
+in this setting it helps distinguish changed output.
+
+```text
+Release A:
+  document → editor.a1.js
+
+Release B:
+  document → editor.b2.js
+```
+
+The short suffixes are illustrative version identifiers,
+not real secure hashes. In a production build, use the
+build system's supported asset naming and integrity
+mechanisms.
+
+If the file's bytes change, the new document references
+a different immutable URL. This is called cache busting:
+the updated representation has a new cache identity instead
+of relying on the old cached bytes being overwritten.
+
+Do not overwrite the contents of an existing immutable
+asset URL. Keep its bytes consistent with the document
+that references it.
+
+A stable document URL usually needs a different freshness
+policy from hashed assets. It may need revalidation or
+a short freshness period, depending on its publication
+and personalization requirements.
+
+## 26. Safe deployments and old browser tabs
+
+<div id="lab-asset-release" className="engineering-lab-anchor">
+  <AssetReleaseLab />
+</div>
+
+Ravi opens release A. Its editor is split into a separate
+file and has not been downloaded yet. Release B goes live
+with a different editor filename.
+
+If release A's file is deleted, Ravi's old tab may request
+an uncached URL that no longer exists. The route reports
+a local error. Repeatedly requesting the same permanently
+missing file does not repair the version mismatch.
+
+Choose Retain compatible chunks. The old document still
+obtains the asset it was built to use. A deployment should
+publish the new assets before making new documents depend
+on them, and retain compatible old assets within a planned
+window.
+
+The compatibility window must account for storage cost,
+cache policy, active tabs, rollback needs and service
+compatibility. Retaining a frontend file does not guarantee
+that a newly deployed API still supports the old client.
+Plan compatible contracts separately.
+
+When a truly obsolete release requires recovery, protect
+unsaved work, explain the update, and provide a guarded
+reload path. Avoid infinite automatic reloads or silently
+discarding the user's draft.
+
+Rollback should select a known working document and its
+matching assets and service contracts. Test deployment,
+rollback and old-tab scenarios in a controlled environment.
+
+## 27. Delivery at scale: distinguish origin and browser traffic
+
+Suppose TaskSpace has one million visits. For a small
+capacity example, assume one aggregate public response
+per visit, 600 KiB each, no browser cache and no retries.
+
+One decimal gigabyte (GB) is one billion bytes. The
+browser-facing delivery is:
+
+```text
+1,000,000 × 600 × 1024 / 1,000,000,000
+= 614.4 GB
+```
+
+With no shared cache, the example origin also transfers
+614.4 GB. If the edge hit rate is 90 percent, only
+100,000 requests reach the origin under the fixture's
+assumptions. Origin transfer becomes 61.44 GB.
+
+The browser-facing transfer is still 614.4 GB. A fresh
+edge hit does not make the visitor's download disappear.
+A browser-cache hit can change that part of the model,
+but we deliberately exclude browser caching here.
+
+If the response is optimized to 200 KiB with the same
+90 percent hit rate, browser-facing transfer becomes
+204.8 GB and origin transfer becomes 20.48 GB.
+
+A real page requests many resources of different sizes.
+The request hit ratio and byte hit ratio can differ.
+Do not multiply every byte by a single request hit rate
+unless the assumptions justify it.
+
+## 28. Delivery costs and capacity decisions
+
+<div id="lab-delivery-scale" className="engineering-lab-anchor">
+  <DeliveryScaleLab />
+</div>
+
+The fictional price model charges ₹2 per decimal GB of
+browser-facing transfer and ₹5 per GB of origin transfer.
+These are teaching values, not current hosting prices or
+a prediction of an actual invoice.
+
+| Strategy | Browser-facing GB | Origin GB | Fictional cost |
+| --- | --- | --- | --- |
+| No shared cache, 600 KiB | 614.4 | 614.4 | ₹4,300.80 |
+| 90% edge hit, 600 KiB | 614.4 | 61.44 | ₹1,536.00 |
+| 90% edge hit, 200 KiB | 204.8 | 20.48 | ₹512.00 |
+
+The workshop also counts an optional 100 KiB third-party
+script separately. Loading it for one million visits uses
+102.4 GB of visitor transfer. Loading it only for the
+fictional 20 percent of eligible visits uses 20.48 GB.
+These bytes are excluded from the public-transfer cost
+formula in this example.
+
+A real estimate must consider request fees, compute,
+storage, image transformations, cache revalidation,
+private data, invalidation, regional rates and other
+provider-specific rules. Some delivery plans bundle
+certain costs rather than charging these two paths
+separately. Use current provider documentation for an
+actual deployment decision.
+
+A cache hit rate is not a guarantee of origin safety.
+After a popular resource expires, many edges or users
+may request it at once. Depending on the infrastructure,
+request coalescing, origin shielding and deliberate
+freshness policies can reduce repeated work. Capacity
+planning must also cover cold caches and failures.
+
+## 29. Debug delivery with browser developer tools
+
+Use a site you control. Open the Network panel and
+record a cold visit under a defined device and network
+profile. A cold visit has little or no useful cached
+state for the resources being investigated.
+
+Inspect the main document, CSS, JavaScript, images and
+fonts. Check which requests start late, which are large,
+which depend on other requests, and which are served
+from cache. The protocol, initiator, priority, timing
+and response-header views can help explain the result.
+
+Compare transferred size with decoded resource size.
+Inspect Content-Encoding, Cache-Control, Age and relevant
+cache indicators. A CDN may provide its own diagnostic
+headers, but their names and meanings are service-specific.
+Do not infer an origin hit solely from one unfamiliar header.
+
+Repeat with a warm visit and a realistic route navigation.
+Inspect the production bundle or build reports. Check
+whether a deferred feature really waits until it is
+needed, whether required CSS remains present and whether
+shared modules are reused.
+
+Run the previous chapter's performance investigation
+too. A smaller file can still cause a long main-thread
+task. Measure the user-facing loading and interaction
+experience, not only transfer totals.
+
+## 30. TaskSpace checkpoint 7: a safe delivery architecture
+
+High-Level Design (HLD) describes the major responsibilities.
+Low-Level Design (LLD) describes concrete resource contracts,
+identities and transitions.
+
+For TaskSpace, public handbook documents and immutable
+assets can use appropriate shared delivery policies.
+Private workspaces, task lists and drafts require explicit
+authorization and storage boundaries.
+
+The initial board needs its current styles, task list
+and relevant controls. A heavy editor can be split when
+measurements justify it. Optional widgets should not
+compete with useful content or violate consent requirements.
+
+| Boundary | Design decision | Verification |
+| --- | --- | --- |
+| Public assets | Content-versioned URLs and eligible caching | Correct bytes across releases |
+| Private data | Authorized service and private response policy | Separate user sessions |
+| Board bundle | Required modules and shared dependencies | Production build and behavior |
+| Editor | Deferred loading with pending and error states | Slow import and old-tab tests |
+| Product media | Appropriate candidate sizes and layout space | Phone and desktop |
+| Optional scripts | Intent, privacy and failure policy | No premature requests |
+| Delivery budget | Explicit transfer and performance limits | Controlled CI and field data |
+
+Continuous Integration (CI) can detect some regressions
+before publication. Keep the previous chapter's real
+performance budget separate from this chapter's fictional
+billing model. Inspect actual bundle and delivery reports.
+Do not disable a check or raise its limit simply to hide
+a regression.
+
+## 31. Knowledge checks
+
+<KnowledgeCheck activityId="quiz.19.12.edge" question="Two browsers download the same eligible public image from an edge with one origin read. Did both browsers still receive image bytes?" options={["Yes, edge reuse avoids an origin read, not necessarily browser transfer", "No, cache hits contain no bytes", "Only the first browser can display the image"]} correct={0} explanation="Shared cache reuse and browser-cache reuse are different. Both visitors in this fixture download the response." />
+
+<KnowledgeCheck activityId="quiz.19.12.private" question="Should a shared edge reuse Asha's private task response for Ravi?" options={["Yes, if their URLs match", "No, authorization and private-response boundaries must be preserved", "Yes, if it saves bandwidth"]} correct={1} explanation="A URL match does not establish that another user is authorized to receive a private representation." />
+
+<KnowledgeCheck activityId="quiz.19.12.transport" question="Can an independent HTTP/3 stream sometimes deliver data while another stream recovers lost bytes?" options={["No, every stream must always wait", "Only if HTTP/3 removes congestion control", "Yes, although shared congestion and dependencies still matter"]} correct={2} explanation="QUIC stream delivery reduces a specific cross-stream ordered-byte blocking problem; it does not eliminate loss or resource contention." />
+
+<KnowledgeCheck activityId="quiz.19.12.compression" question="A losslessly compressed 240 KiB script transfers as 72 KiB. Does decoding remove most of its original instructions?" options={["No, decoding restores the original bytes", "Yes, compression is tree shaking", "Yes, every compressed script becomes cheaper to execute"]} correct={0} explanation="Compression changes the transferred representation. It does not itself remove program behavior." />
+
+<KnowledgeCheck activityId="quiz.19.12.side-effect" question="A smaller production bundle has lost a required theme import. Is this a successful optimization?" options={["Yes, size is the only goal", "No, required side effects must be preserved", "Yes, if the development server still works"]} correct={1} explanation="A smaller broken build is not an acceptable improvement. Test the actual production output." />
+
+<KnowledgeCheck activityId="quiz.19.12.split" question="What happens to necessary editor code when a suitable route split defers it?" options={["It is always removed forever", "It is converted to HTML", "It is delivered later when the feature needs it"]} correct={2} explanation="Splitting changes the timing of necessary code delivery. Tree shaking removes code that can safely be omitted." />
+
+<KnowledgeCheck activityId="quiz.19.12.hints" question="Which hint expresses that a resource is important for the current page and should be fetched early?" options={["Preload", "DNS prefetch alone", "An arbitrary unused query parameter"]} correct={0} explanation="Preload is for a known current-page resource. Prefetch is speculative future work, and connection hints prepare connectivity." />
+
+<KnowledgeCheck activityId="quiz.19.12.lazy" question="Should every image use lazy loading, including the main visible product image?" options={["Yes, always", "No, choose based on the current view and measured loading needs", "Only when the image has alternative text"]} correct={1} explanation="Delaying a critical visible image can worsen loading. Lazy loading is useful for appropriate later resources." />
+
+<KnowledgeCheck activityId="quiz.19.12.font" question="A font subset is smaller but cannot display the supported Hindi text. What should you do?" options={["Remove Hindi text", "Treat the missing characters as a performance win", "Preserve required characters and text shaping in the font strategy"]} correct={2} explanation="Font optimization must preserve readability and language support." />
+
+<KnowledgeCheck activityId="quiz.19.12.release" question="An old tab requests a deleted hashed editor asset. What design helps prevent this failure?" options={["Publish assets before new documents and retain compatible old assets", "Overwrite every immutable filename", "Retry a missing file forever"]} correct={0} explanation="Versioned asset retention and coordinated release publication preserve existing document references within a planned window." />
+
+<KnowledgeCheck activityId="quiz.19.12.scale" question="In the one-response-per-visit model, one million visits and a 90 percent edge hit rate imply how many origin requests?" options={["900,000", "100,000", "Zero"]} correct={1} explanation="Ten percent of one million is 100,000 under the stated assumptions." />
+
+<KnowledgeCheck activityId="quiz.19.12.cost" question="A new asset exceeds the delivery budget. What is the right next action?" options={["Always raise the limit", "Delete required styling", "Investigate the real cost, preserve behavior and review the trade-off"]} correct={2} explanation="Budgets are safeguards. Compare equivalent builds and fix the cause rather than hiding a regression." />
+
+## 32. Interview questions with reasoning
+
+**How does a CDN improve delivery?** It can serve eligible
+responses through distributed infrastructure, reducing
+origin work and sometimes network distance. Cache keys,
+freshness, authorization and connection conditions still
+matter.
+
+**Why is HTTP/3 not always faster than HTTP/2?** Independent
+QUIC streams can reduce certain blocking effects, but loss,
+congestion, setup, support and resource dependencies can
+still affect performance. Compare real conditions.
+
+**What is the difference between compression, minification,
+tree shaking and code splitting?** Compression reduces the
+encoded transfer representation. Minification transforms
+code into a smaller form. Tree shaking removes proven
+unused code. Splitting defers necessary code to a suitable
+loading boundary.
+
+**Why can a preload make performance worse?** An incorrect
+or unnecessary preload may compete with critical resources
+or fail to match the eventual request. Use only justified
+hints and inspect actual reuse.
+
+**How do you choose responsive images?** Determine the
+actual layout slot, provide appropriate width candidates,
+reserve space and compare quality and size. The browser
+selects according to its conditions.
+
+**How do you deploy immutable assets safely?** Give changed
+assets new URLs, upload them before activating dependent
+documents, retain compatible earlier assets, and plan
+rollback and guarded recovery.
+
+**Why is CDN hit rate insufficient for estimating total
+cost?** Edge hits can reduce origin work while visitors
+still download bytes. Request sizes, byte hit ratio, compute,
+private traffic and actual provider billing also matter.
+
+## 33. Practical assignment and expected outcomes
+
+Complete TaskSpace checkpoint 7:
+
+1. Compare fresh, expired and private edge responses. Explain
+   which requests reach the origin and why private data
+   cannot be shared between users.
+2. Compare HTTP/1.1, HTTP/2 and HTTP/3 at the loss step.
+   Explain the assumptions rather than ranking all real
+   networks using the model.
+3. Calculate transfer time for the 240 KiB and 72 KiB
+   responses at 2 Mbit/s. Run the actual Node.js compression
+   example and confirm both equality checks are true.
+4. Inspect the bundle graph. Remove only safe unused code,
+   defer the editor and compare the incorrect theme removal.
+   Confirm 70 KiB initial and 72 KiB deferred in the split
+   fixture.
+5. Compare the network waterfalls. Explain why early unused
+   prefetch can delay the current page. Identify an important
+   resource in a real production-like page.
+6. Compare phone and desktop image candidates and the font
+   optimization. Preserve image layout space and the
+   characters needed by supported languages.
+7. Simulate an old tab during a deployment. Explain why a
+   missing immutable chunk cannot be repaired by repeated
+   identical requests. Design a safe compatibility window.
+8. Calculate the one-million-visit example. Distinguish
+   browser-facing bytes, origin bytes and optional third-party
+   bytes. List assumptions needed for a real provider estimate.
+9. Inspect a real network recording and production build.
+   Record cold and warm conditions, transfer sizes, decoded
+   sizes, protocol and a useful performance measure.
+10. Specify the delivery budget, failure states, privacy
+    checks, release tests and responsive acceptance for
+    TaskSpace.
+
+You complete this chapter when you can explain why a
+resource is needed, where it comes from, when it should
+be delivered, how its identity survives releases, and
+what evidence supports your optimization.
+
+The next planned chapter is Large Datasets and Virtualization.
+It continues with efficient data loading, pagination, rendering
+windows, accessible lists and memory limits.
+
+## Further reading
+
+- [MDN: HTTP caching](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching)
+- [MDN: Content-Encoding](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Encoding)
+- [RFC 9113: HTTP/2](https://www.rfc-editor.org/rfc/rfc9113)
+- [RFC 9114: HTTP/3](https://www.rfc-editor.org/rfc/rfc9114)
+- [Node.js: Zlib](https://nodejs.org/api/zlib.html)
+- [webpack: Tree shaking](https://webpack.js.org/guides/tree-shaking/)
+- [webpack: Code splitting](https://webpack.js.org/guides/code-splitting/)
+- [MDN: Responsive images](https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Responsive_images)
+- [MDN: Preload](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel/preload)
+- [MDN: Prefetch](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel/prefetch)
+- [web.dev: Optimize resource loading with Fetch Priority](https://web.dev/articles/fetch-priority)
+- [web.dev: Best practices for fonts](https://web.dev/articles/font-best-practices)
