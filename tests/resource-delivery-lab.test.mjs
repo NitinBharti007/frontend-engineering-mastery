@@ -1,8 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  bundlePlan, bundleTrace, compressionPlan, compressionTrace, edgeTrace, mediaPlan, mediaTrace,
-  priorityTrace, releaseTrace, resourceSchedule, scalePlan, scaleTrace, transportTrace,
+  bundlePlan,
+  bundleTrace,
+  compressionPlan,
+  compressionTrace,
+  edgeTrace,
+  mediaPlan,
+  mediaTrace,
+  priorityTrace,
+  releaseTrace,
+  resourceSchedule,
+  scalePlan,
+  scaleTrace,
+  transportTrace,
 } from "../src/lib/resource-delivery-lab.ts";
 import { measureCompression } from "../examples/delivery/compression.mjs";
 
@@ -18,10 +29,14 @@ test("edge reuse avoids origin work without mixing private responses", () => {
 });
 
 test("transport models distinguish blocked delivery and independent streams", () => {
-  for (const mode of ["h1", "h2"]) assert.equal(transportTrace(mode)[3].status, "Script still waiting");
+  for (const mode of ["h1", "h2"])
+    assert.equal(transportTrace(mode)[3].status, "Script still waiting");
   assert.equal(transportTrace("h3")[3].status, "Independent script stream ready");
-  assert.ok(transportTrace("h3")[3].nodes[0].lines.includes("Product image: Waiting for lost bytes"));
-  for (const mode of ["h1", "h2", "h3"]) assert.equal(transportTrace(mode)[4].status, "All resources ready");
+  assert.ok(
+    transportTrace("h3")[3].nodes[0].lines.includes("Product image: Waiting for lost bytes"),
+  );
+  for (const mode of ["h1", "h2", "h3"])
+    assert.equal(transportTrace(mode)[4].status, "All resources ready");
 });
 
 test("compression estimates use binary byte units and decimal link rates", () => {
@@ -29,7 +44,8 @@ test("compression estimates use binary byte units and decimal link rates", () =>
   assert.equal(compressionPlan("gzip").ms, 360);
   assert.equal(compressionPlan("br").ms, 295);
   assert.equal(compressionPlan("br").saved, 70);
-  for (const encoding of ["identity", "gzip", "br"]) assert.equal(compressionTrace(encoding)[2].status, "Original content recovered");
+  for (const encoding of ["identity", "gzip", "br"])
+    assert.equal(compressionTrace(encoding)[2].status, "Original content recovered");
 });
 
 test("actual compressors restore the exact public catalogue bytes", () => {

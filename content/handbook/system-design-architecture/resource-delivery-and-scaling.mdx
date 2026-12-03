@@ -88,11 +88,33 @@ work. Its existence does not remove the need for access control.
 <StepVisualizer
   title="From an empty browser cache to a delivered image"
   steps={[
-    { title: "Discover", description: "Asha's document references a keyboard image. The browser needs its bytes.", state: [{ label: "Resource", value: "keyboard.a1.webp" }] },
-    { title: "Connect", description: "Use a suitable existing connection or resolve and establish one.", state: [{ label: "Destination", value: "Delivery host" }] },
-    { title: "Request", description: "The browser requests the image. A delivery edge checks whether it has an eligible copy.", state: [{ label: "Cache state", value: "First request misses" }] },
-    { title: "Respond", description: "The origin supplies the representation. The edge may store it under the cache policy.", state: [{ label: "Response", value: "Public image bytes" }] },
-    { title: "Display", description: "The browser decodes the received image and performs the needed rendering work.", state: [{ label: "User result", value: "Keyboard image visible" }] },
+    {
+      title: "Discover",
+      description: "Asha's document references a keyboard image. The browser needs its bytes.",
+      state: [{ label: "Resource", value: "keyboard.a1.webp" }],
+    },
+    {
+      title: "Connect",
+      description: "Use a suitable existing connection or resolve and establish one.",
+      state: [{ label: "Destination", value: "Delivery host" }],
+    },
+    {
+      title: "Request",
+      description:
+        "The browser requests the image. A delivery edge checks whether it has an eligible copy.",
+      state: [{ label: "Cache state", value: "First request misses" }],
+    },
+    {
+      title: "Respond",
+      description:
+        "The origin supplies the representation. The edge may store it under the cache policy.",
+      state: [{ label: "Response", value: "Public image bytes" }],
+    },
+    {
+      title: "Display",
+      description: "The browser decodes the received image and performs the needed rendering work.",
+      state: [{ label: "User result", value: "Keyboard image visible" }],
+    },
   ]}
 />
 
@@ -420,17 +442,9 @@ The central operations are:
 
 ```js
 import { Buffer } from "node:buffer";
-import {
-  brotliCompressSync,
-  brotliDecompressSync,
-  gzipSync,
-  gunzipSync,
-} from "node:zlib";
+import { brotliCompressSync, brotliDecompressSync, gzipSync, gunzipSync } from "node:zlib";
 
-const original = Buffer.from(
-  JSON.stringify([{ name: "Keyboard", price: 1499 }]),
-  "utf8",
-);
+const original = Buffer.from(JSON.stringify([{ name: "Keyboard", price: 1499 }]), "utf8");
 
 const gzip = gzipSync(original);
 const brotli = brotliCompressSync(original);
@@ -649,23 +663,17 @@ it is not an unconditional guarantee of request order.
 
 The names sound similar, but the intentions differ.
 
-| Hint | Purpose | Typical example |
-| --- | --- | --- |
-| Preload | Fetch an important resource for the current page | A critical font discovered late |
-| Prefetch | Speculatively fetch a resource for a likely future use | Next page content |
-| Preconnect | Prepare a connection to an important origin | Known asset host |
-| DNS prefetch | Resolve a hostname early | A likely external origin |
+| Hint         | Purpose                                                | Typical example                 |
+| ------------ | ------------------------------------------------------ | ------------------------------- |
+| Preload      | Fetch an important resource for the current page       | A critical font discovered late |
+| Prefetch     | Speculatively fetch a resource for a likely future use | Next page content               |
+| Preconnect   | Prepare a connection to an important origin            | Known asset host                |
+| DNS prefetch | Resolve a hostname early                               | A likely external origin        |
 
 These are ordinary illustrative HTML hints:
 
 ```html
-<link
-  rel="preload"
-  href="/fonts/interface.woff2"
-  as="font"
-  type="font/woff2"
-  crossorigin
-/>
+<link rel="preload" href="/fonts/interface.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="prefetch" href="/next-page" />
 <link rel="preconnect" href="https://assets.example.com" crossorigin />
 <link rel="dns-prefetch" href="//assets.example.com" />
@@ -790,8 +798,8 @@ Responsive image markup offers candidates:
 <img
   src="/images/keyboard-800.webp"
   srcset="
-    /images/keyboard-480.webp 480w,
-    /images/keyboard-800.webp 800w,
+    /images/keyboard-480.webp   480w,
+    /images/keyboard-800.webp   800w,
     /images/keyboard-1600.webp 1600w
   "
   sizes="(max-width: 600px) 320px, 800px"
@@ -1035,11 +1043,11 @@ browser-facing transfer and ₹5 per GB of origin transfer.
 These are teaching values, not current hosting prices or
 a prediction of an actual invoice.
 
-| Strategy | Browser-facing GB | Origin GB | Fictional cost |
-| --- | --- | --- | --- |
-| No shared cache, 600 KiB | 614.4 | 614.4 | ₹4,300.80 |
-| 90% edge hit, 600 KiB | 614.4 | 61.44 | ₹1,536.00 |
-| 90% edge hit, 200 KiB | 204.8 | 20.48 | ₹512.00 |
+| Strategy                 | Browser-facing GB | Origin GB | Fictional cost |
+| ------------------------ | ----------------- | --------- | -------------- |
+| No shared cache, 600 KiB | 614.4             | 614.4     | ₹4,300.80      |
+| 90% edge hit, 600 KiB    | 614.4             | 61.44     | ₹1,536.00      |
+| 90% edge hit, 200 KiB    | 204.8             | 20.48     | ₹512.00        |
 
 The workshop also counts an optional 100 KiB third-party
 script separately. Loading it for one million visits uses
@@ -1109,15 +1117,15 @@ and relevant controls. A heavy editor can be split when
 measurements justify it. Optional widgets should not
 compete with useful content or violate consent requirements.
 
-| Boundary | Design decision | Verification |
-| --- | --- | --- |
-| Public assets | Content-versioned URLs and eligible caching | Correct bytes across releases |
-| Private data | Authorized service and private response policy | Separate user sessions |
-| Board bundle | Required modules and shared dependencies | Production build and behavior |
-| Editor | Deferred loading with pending and error states | Slow import and old-tab tests |
-| Product media | Appropriate candidate sizes and layout space | Phone and desktop |
-| Optional scripts | Intent, privacy and failure policy | No premature requests |
-| Delivery budget | Explicit transfer and performance limits | Controlled CI and field data |
+| Boundary         | Design decision                                | Verification                  |
+| ---------------- | ---------------------------------------------- | ----------------------------- |
+| Public assets    | Content-versioned URLs and eligible caching    | Correct bytes across releases |
+| Private data     | Authorized service and private response policy | Separate user sessions        |
+| Board bundle     | Required modules and shared dependencies       | Production build and behavior |
+| Editor           | Deferred loading with pending and error states | Slow import and old-tab tests |
+| Product media    | Appropriate candidate sizes and layout space   | Phone and desktop             |
+| Optional scripts | Intent, privacy and failure policy             | No premature requests         |
+| Delivery budget  | Explicit transfer and performance limits       | Controlled CI and field data  |
 
 Continuous Integration (CI) can detect some regressions
 before publication. Keep the previous chapter's real
@@ -1128,29 +1136,141 @@ a regression.
 
 ## 31. Knowledge checks
 
-<KnowledgeCheck activityId="quiz.19.12.edge" question="Two browsers download the same eligible public image from an edge with one origin read. Did both browsers still receive image bytes?" options={["Yes, edge reuse avoids an origin read, not necessarily browser transfer", "No, cache hits contain no bytes", "Only the first browser can display the image"]} correct={0} explanation="Shared cache reuse and browser-cache reuse are different. Both visitors in this fixture download the response." />
+<KnowledgeCheck
+  activityId="quiz.19.12.edge"
+  question="Two browsers download the same eligible public image from an edge with one origin read. Did both browsers still receive image bytes?"
+  options={[
+    "Yes, edge reuse avoids an origin read, not necessarily browser transfer",
+    "No, cache hits contain no bytes",
+    "Only the first browser can display the image",
+  ]}
+  correct={0}
+  explanation="Shared cache reuse and browser-cache reuse are different. Both visitors in this fixture download the response."
+/>
 
-<KnowledgeCheck activityId="quiz.19.12.private" question="Should a shared edge reuse Asha's private task response for Ravi?" options={["Yes, if their URLs match", "No, authorization and private-response boundaries must be preserved", "Yes, if it saves bandwidth"]} correct={1} explanation="A URL match does not establish that another user is authorized to receive a private representation." />
+<KnowledgeCheck
+  activityId="quiz.19.12.private"
+  question="Should a shared edge reuse Asha's private task response for Ravi?"
+  options={[
+    "Yes, if their URLs match",
+    "No, authorization and private-response boundaries must be preserved",
+    "Yes, if it saves bandwidth",
+  ]}
+  correct={1}
+  explanation="A URL match does not establish that another user is authorized to receive a private representation."
+/>
 
-<KnowledgeCheck activityId="quiz.19.12.transport" question="Can an independent HTTP/3 stream sometimes deliver data while another stream recovers lost bytes?" options={["No, every stream must always wait", "Only if HTTP/3 removes congestion control", "Yes, although shared congestion and dependencies still matter"]} correct={2} explanation="QUIC stream delivery reduces a specific cross-stream ordered-byte blocking problem; it does not eliminate loss or resource contention." />
+<KnowledgeCheck
+  activityId="quiz.19.12.transport"
+  question="Can an independent HTTP/3 stream sometimes deliver data while another stream recovers lost bytes?"
+  options={[
+    "No, every stream must always wait",
+    "Only if HTTP/3 removes congestion control",
+    "Yes, although shared congestion and dependencies still matter",
+  ]}
+  correct={2}
+  explanation="QUIC stream delivery reduces a specific cross-stream ordered-byte blocking problem; it does not eliminate loss or resource contention."
+/>
 
-<KnowledgeCheck activityId="quiz.19.12.compression" question="A losslessly compressed 240 KiB script transfers as 72 KiB. Does decoding remove most of its original instructions?" options={["No, decoding restores the original bytes", "Yes, compression is tree shaking", "Yes, every compressed script becomes cheaper to execute"]} correct={0} explanation="Compression changes the transferred representation. It does not itself remove program behavior." />
+<KnowledgeCheck
+  activityId="quiz.19.12.compression"
+  question="A losslessly compressed 240 KiB script transfers as 72 KiB. Does decoding remove most of its original instructions?"
+  options={[
+    "No, decoding restores the original bytes",
+    "Yes, compression is tree shaking",
+    "Yes, every compressed script becomes cheaper to execute",
+  ]}
+  correct={0}
+  explanation="Compression changes the transferred representation. It does not itself remove program behavior."
+/>
 
-<KnowledgeCheck activityId="quiz.19.12.side-effect" question="A smaller production bundle has lost a required theme import. Is this a successful optimization?" options={["Yes, size is the only goal", "No, required side effects must be preserved", "Yes, if the development server still works"]} correct={1} explanation="A smaller broken build is not an acceptable improvement. Test the actual production output." />
+<KnowledgeCheck
+  activityId="quiz.19.12.side-effect"
+  question="A smaller production bundle has lost a required theme import. Is this a successful optimization?"
+  options={[
+    "Yes, size is the only goal",
+    "No, required side effects must be preserved",
+    "Yes, if the development server still works",
+  ]}
+  correct={1}
+  explanation="A smaller broken build is not an acceptable improvement. Test the actual production output."
+/>
 
-<KnowledgeCheck activityId="quiz.19.12.split" question="What happens to necessary editor code when a suitable route split defers it?" options={["It is always removed forever", "It is converted to HTML", "It is delivered later when the feature needs it"]} correct={2} explanation="Splitting changes the timing of necessary code delivery. Tree shaking removes code that can safely be omitted." />
+<KnowledgeCheck
+  activityId="quiz.19.12.split"
+  question="What happens to necessary editor code when a suitable route split defers it?"
+  options={[
+    "It is always removed forever",
+    "It is converted to HTML",
+    "It is delivered later when the feature needs it",
+  ]}
+  correct={2}
+  explanation="Splitting changes the timing of necessary code delivery. Tree shaking removes code that can safely be omitted."
+/>
 
-<KnowledgeCheck activityId="quiz.19.12.hints" question="Which hint expresses that a resource is important for the current page and should be fetched early?" options={["Preload", "DNS prefetch alone", "An arbitrary unused query parameter"]} correct={0} explanation="Preload is for a known current-page resource. Prefetch is speculative future work, and connection hints prepare connectivity." />
+<KnowledgeCheck
+  activityId="quiz.19.12.hints"
+  question="Which hint expresses that a resource is important for the current page and should be fetched early?"
+  options={["Preload", "DNS prefetch alone", "An arbitrary unused query parameter"]}
+  correct={0}
+  explanation="Preload is for a known current-page resource. Prefetch is speculative future work, and connection hints prepare connectivity."
+/>
 
-<KnowledgeCheck activityId="quiz.19.12.lazy" question="Should every image use lazy loading, including the main visible product image?" options={["Yes, always", "No, choose based on the current view and measured loading needs", "Only when the image has alternative text"]} correct={1} explanation="Delaying a critical visible image can worsen loading. Lazy loading is useful for appropriate later resources." />
+<KnowledgeCheck
+  activityId="quiz.19.12.lazy"
+  question="Should every image use lazy loading, including the main visible product image?"
+  options={[
+    "Yes, always",
+    "No, choose based on the current view and measured loading needs",
+    "Only when the image has alternative text",
+  ]}
+  correct={1}
+  explanation="Delaying a critical visible image can worsen loading. Lazy loading is useful for appropriate later resources."
+/>
 
-<KnowledgeCheck activityId="quiz.19.12.font" question="A font subset is smaller but cannot display the supported Hindi text. What should you do?" options={["Remove Hindi text", "Treat the missing characters as a performance win", "Preserve required characters and text shaping in the font strategy"]} correct={2} explanation="Font optimization must preserve readability and language support." />
+<KnowledgeCheck
+  activityId="quiz.19.12.font"
+  question="A font subset is smaller but cannot display the supported Hindi text. What should you do?"
+  options={[
+    "Remove Hindi text",
+    "Treat the missing characters as a performance win",
+    "Preserve required characters and text shaping in the font strategy",
+  ]}
+  correct={2}
+  explanation="Font optimization must preserve readability and language support."
+/>
 
-<KnowledgeCheck activityId="quiz.19.12.release" question="An old tab requests a deleted hashed editor asset. What design helps prevent this failure?" options={["Publish assets before new documents and retain compatible old assets", "Overwrite every immutable filename", "Retry a missing file forever"]} correct={0} explanation="Versioned asset retention and coordinated release publication preserve existing document references within a planned window." />
+<KnowledgeCheck
+  activityId="quiz.19.12.release"
+  question="An old tab requests a deleted hashed editor asset. What design helps prevent this failure?"
+  options={[
+    "Publish assets before new documents and retain compatible old assets",
+    "Overwrite every immutable filename",
+    "Retry a missing file forever",
+  ]}
+  correct={0}
+  explanation="Versioned asset retention and coordinated release publication preserve existing document references within a planned window."
+/>
 
-<KnowledgeCheck activityId="quiz.19.12.scale" question="In the one-response-per-visit model, one million visits and a 90 percent edge hit rate imply how many origin requests?" options={["900,000", "100,000", "Zero"]} correct={1} explanation="Ten percent of one million is 100,000 under the stated assumptions." />
+<KnowledgeCheck
+  activityId="quiz.19.12.scale"
+  question="In the one-response-per-visit model, one million visits and a 90 percent edge hit rate imply how many origin requests?"
+  options={["900,000", "100,000", "Zero"]}
+  correct={1}
+  explanation="Ten percent of one million is 100,000 under the stated assumptions."
+/>
 
-<KnowledgeCheck activityId="quiz.19.12.cost" question="A new asset exceeds the delivery budget. What is the right next action?" options={["Always raise the limit", "Delete required styling", "Investigate the real cost, preserve behavior and review the trade-off"]} correct={2} explanation="Budgets are safeguards. Compare equivalent builds and fix the cause rather than hiding a regression." />
+<KnowledgeCheck
+  activityId="quiz.19.12.cost"
+  question="A new asset exceeds the delivery budget. What is the right next action?"
+  options={[
+    "Always raise the limit",
+    "Delete required styling",
+    "Investigate the real cost, preserve behavior and review the trade-off",
+  ]}
+  correct={2}
+  explanation="Budgets are safeguards. Compare equivalent builds and fix the cause rather than hiding a regression."
+/>
 
 ## 32. Interview questions with reasoning
 

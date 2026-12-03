@@ -4,18 +4,59 @@ import AxeBuilder from "@axe-core/playwright";
 const chapter = "/learn/system-design-architecture/resource-delivery-and-scaling";
 
 const scenarios = [
-  { label: "Edge delivery lab", choice: "Fresh public cache", steps: 3, status: "Two visitors · One origin read" },
-  { label: "Transport delivery lab", choice: "HTTP/3", steps: 3, status: "Independent script stream ready" },
-  { label: "Compression delivery lab", choice: "Brotli", steps: 1, status: "Transfer-only estimate: 295 ms" },
-  { label: "Bundle graph lab", choice: "Incorrect side-effect removal", steps: 1, status: "Smaller but broken build" },
-  { label: "Resource priority lab", choice: "Current page first", steps: 1, status: "Main image delivered at 130 ms" },
-  { label: "Media delivery lab", choice: "Phone · image and font optimized", steps: 1, status: "Image and font transfer: 110 KiB" },
-  { label: "Asset release lab", choice: "Delete old chunks", steps: 2, status: "Old chunk request failed" },
-  { label: "Delivery scale lab", choice: "Optimize assets and optional scripts", steps: 2, status: "Modeled public transfer cost: ₹512.00" },
+  {
+    label: "Edge delivery lab",
+    choice: "Fresh public cache",
+    steps: 3,
+    status: "Two visitors · One origin read",
+  },
+  {
+    label: "Transport delivery lab",
+    choice: "HTTP/3",
+    steps: 3,
+    status: "Independent script stream ready",
+  },
+  {
+    label: "Compression delivery lab",
+    choice: "Brotli",
+    steps: 1,
+    status: "Transfer-only estimate: 295 ms",
+  },
+  {
+    label: "Bundle graph lab",
+    choice: "Incorrect side-effect removal",
+    steps: 1,
+    status: "Smaller but broken build",
+  },
+  {
+    label: "Resource priority lab",
+    choice: "Current page first",
+    steps: 1,
+    status: "Main image delivered at 130 ms",
+  },
+  {
+    label: "Media delivery lab",
+    choice: "Phone · image and font optimized",
+    steps: 1,
+    status: "Image and font transfer: 110 KiB",
+  },
+  {
+    label: "Asset release lab",
+    choice: "Delete old chunks",
+    steps: 2,
+    status: "Old chunk request failed",
+  },
+  {
+    label: "Delivery scale lab",
+    choice: "Optimize assets and optional scripts",
+    steps: 2,
+    status: "Modeled public transfer cost: ₹512.00",
+  },
 ];
 
 async function advance(lab: Locator, count: number) {
-  for (let step = 0; step < count; step++) await lab.getByRole("button", { name: "Next step", exact: true }).click();
+  for (let step = 0; step < count; step++)
+    await lab.getByRole("button", { name: "Next step", exact: true }).click();
 }
 
 async function runScenario(lab: Locator, scenario: (typeof scenarios)[number]) {
@@ -39,12 +80,17 @@ async function controlsFit(lab: Locator) {
       for (const [index, button] of buttons.entries()) {
         const rect = button.getBoundingClientRect();
         if (
-          rect.height < minHeight - 0.01 || rect.width < 43.99 ||
-          rect.left < bounds.left - 1 || rect.right > bounds.right + 1 ||
-          rect.top < bounds.top - 1 || rect.bottom > bounds.bottom + 1 ||
-          button.scrollWidth > button.clientWidth + 1 || button.scrollHeight > button.clientHeight + 1 ||
+          rect.height < minHeight - 0.01 ||
+          rect.width < 43.99 ||
+          rect.left < bounds.left - 1 ||
+          rect.right > bounds.right + 1 ||
+          rect.top < bounds.top - 1 ||
+          rect.bottom > bounds.bottom + 1 ||
+          button.scrollWidth > button.clientWidth + 1 ||
+          button.scrollHeight > button.clientHeight + 1 ||
           getComputedStyle(button).flexGrow !== "0"
-        ) failures.push(button.textContent + ": invalid bounds");
+        )
+          failures.push(button.textContent + ": invalid bounds");
         for (const other of buttons.slice(index + 1)) {
           const second = other.getBoundingClientRect();
           const x = Math.min(rect.right, second.right) - Math.max(rect.left, second.left);
@@ -56,8 +102,12 @@ async function controlsFit(lab: Locator) {
     });
     expect(errors).toEqual([]);
   }
-  expect((await lab.getByRole("button", { name: "Reset", exact: true }).boundingBox())!.width).toBeLessThanOrEqual(90);
-  expect(await lab.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  expect(
+    (await lab.getByRole("button", { name: "Reset", exact: true }).boundingBox())!.width,
+  ).toBeLessThanOrEqual(90);
+  expect(await lab.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(
+    true,
+  );
 }
 
 test("resource delivery workshops compare successes, failures and recovery", async ({ page }) => {
@@ -95,7 +145,9 @@ test("resource delivery workshops compare successes, failures and recovery", asy
   await advance(bundle, 1);
   await expect(bundle.getByRole("status")).toContainText("70 KiB");
   await advance(bundle, 1);
-  await expect(bundle.getByText("Feature assets transferred: 142 KiB", { exact: true })).toBeVisible();
+  await expect(
+    bundle.getByText("Feature assets transferred: 142 KiB", { exact: true }),
+  ).toBeVisible();
 
   const priority = page.getByRole("region", { name: "Resource priority lab" });
   await priority.getByRole("button", { name: "Prefetch too early" }).click();
@@ -105,7 +157,9 @@ test("resource delivery workshops compare successes, failures and recovery", asy
   const media = page.getByRole("region", { name: "Media delivery lab" });
   await media.getByRole("button", { name: "Desktop · 2× density" }).click();
   await advance(media, 1);
-  await expect(media.getByText("Selected file: 1600 image pixels · 220 KiB", { exact: true })).toBeVisible();
+  await expect(
+    media.getByText("Selected file: 1600 image pixels · 220 KiB", { exact: true }),
+  ).toBeVisible();
 
   const release = page.getByRole("region", { name: "Asset release lab" });
   await release.getByRole("button", { name: "Delete old chunks" }).click();
@@ -120,24 +174,36 @@ for (const width of [320, 360, 390, 480, 768, 1024, 1280, 1920, 2560]) {
   test("resource delivery controls fit at " + width + "px", async ({ page }, info) => {
     test.setTimeout(90_000);
     await page.setViewportSize({ width, height: 844 });
-    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: width === 360 || width === 1024 ? "dark" : "light" });
+    await page.emulateMedia({
+      reducedMotion: "reduce",
+      colorScheme: width === 360 || width === 1024 ? "dark" : "light",
+    });
     await page.goto(chapter);
     const edge = page.getByRole("region", { name: "Edge delivery lab" });
     await edge.getByRole("button", { name: "Next step", exact: true }).click();
     await page.keyboard.press("Shift+Tab");
     await expect(edge.getByRole("button", { name: "Reset", exact: true })).toBeFocused();
-    await expect(edge.getByRole("button", { name: "Reset", exact: true })).toHaveCSS("outline-style", "solid");
+    await expect(edge.getByRole("button", { name: "Reset", exact: true })).toHaveCSS(
+      "outline-style",
+      "solid",
+    );
     for (const scenario of scenarios) {
       const lab = page.getByRole("region", { name: scenario.label, exact: true });
       await runScenario(lab, scenario);
       await controlsFit(lab);
     }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+      true,
+    );
     if (width === 360 || width === 1280) {
-      const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+      const result = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
       expect(result.violations.map((item) => item.id)).toEqual([]);
       await info.attach("delivery-waterfall-" + width, {
-        body: await page.getByRole("region", { name: "Resource priority lab" }).screenshot({ animations: "disabled" }),
+        body: await page
+          .getByRole("region", { name: "Resource priority lab" })
+          .screenshot({ animations: "disabled" }),
         contentType: "image/png",
       });
     }
