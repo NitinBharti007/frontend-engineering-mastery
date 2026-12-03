@@ -172,6 +172,13 @@ export const chapters: readonly Chapter[] = [
     title: "Browser Rendering and Performance",
     minutes: 150,
   },
+  {
+    id: "19.12",
+    moduleId: 19,
+    slug: "resource-delivery-and-scaling",
+    title: "Resource Delivery and Scaling",
+    minutes: 160,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {

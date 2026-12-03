@@ -11,6 +11,7 @@
     "caching-and-invalidation",
     "mutations-and-consistency",
     "rendering-routing-and-navigation",
-    "browser-rendering-and-performance"
+    "browser-rendering-and-performance",
+    "resource-delivery-and-scaling"
   ]
 }

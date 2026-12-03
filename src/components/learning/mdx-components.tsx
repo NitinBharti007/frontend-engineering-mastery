@@ -73,6 +73,16 @@ import {
   WebVitalsLab,
 } from "./browser-performance-labs";
 import {
+  AssetReleaseLab,
+  BundleGraphLab,
+  CompressionDeliveryLab,
+  DeliveryScaleLab,
+  EdgeDeliveryLab,
+  MediaDeliveryLab,
+  ResourcePriorityLab,
+  TransportDeliveryLab,
+} from "./resource-delivery-labs";
+import {
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
@@ -150,6 +160,14 @@ export const handbookComponents: MDXComponents = {
   PerformanceBudgetLab,
   RenderingChangeLab,
   WebVitalsLab,
+  AssetReleaseLab,
+  BundleGraphLab,
+  CompressionDeliveryLab,
+  DeliveryScaleLab,
+  EdgeDeliveryLab,
+  MediaDeliveryLab,
+  ResourcePriorityLab,
+  TransportDeliveryLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
