@@ -47,13 +47,13 @@ ones. For example, a task board may require a precise drag gesture,
 a dialog may leave keyboard focus behind it, or a form may identify
 errors using red color without explaining what went wrong.
 
-| Barrier | Example | Design response |
-| --- | --- | --- |
-| Visual | Cannot distinguish a color-only status | Text and meaningful indicators |
-| Motor | Cannot drag a card | Move controls or another equivalent operation |
-| Hearing | Cannot hear a tutorial | Captions and an appropriate transcript |
-| Cognitive | Cannot understand an unexplained failure | Clear instructions and recoverable errors |
-| Temporary or situational | One hand occupied, bright sunlight | Flexible input and readable presentation |
+| Barrier                  | Example                                  | Design response                               |
+| ------------------------ | ---------------------------------------- | --------------------------------------------- |
+| Visual                   | Cannot distinguish a color-only status   | Text and meaningful indicators                |
+| Motor                    | Cannot drag a card                       | Move controls or another equivalent operation |
+| Hearing                  | Cannot hear a tutorial                   | Captions and an appropriate transcript        |
+| Cognitive                | Cannot understand an unexplained failure | Clear instructions and recoverable errors     |
+| Temporary or situational | One hand occupied, bright sunlight       | Flexible input and readable presentation      |
 
 Do not assume every person with a particular disability uses the
 same technology or prefers the same interface. Include people with
@@ -169,16 +169,8 @@ A relationship connects elements, such as a control and its
 described panel.
 
 ```html
-<button
-  type="button"
-  aria-expanded="false"
-  aria-controls="task-details"
->
-  Task details
-</button>
-<div id="task-details" hidden>
-  Owner: Asha
-</div>
+<button type="button" aria-expanded="false" aria-controls="task-details">Task details</button>
+<div id="task-details" hidden>Owner: Asha</div>
 ```
 
 When the application opens the panel, update aria-expanded and
@@ -207,9 +199,7 @@ For repeated buttons, additional context may help distinguish
 their operations.
 
 ```html
-<button aria-label="Move up: Release checklist">
-  Move up
-</button>
+<button aria-label="Move up: Release checklist">Move up</button>
 ```
 
 The visible words Move up remain together at the start of the
@@ -249,10 +239,7 @@ communicates the relevant result. Describing every decorative
 shape may be unnecessary.
 
 ```html
-<img
-  src="/task-summary.png"
-  alt="Three tasks: two complete, one pending"
-/>
+<img src="/task-summary.png" alt="Three tasks: two complete, one pending" />
 ```
 
 For a purely decorative HTML image, an empty alt value is
@@ -288,12 +275,12 @@ switches, keyboard-like input devices and power-user shortcuts.
 
 The tabindex attribute influences focus behavior.
 
-| Value | Meaning |
-| --- | --- |
-| No explicit value | Use the element's native behavior |
-| 0 | Include an otherwise eligible element in sequential focus navigation |
-| -1 | Allow programmatic focus without a normal sequential tab stop |
-| Positive number | Explicitly reorder tab stops; generally avoid |
+| Value             | Meaning                                                              |
+| ----------------- | -------------------------------------------------------------------- |
+| No explicit value | Use the element's native behavior                                    |
+| 0                 | Include an otherwise eligible element in sequential focus navigation |
+| -1                | Allow programmatic focus without a normal sequential tab stop        |
+| Positive number   | Explicitly reorder tab stops; generally avoid                        |
 
 Prefer meaningful DOM order instead of positive tabindex values.
 Do not add all static text to the tab sequence merely to make
@@ -486,13 +473,13 @@ responsibilities and should be justified by the experience.
 
 The sample tracks separate values:
 
-| State | Example |
-| --- | --- |
-| Typed query | build |
-| Matching options | Build task form |
-| Expanded state | True while results are shown |
-| Active option | Build task form after arrow navigation |
-| Committed choice | The selected task after Enter or tap |
+| State            | Example                                |
+| ---------------- | -------------------------------------- |
+| Typed query      | build                                  |
+| Matching options | Build task form                        |
+| Expanded state   | True while results are shown           |
+| Active option    | Build task form after arrow navigation |
+| Committed choice | The selected task after Enter or tap   |
 
 The input has role combobox, a useful label, aria-expanded,
 aria-controls and aria-autocomplete. The popup has listbox
@@ -839,12 +826,12 @@ Guidelines organize requirements around four principles.
 Content should be perceivable, operable, understandable
 and robust. This is often called POUR.
 
-| Principle | TaskSpace example |
-| --- | --- |
-| Perceivable | Readable text, meaningful alternatives and status information |
-| Operable | Keyboard and touch operation, focus and dismissal |
-| Understandable | Consistent controls and clear form recovery |
-| Robust | Appropriate semantics and supported technology compatibility |
+| Principle      | TaskSpace example                                             |
+| -------------- | ------------------------------------------------------------- |
+| Perceivable    | Readable text, meaningful alternatives and status information |
+| Operable       | Keyboard and touch operation, focus and dismissal             |
+| Understandable | Consistent controls and clear form recovery                   |
+| Robust         | Appropriate semantics and supported technology compatibility  |
 
 WCAG defines success criteria at Levels A, AA and AAA.
 Evaluate the applicable criteria and the product's
@@ -960,17 +947,17 @@ assistive-technology operation, visible focus, readable
 content, usable touch controls, predictable recovery
 and no unnecessary animation dependence.
 
-| Boundary | Implementation and verification |
-| --- | --- |
-| Page shell | Logical headings, landmarks and skip navigation |
-| Primitives | Native semantics and visible names |
-| Composite widgets | Explicit keyboard and focus contracts |
-| Dialog | Modal isolation and meaningful restoration |
-| Task finder | Valid option references and safe query state |
-| Feedback | Meaningful nonintrusive status changes |
-| Form | Error associations, recovery and preserved draft |
-| Visual foundations | Contrast, reflow, motion and target policy |
-| Release | Automated scans, interaction tests and human review |
+| Boundary           | Implementation and verification                     |
+| ------------------ | --------------------------------------------------- |
+| Page shell         | Logical headings, landmarks and skip navigation     |
+| Primitives         | Native semantics and visible names                  |
+| Composite widgets  | Explicit keyboard and focus contracts               |
+| Dialog             | Modal isolation and meaningful restoration          |
+| Task finder        | Valid option references and safe query state        |
+| Feedback           | Meaningful nonintrusive status changes              |
+| Form               | Error associations, recovery and preserved draft    |
+| Visual foundations | Contrast, reflow, motion and target policy          |
+| Release            | Automated scans, interaction tests and human review |
 
 Keep frontend authorization presentation separate from
 the server's actual permission enforcement. An accessible
@@ -1015,7 +1002,11 @@ a green build.
 <KnowledgeCheck
   activityId="quiz.19.15.inclusive"
   question="Which is the best way to evaluate whether a task interface is inclusive?"
-  options={["Check only its desktop screenshot","Test whether people can complete meaningful tasks through different supported interactions","Count how many ARIA attributes it contains"]}
+  options={[
+    "Check only its desktop screenshot",
+    "Test whether people can complete meaningful tasks through different supported interactions",
+    "Count how many ARIA attributes it contains",
+  ]}
   correct={1}
   explanation="Inclusive design starts with the task and the barriers people encounter. Attributes and screenshots alone cannot establish usability."
 />
@@ -1023,7 +1014,7 @@ a green build.
 <KnowledgeCheck
   activityId="quiz.19.15.native"
   question="A control saves a draft. Which element should you normally start with?"
-  options={["A native button","A clickable paragraph","A heading with an icon"]}
+  options={["A native button", "A clickable paragraph", "A heading with an icon"]}
   correct={0}
   explanation="The native button already exposes action semantics and keyboard activation."
 />
@@ -1031,7 +1022,7 @@ a green build.
 <KnowledgeCheck
   activityId="quiz.19.15.name"
   question="A visible button says Move up. Which accessible name preserves that label and adds context?"
-  options={["Move task 5 up","Raise item","Move up: Release checklist"]}
+  options={["Move task 5 up", "Raise item", "Move up: Release checklist"]}
   correct={2}
   explanation="Keep the visible words together in the accessible name, preferably at the beginning, so voice input and other assistive technology can identify the same control."
 />
@@ -1039,7 +1030,11 @@ a green build.
 <KnowledgeCheck
   activityId="quiz.19.15.description"
   question="An input already has a label. How can it refer to separate help text?"
-  options={["Use aria-describedby with the help element identifier","Replace the label with a placeholder","Give the input and help text the same ID"]}
+  options={[
+    "Use aria-describedby with the help element identifier",
+    "Replace the label with a placeholder",
+    "Give the input and help text the same ID",
+  ]}
   correct={0}
   explanation="A description supplements the name. Refer to a unique existing element with aria-describedby."
 />
@@ -1047,7 +1042,11 @@ a green build.
 <KnowledgeCheck
   activityId="quiz.19.15.tabs"
   question="In a manually activated tab list, what should a Right Arrow press do?"
-  options={["Submit the current form","Move focus to the next tab without selecting it automatically","Move focus to the browser address bar"]}
+  options={[
+    "Submit the current form",
+    "Move focus to the next tab without selecting it automatically",
+    "Move focus to the browser address bar",
+  ]}
   correct={1}
   explanation="Manual activation separates exploration of tabs from switching the visible panel."
 />
@@ -1055,7 +1054,11 @@ a green build.
 <KnowledgeCheck
   activityId="quiz.19.15.modal"
   question="When a confirmation dialog closes, where should focus normally go?"
-  options={["To a random element","To the top of every page","To its invoking control, unless an appropriate workflow target is needed"]}
+  options={[
+    "To a random element",
+    "To the top of every page",
+    "To its invoking control, unless an appropriate workflow target is needed",
+  ]}
   correct={2}
   explanation="Restoring a meaningful focus target lets the person resume work. Handle removed invokers deliberately."
 />
@@ -1063,7 +1066,11 @@ a green build.
 <KnowledgeCheck
   activityId="quiz.19.15.menu"
   question="What is an appropriate keyboard contract for a command menu?"
-  options={["Arrow navigation among commands, activation, dismissal and focus restoration","Only mouse hover","Tab through every command before allowing dismissal"]}
+  options={[
+    "Arrow navigation among commands, activation, dismissal and focus restoration",
+    "Only mouse hover",
+    "Tab through every command before allowing dismissal",
+  ]}
   correct={0}
   explanation="A composite command menu supports defined keyboard interaction. Ordinary site navigation may be better served by links."
 />
@@ -1071,7 +1078,11 @@ a green build.
 <KnowledgeCheck
   activityId="quiz.19.15.combo"
   question="A combobox uses aria-activedescendant. What must the referenced option satisfy?"
-  options={["It can be any database ID","It must exist in the associated widget when referenced","It must always receive DOM focus"]}
+  options={[
+    "It can be any database ID",
+    "It must exist in the associated widget when referenced",
+    "It must always receive DOM focus",
+  ]}
   correct={1}
   explanation="The focused input can identify a current option without moving DOM focus. The identifier must resolve to the actual relevant option."
 />
@@ -1079,7 +1090,11 @@ a green build.
 <KnowledgeCheck
   activityId="quiz.19.15.live"
   question="Which is usually suitable for announcing a completed non-urgent save?"
-  options={["An assertive alert for every keystroke","Moving focus to the status text on every update","A previously mounted polite status region"]}
+  options={[
+    "An assertive alert for every keystroke",
+    "Moving focus to the status text on every update",
+    "A previously mounted polite status region",
+  ]}
   correct={2}
   explanation="Meaningful status updates can be conveyed without stealing focus. Reserve assertive interruptions for urgent situations."
 />
@@ -1087,7 +1102,11 @@ a green build.
 <KnowledgeCheck
   activityId="quiz.19.15.contrast"
   question="A normal-sized text color pair has a measured ratio of 3.2:1. Does it meet the usual WCAG AA normal-text criterion?"
-  options={["No; the threshold is generally 4.5:1","Yes, because the ratio exceeds 3:1","Yes, if the text is a button label"]}
+  options={[
+    "No; the threshold is generally 4.5:1",
+    "Yes, because the ratio exceeds 3:1",
+    "Yes, if the text is a button label",
+  ]}
   correct={0}
   explanation="The large-text threshold differs. Evaluate the actual applicable text size and foreground/background pair."
 />
@@ -1095,7 +1114,11 @@ a green build.
 <KnowledgeCheck
   activityId="quiz.19.15.reflow"
   question="What should happen to essential information and controls when text grows?"
-  options={["Hide actions to fit the original layout","Allow the layout to grow and reflow without losing meaning or functionality","Force every user to return to the default text size"]}
+  options={[
+    "Hide actions to fit the original layout",
+    "Allow the layout to grow and reflow without losing meaning or functionality",
+    "Force every user to return to the default text size",
+  ]}
   correct={1}
   explanation="Flexible layouts support larger text and different viewport sizes. Test actual browser zoom and user overrides."
 />
@@ -1103,7 +1126,11 @@ a green build.
 <KnowledgeCheck
   activityId="quiz.19.15.errors"
   question="A form has two invalid fields. What recovery experience is useful?"
-  options={["Clear every value and show a red border","Display only a generic failure message","Preserve values and associate errors with fields, with a summary when useful"]}
+  options={[
+    "Clear every value and show a red border",
+    "Display only a generic failure message",
+    "Preserve values and associate errors with fields, with a summary when useful",
+  ]}
   correct={2}
   explanation="Give people understandable messages and a way to reach the affected controls without losing their work."
 />
@@ -1111,7 +1138,11 @@ a green build.
 <KnowledgeCheck
   activityId="quiz.19.15.testing"
   question="All automated accessibility scans pass. What can you conclude?"
-  options={["The checked rules passed; real keyboard, assistive-technology and usability testing are still needed","The entire product is certified accessible","No manual tests should be performed"]}
+  options={[
+    "The checked rules passed; real keyboard, assistive-technology and usability testing are still needed",
+    "The entire product is certified accessible",
+    "No manual tests should be performed",
+  ]}
   correct={0}
   explanation="Automated checks cover only detectable conditions and the tested states. Inclusive task completion needs further verification."
 />
