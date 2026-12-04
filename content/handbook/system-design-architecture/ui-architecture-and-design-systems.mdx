@@ -55,13 +55,13 @@ building elements.
 
 A frontend application has a similar separation.
 
-| Layer | Responsibility | TaskSpace example |
-| --- | --- | --- |
-| Foundations | Visual and behavioral rules | Color meanings, spacing, focus, motion |
-| Primitive components | Small reusable controls | Button, input, label |
-| Compositions | Related controls and content | Task card, search field |
-| Feature components | Product-specific behavior | Edit task form, task filter |
-| Screen and route | Assemble the feature experience | Workspace task page |
+| Layer                | Responsibility                  | TaskSpace example                      |
+| -------------------- | ------------------------------- | -------------------------------------- |
+| Foundations          | Visual and behavioral rules     | Color meanings, spacing, focus, motion |
+| Primitive components | Small reusable controls         | Button, input, label                   |
+| Compositions         | Related controls and content    | Task card, search field                |
+| Feature components   | Product-specific behavior       | Edit task form, task filter            |
+| Screen and route     | Assemble the feature experience | Workspace task page                    |
 
 The analogy is limited: software layers are not literally rooms, and
 not every component must use every layer. A small application can
@@ -116,19 +116,9 @@ type ActionProps = {
   onPress: () => void;
 };
 
-function Action({
-  label,
-  intent = "primary",
-  disabled = false,
-  onPress,
-}: ActionProps) {
+function Action({ label, intent = "primary", disabled = false, onPress }: ActionProps) {
   return (
-    <button
-      type="button"
-      data-intent={intent}
-      disabled={disabled}
-      onClick={onPress}
-    >
+    <button type="button" data-intent={intent} disabled={disabled} onClick={onPress}>
       {label}
     </button>
   );
@@ -169,11 +159,7 @@ type TaskCardProps = {
   actions: ReactNode;
 };
 
-function TaskCard({
-  title,
-  description,
-  actions,
-}: TaskCardProps) {
+function TaskCard({ title, description, actions }: TaskCardProps) {
   return (
     <article>
       <h3>{title}</h3>
@@ -197,11 +183,7 @@ The caller can pass one action or several:
   actions={
     <>
       <Action label="Save task" onPress={saveTask} />
-      <Action
-        label="View history"
-        intent="secondary"
-        onPress={viewHistory}
-      />
+      <Action label="View history" intent="secondary" onPress={viewHistory} />
     </>
   }
 />
@@ -282,10 +264,7 @@ function TaskTitle() {
   return (
     <label>
       Task title
-      <input
-        value={title}
-        onChange={(event) => setTitle(event.target.value)}
-      />
+      <input value={title} onChange={(event) => setTitle(event.target.value)} />
     </label>
   );
 }
@@ -435,10 +414,7 @@ function Details() {
       >
         Task details
       </button>
-      <div
-        id={disclosure.panelId}
-        hidden={!disclosure.open}
-      >
+      <div id={disclosure.panelId} hidden={!disclosure.open}>
         Owner: Asha
       </div>
     </>
@@ -492,10 +468,10 @@ A token lets the team name the purpose instead.
 
 There are commonly several levels of tokens:
 
-| Level | Meaning | Example name |
-| --- | --- | --- |
-| Primitive | Raw palette or scale value | palette.teal.800 |
-| Semantic | Purpose in the interface | color.action.primary |
+| Level              | Meaning                    | Example name              |
+| ------------------ | -------------------------- | ------------------------- |
+| Primitive          | Raw palette or scale value | palette.teal.800          |
+| Semantic           | Purpose in the interface   | color.action.primary      |
 | Component-specific | Purpose within a component | button.primary.background |
 
 A primitive can be shared by several semantic roles. A semantic
@@ -873,12 +849,12 @@ did not find an error.
 
 Example inputs and outcomes:
 
-| Input | Result |
-| --- | --- |
-| Empty string | Enter a task title |
-| Spaces only | Enter a task title |
-| AB | Use at least three characters |
-| Prepare release | No title error |
+| Input           | Result                        |
+| --------------- | ----------------------------- |
+| Empty string    | Enter a task title            |
+| Spaces only     | Enter a task title            |
+| AB              | Use at least three characters |
+| Prepare release | No title error                |
 
 JavaScript string length counts UTF-16 code units, not necessarily
 user-perceived characters. The chapter's fictional title policy
@@ -1037,10 +1013,7 @@ function moveUp(tasks: readonly Task[], id: string) {
   if (index <= 0) return tasks;
 
   const next = [...tasks];
-  [next[index - 1], next[index]] = [
-    next[index],
-    next[index - 1],
-  ];
+  [next[index - 1], next[index]] = [next[index], next[index - 1]];
 
   return next;
 }
@@ -1235,15 +1208,15 @@ A screenshot cannot prove that a button calls the correct
 callback, a form preserves its draft or keyboard focus
 stays usable. Combine several levels of verification.
 
-| Verification | Example |
-| --- | --- |
-| Type and contract | Supported intent and public callback |
-| Model test | Validation and ordering rules |
-| Component test | Input, focus, disclosure and submission |
-| Browser test | Responsive layout and real interactions |
-| Automated accessibility | Applicable detectable violations |
-| Visual review | Approved states in both themes |
-| Manual usability | Touch, keyboard and assistive technology |
+| Verification            | Example                                  |
+| ----------------------- | ---------------------------------------- |
+| Type and contract       | Supported intent and public callback     |
+| Model test              | Validation and ordering rules            |
+| Component test          | Input, focus, disclosure and submission  |
+| Browser test            | Responsive layout and real interactions  |
+| Automated accessibility | Applicable detectable violations         |
+| Visual review           | Approved states in both themes           |
+| Manual usability        | Touch, keyboard and assistive technology |
 
 <div id="lab-design-release" className="engineering-lab-anchor">
   <DesignReleaseLab />
@@ -1285,16 +1258,16 @@ constraints. The interface should be responsive,
 maintainable, accessible, theme-aware and correct under
 loading and rejection.
 
-| Boundary | Decision |
-| --- | --- |
-| Foundation | Semantic colors, spacing, typography, motion |
-| Primitive | Native action, labeled field, focus and states |
-| Composition | Card and action slot, disclosure content |
-| Feature | Task draft, validation, request lifecycle |
-| Layout | Flexible shell and container-responsive content |
-| Theme | Clear preference ownership and scoped preview |
-| Reordering | Stable identity and non-drag alternative |
-| Release | Documented contracts, tests and review |
+| Boundary    | Decision                                        |
+| ----------- | ----------------------------------------------- |
+| Foundation  | Semantic colors, spacing, typography, motion    |
+| Primitive   | Native action, labeled field, focus and states  |
+| Composition | Card and action slot, disclosure content        |
+| Feature     | Task draft, validation, request lifecycle       |
+| Layout      | Flexible shell and container-responsive content |
+| Theme       | Clear preference ownership and scoped preview   |
+| Reordering  | Stable identity and non-drag alternative        |
+| Release     | Documented contracts, tests and review          |
 
 A practical implementation starts with the necessary
 components and a few representative feature screens.
@@ -1354,7 +1327,11 @@ screenshots together with behavioral tests.
 <KnowledgeCheck
   activityId="quiz.19.14.composition"
   question="A task card needs different actions in different screens. Which contract is most appropriate?"
-  options={["Copy the card for each screen","Accept an action slot while keeping the card layout reusable","Put every possible feature flag in one card"]}
+  options={[
+    "Copy the card for each screen",
+    "Accept an action slot while keeping the card layout reusable",
+    "Put every possible feature flag in one card",
+  ]}
   correct={1}
   explanation="Composition lets the caller supply appropriate content and actions without duplicating the shared layout."
 />
@@ -1362,7 +1339,11 @@ screenshots together with behavioral tests.
 <KnowledgeCheck
   activityId="quiz.19.14.button"
   question="What should a reusable action that submits a user command normally render?"
-  options={["A div with a click handler","An unlabeled icon","A native button with an appropriate name and type"]}
+  options={[
+    "A div with a click handler",
+    "An unlabeled icon",
+    "A native button with an appropriate name and type",
+  ]}
   correct={2}
   explanation="Native buttons supply platform semantics and keyboard activation. Choose the correct type and provide an accessible name."
 />
@@ -1370,7 +1351,11 @@ screenshots together with behavioral tests.
 <KnowledgeCheck
   activityId="quiz.19.14.controlled"
   question="What determines the displayed value of a controlled text input?"
-  options={["The value supplied by its owning state, updated through a change handler","Only the original defaultValue","The position of the input in the page"]}
+  options={[
+    "The value supplied by its owning state, updated through a change handler",
+    "Only the original defaultValue",
+    "The position of the input in the page",
+  ]}
   correct={0}
   explanation="The owner supplies the current value and handles changes. A default value initializes an uncontrolled input instead."
 />
@@ -1378,7 +1363,11 @@ screenshots together with behavioral tests.
 <KnowledgeCheck
   activityId="quiz.19.14.headless"
   question="What does a headless disclosure share?"
-  options={["Only a fixed screenshot","Behavior and semantic relationships that can be presented differently","A global open state that all instances must share"]}
+  options={[
+    "Only a fixed screenshot",
+    "Behavior and semantic relationships that can be presented differently",
+    "A global open state that all instances must share",
+  ]}
   correct={1}
   explanation="Each instance can own its own state and identifiers while reusing the behavior contract."
 />
@@ -1386,7 +1375,11 @@ screenshots together with behavioral tests.
 <KnowledgeCheck
   activityId="quiz.19.14.tokens"
   question="Why use a semantic token named color.action.primary instead of repeating a hexadecimal color?"
-  options={["It removes the need for contrast testing","It guarantees every theme is correct","It expresses a purpose whose underlying value can change by theme or brand"]}
+  options={[
+    "It removes the need for contrast testing",
+    "It guarantees every theme is correct",
+    "It expresses a purpose whose underlying value can change by theme or brand",
+  ]}
   correct={2}
   explanation="Semantic tokens separate visual meaning from a particular palette value; each resolved pair still needs validation."
 />
@@ -1394,7 +1387,11 @@ screenshots together with behavioral tests.
 <KnowledgeCheck
   activityId="quiz.19.14.contrast"
   question="A primary button has white text and a 3:1 contrast ratio. Does it meet the usual normal-text WCAG AA criterion?"
-  options={["No, normal text generally requires at least 4.5:1","Yes, all button text requires only 3:1","Yes, if the button is blue"]}
+  options={[
+    "No, normal text generally requires at least 4.5:1",
+    "Yes, all button text requires only 3:1",
+    "Yes, if the button is blue",
+  ]}
   correct={0}
   explanation="The normal-text threshold is 4.5:1, subject to the standard's exceptions. Large text has a different threshold."
 />
@@ -1402,7 +1399,11 @@ screenshots together with behavioral tests.
 <KnowledgeCheck
   activityId="quiz.19.14.container"
   question="Why can a container query be better than a viewport query for a reusable card?"
-  options={["It always uses less memory","It responds to the card's available ancestor container size rather than only the window","It automatically fetches fewer records"]}
+  options={[
+    "It always uses less memory",
+    "It responds to the card's available ancestor container size rather than only the window",
+    "It automatically fetches fewer records",
+  ]}
   correct={1}
   explanation="A wide screen can contain narrow sidebars. A container-aware component can respond to the actual space supplied to it."
 />
@@ -1410,7 +1411,11 @@ screenshots together with behavioral tests.
 <KnowledgeCheck
   activityId="quiz.19.14.form"
   question="A user submits an empty required title. What should the form do?"
-  options={["Send the request and hide the field","Clear every value in the form","Identify the invalid field, explain the problem, and keep the draft"]}
+  options={[
+    "Send the request and hide the field",
+    "Clear every value in the form",
+    "Identify the invalid field, explain the problem, and keep the draft",
+  ]}
   correct={2}
   explanation="Useful validation associates an understandable error with the field and supports correction without unnecessary data loss."
 />
@@ -1418,7 +1423,11 @@ screenshots together with behavioral tests.
 <KnowledgeCheck
   activityId="quiz.19.14.server"
   question="The client accepts a valid-looking title, but the server rejects a duplicate. Which result determines whether the task was saved?"
-  options={["The authoritative server response","The button color","The client-side length check alone"]}
+  options={[
+    "The authoritative server response",
+    "The button color",
+    "The client-side length check alone",
+  ]}
   correct={0}
   explanation="Client validation improves feedback; authoritative validation and permission checks remain necessary."
 />
@@ -1426,7 +1435,11 @@ screenshots together with behavioral tests.
 <KnowledgeCheck
   activityId="quiz.19.14.reorder"
   question="What should an interface offer when drag-and-drop is one method for reordering tasks?"
-  options={["Only a hidden shortcut","A usable non-drag alternative, such as clearly labeled move buttons","Only a mouse gesture"]}
+  options={[
+    "Only a hidden shortcut",
+    "A usable non-drag alternative, such as clearly labeled move buttons",
+    "Only a mouse gesture",
+  ]}
   correct={1}
   explanation="The alternative must support the same meaningful operation without requiring dragging and should preserve usable focus and order feedback."
 />
@@ -1434,7 +1447,11 @@ screenshots together with behavioral tests.
 <KnowledgeCheck
   activityId="quiz.19.14.release"
   question="Changing a public callback name breaks existing callers. How should a shared library handle that?"
-  options={["Publish silently as a patch","Hide failing tests","Preserve compatibility or plan a documented breaking release and migration"]}
+  options={[
+    "Publish silently as a patch",
+    "Hide failing tests",
+    "Preserve compatibility or plan a documented breaking release and migration",
+  ]}
   correct={2}
   explanation="Public behavior and interface contracts deserve compatibility review and appropriate versioning."
 />
@@ -1442,7 +1459,11 @@ screenshots together with behavioral tests.
 <KnowledgeCheck
   activityId="quiz.19.14.verification"
   question="A screenshot is unchanged. Does that prove the component is correct?"
-  options={["No, test semantics, focus, behavior, responsive states and integration too","Yes, screenshots cover every interaction","Yes, if the screenshot is from desktop"]}
+  options={[
+    "No, test semantics, focus, behavior, responsive states and integration too",
+    "Yes, screenshots cover every interaction",
+    "Yes, if the screenshot is from desktop",
+  ]}
   correct={0}
   explanation="Visual checks complement rather than replace behavioral, accessibility and integration verification."
 />
