@@ -1,0 +1,1544 @@
+---
+title: UI Architecture and Design Systems
+description: Design maintainable interfaces using component boundaries, composition, reusable contracts, controlled inputs, headless behavior, semantic tokens, responsive layouts, themes, accessible forms and release verification.
+---
+
+## 01. The problem: a growing application with inconsistent screens
+
+Asha opens TaskSpace to create a task. The Create button is teal on the
+board, purple on the task details page and unexpectedly small on her
+phone. One form keeps her values after an error. Another clears them.
+A keyboard user cannot operate a task action that was implemented as
+a clickable decorative container.
+
+Ravi is the frontend engineer responsible for the interface. He could
+fix each screen independently. But every new screen would create more
+opportunities for the same problems to return.
+
+A better solution is to agree on interface responsibilities, component
+contracts, visual meanings and behavior, then reuse those decisions.
+This is the work of User Interface (UI) architecture and a design system.
+
+UI architecture describes how the interface is divided into pieces,
+where those pieces get their data, how they communicate and which
+responsibility belongs to each piece. A design system is a maintained
+collection of design decisions, reusable components, behavior
+guidelines, documentation and verification practices.
+
+A design system is not just a color palette, a folder full of React
+components or a screenshot in a design tool.
+
+**Prerequisites:** basic HTML and CSS, JavaScript functions and objects,
+React components and state. Review the chapters on
+[Application Architecture, Boundaries and Patterns](/learn/system-design-architecture/application-architecture-boundaries-and-patterns),
+[State Ownership and Client Data Flow](/learn/system-design-architecture/state-ownership-and-client-data-flow),
+[Mutations and Consistency](/learn/system-design-architecture/mutations-and-consistency)
+and [Large Datasets and Virtualization](/learn/system-design-architecture/large-datasets-and-virtualization).
+
+By the end of this chapter, you should be able to design a component
+interface, compose features without excessive duplication, choose
+an input ownership model, build theme-aware layouts, make useful
+accessible forms, and review a shared component release.
+
+The eight workshops use original TaskSpace examples. Their controls,
+inputs, disclosure panels, scoped styling and container queries are
+real browser interactions. Server responses and release-contract
+checks are explicitly local teaching fixtures, not live services or
+a pixel comparison engine.
+
+## 02. A mental model: building a useful house
+
+A house has structural supports, rooms, furniture and door handles.
+A door handle has a purpose even when its material or color changes.
+A kitchen and a bedroom are different compositions of many shared
+building elements.
+
+A frontend application has a similar separation.
+
+| Layer | Responsibility | TaskSpace example |
+| --- | --- | --- |
+| Foundations | Visual and behavioral rules | Color meanings, spacing, focus, motion |
+| Primitive components | Small reusable controls | Button, input, label |
+| Compositions | Related controls and content | Task card, search field |
+| Feature components | Product-specific behavior | Edit task form, task filter |
+| Screen and route | Assemble the feature experience | Workspace task page |
+
+The analogy is limited: software layers are not literally rooms, and
+not every component must use every layer. A small application can
+start with a few simple reusable components.
+
+The important question is what changes together. If a button's
+keyboard behavior changes, every consumer should receive the correct
+shared behavior. If the task creation business rules change, the
+generic button should not need to know the rules for creating tasks.
+
+## 03. Separate the responsibilities of components
+
+Suppose a task card displays a title, status, assignee and actions.
+
+Start by asking which part changes for which reason.
+
+- A generic button is responsible for appropriate element semantics,
+  activation, interaction state and presentation.
+- A task status badge is responsible for displaying a meaningful
+  task status, including a text label instead of color alone.
+- A card is responsible for arranging related content and actions.
+- A task feature is responsible for deciding which actions the current
+  user may request and handling their results.
+- The service is responsible for authoritative permissions and
+  persistence.
+
+Do not divide every visible word into a separate reusable component.
+A boundary is useful when it gives a coherent responsibility a stable
+interface, makes behavior easier to verify, or supports real reuse.
+
+A card that imports the entire application state, performs unrelated
+network requests and knows every route may be difficult to use in
+another context. A completely generic component with dozens of
+special-purpose switches can be equally difficult to understand.
+
+Prefer a small useful contract first, then extract a shared primitive
+or composition when the common responsibility becomes clear.
+
+## 04. A component contract: what callers may depend on
+
+A contract describes what a component accepts, what it produces and
+what behavior callers can expect. React properties, commonly called
+props, are values passed from a caller to a component.
+
+A simple TypeScript contract might be:
+
+```tsx
+type ActionProps = {
+  label: string;
+  intent?: "primary" | "secondary" | "danger";
+  disabled?: boolean;
+  onPress: () => void;
+};
+
+function Action({
+  label,
+  intent = "primary",
+  disabled = false,
+  onPress,
+}: ActionProps) {
+  return (
+    <button
+      type="button"
+      data-intent={intent}
+      disabled={disabled}
+      onClick={onPress}
+    >
+      {label}
+    </button>
+  );
+}
+```
+
+ActionProps is a type describing the accepted values. The question
+mark makes a property optional. The intent union restricts that
+property to three supported meanings.
+
+The function receives the properties, supplies defaults, and returns
+a native button. The browser provides button semantics and expected
+keyboard activation. The type attribute prevents this ordinary action
+from accidentally submitting an enclosing form. The onClick property
+connects activation to the public onPress callback.
+
+The example does not include styling; data-intent provides a hook
+that a stylesheet could use. TypeScript can help catch invalid
+property values during development, but does not validate arbitrary
+runtime inputs received from an external service.
+
+A complete production contract also describes accessible naming,
+focus behavior, disabled and pending behavior, supported variants,
+error behavior and which features are intentionally unsupported.
+
+## 05. Composition instead of a component for every screen
+
+Composition means building a larger interface from smaller pieces.
+
+Consider this card:
+
+```tsx
+import type { ReactNode } from "react";
+
+type TaskCardProps = {
+  title: string;
+  description: string;
+  actions: ReactNode;
+};
+
+function TaskCard({
+  title,
+  description,
+  actions,
+}: TaskCardProps) {
+  return (
+    <article>
+      <h3>{title}</h3>
+      <p>{description}</p>
+      <div>{actions}</div>
+    </article>
+  );
+}
+```
+
+ReactNode is a type for content React can render, such as an element,
+text, or a collection of elements. The actions property is a named
+slot: the caller supplies content for that part of the card.
+
+The caller can pass one action or several:
+
+```tsx
+<TaskCard
+  title="Prepare release"
+  description="Review changes before publishing."
+  actions={
+    <>
+      <Action label="Save task" onPress={saveTask} />
+      <Action
+        label="View history"
+        intent="secondary"
+        onPress={viewHistory}
+      />
+    </>
+  }
+/>
+```
+
+The empty-looking paired tags form a React fragment. A fragment groups
+children without introducing an extra element into the Document Object
+Model (DOM), the browser's representation of the page.
+
+The saveTask and viewHistory functions belong to the calling feature.
+The card does not know the details of saving or opening task history.
+
+A heading level such as h3 is suitable only when it fits the surrounding
+document structure. A production reusable card may accept a heading
+element or use a composition that leaves the caller responsible for
+the appropriate heading hierarchy.
+
+Composition is not permission to pass arbitrary incompatible content.
+Document the expected relationship between slots and supported behavior.
+
+## 06. Variants, sizes and interaction states
+
+A variant expresses a supported difference in meaning or presentation.
+
+A primary action is the main next action in a context. A secondary
+action supports an alternative. A danger action communicates a
+potentially destructive operation. A real destructive action may
+also need appropriate confirmation or undo, depending on its effect.
+
+A size or density option controls the amount of space used. It must
+not make the target unusably small. Interaction states such as ready,
+focused, pending and disabled communicate different conditions.
+
+Avoid a collection of unrelated Boolean properties such as
+isBlue, isRed, isLarge, isTiny, isLoading and isDisabled when their
+combinations are ambiguous. A small explicit union can make invalid
+combinations harder to express.
+
+For example, a pending button should avoid starting duplicate work
+while its operation is pending. However, disabling a button alone is
+not sufficient for authoritative duplicate-write prevention. The
+feature and service must protect the operation itself, as explained
+in the mutations chapter.
+
+Use the native disabled attribute when a control should not be
+operable. The Accessible Rich Internet Applications (ARIA)
+aria-disabled attribute communicates an unavailable state but does
+not itself prevent activation. If using it to preserve keyboard focus,
+the handler must enforce the disabled behavior.
+
+<div id="lab-component-contract" className="engineering-lab-anchor">
+  <ComponentContractLab />
+</div>
+
+Try the ready primary action and inspect the callback count.
+Change the state to Pending or Disabled. The affected sample cannot
+invoke its callback. Change the intent to Danger and return to Ready.
+The meaning and appearance change, but the reusable action still
+follows the same basic contract.
+
+Choose Two actions. The first card receives an extra action without
+creating a different card implementation. The second card uses the
+same components with different content.
+
+The workshop only counts local callbacks. It never deletes or saves
+a real task.
+
+## 07. Controlled inputs: an explicit owner
+
+An input's displayed value can be controlled by application state.
+
+```tsx
+import { useState } from "react";
+
+function TaskTitle() {
+  const [title, setTitle] = useState("");
+
+  return (
+    <label>
+      Task title
+      <input
+        value={title}
+        onChange={(event) => setTitle(event.target.value)}
+      />
+    </label>
+  );
+}
+```
+
+The useState hook stores the current title and provides a setter.
+The input's value property is supplied by that state. When a user
+changes the text, the change handler reads the browser event's current
+value and asks React to update the state.
+
+On the next render, React supplies the new value.
+
+This is called a controlled input. It is useful when other interface
+parts depend on the current value, such as a character count,
+a synchronized preview or a validation message.
+
+The state owner must update the value appropriately. Passing a
+fixed value without supporting changes makes an editable input
+effectively read-only.
+
+Do not transform the value on every keystroke without considering
+cursor position, text composition and the user's editing experience.
+Store useful raw input when appropriate and validate or normalize at
+the suitable boundary.
+
+## 08. Uncontrolled inputs: let the browser own the current value
+
+A native input can keep its current value without React receiving
+every edit as state.
+
+```tsx
+function TaskTitle() {
+  return (
+    <label>
+      Task title
+      <input name="title" defaultValue="Prepare release" />
+    </label>
+  );
+}
+```
+
+The defaultValue property supplies an initial value. The browser
+then manages the current value. A form submission can read named
+controls using FormData, the browser's interface for form field
+entries.
+
+A reference can also read the element when required. In React,
+useRef provides a reference that can point to a mounted element.
+
+Do not assume that changing defaultValue after mount is a command
+to replace the current uncontrolled value. Use a deliberate reset
+mechanism or choose a controlled model when external updates must
+determine the displayed text.
+
+Avoid switching an input between controlled and uncontrolled modes
+during its lifetime. A controlled text field should receive a
+consistent string value rather than sometimes receiving an undefined
+value.
+
+Neither approach is automatically correct for all forms. Choose
+based on who needs to own the live value, how validation works,
+and how a reset or external update should behave.
+
+<div id="lab-input-ownership" className="engineering-lab-anchor">
+  <InputOwnershipLab />
+</div>
+
+Enter different text in each field. The controlled state display
+updates with its field. The uncontrolled readout shows its last
+explicit read until you press Read values.
+
+Press Parent update. The React-owned field changes to Updated by
+parent. The independently edited uncontrolled field retains its
+current text. Reset deliberately restores both.
+
+The uncontrolled field is not broken or less useful; it simply has
+a different value owner.
+
+## 09. State ownership in reusable components
+
+An interface commonly combines local state, parent-controlled state
+and remote data.
+
+A disclosure panel might own its open state locally. A search field
+might receive its value from a parent so that a results list can
+respond. The selected workspace might belong to route or application
+state. The server remains authoritative for saved task records.
+
+Do not put every temporary UI value in a global store.
+
+A useful question is: which component must know the value to perform
+its responsibility? If two sibling components need the same live
+value, consider moving ownership to their nearest suitable common
+parent and passing the value and change callback down.
+
+A component library may expose controlled and uncontrolled modes
+for some behaviors, for example open and defaultOpen with an
+onOpenChange callback. Such a contract needs clear rules about
+which property takes precedence, whether the mode can change,
+and how updates are reported.
+
+The simple disclosure below only owns local state. It is not a
+general-purpose controlled/uncontrolled library implementation.
+
+## 10. Headless components and behavior contracts
+
+A headless component or hook provides behavior without imposing
+one fixed visual presentation.
+
+Imagine the same disclosure behavior used in a small help panel and
+a larger task details card. Both need an open state, an activation
+control and a relationship between the control and panel.
+
+```tsx
+import { useId, useState } from "react";
+
+function useDisclosure() {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+
+  return {
+    open,
+    panelId,
+    toggle: () => setOpen((value) => !value),
+  };
+}
+```
+
+The hook stores its own open value for each instance. The useId hook
+generates an identifier suited to relationships within the rendered
+interface. The toggle callback uses the previous state to calculate
+the next state.
+
+The caller connects the behavior to actual elements:
+
+```tsx
+function Details() {
+  const disclosure = useDisclosure();
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-expanded={disclosure.open}
+        aria-controls={disclosure.panelId}
+        onClick={disclosure.toggle}
+      >
+        Task details
+      </button>
+      <div
+        id={disclosure.panelId}
+        hidden={!disclosure.open}
+      >
+        Owner: Asha
+      </div>
+    </>
+  );
+}
+```
+
+The expanded property communicates whether the content is open.
+The controls property refers to the panel's identifier. The hidden
+attribute removes the collapsed content from presentation.
+A native button already supports activation with Enter and Space.
+
+Do not use useId to generate keys for dynamic task collections.
+List keys should come from stable data identities.
+
+Headless does not mean automatically accessible. The caller can still
+omit a label, render an incorrect element or break the focus contract.
+A mature component library may provide tested prop helpers,
+primitives or composition constraints to reduce those mistakes.
+
+<div id="lab-headless-disclosure" className="engineering-lab-anchor">
+  <HeadlessDisclosureLab />
+</div>
+
+Open Task details. Filter help remains closed. Focus the other
+button and press Enter or Space. Both instances reuse the same
+behavior hook but have independent state and unique relationships.
+
+Inspect aria-expanded and aria-controls in browser developer tools.
+Verify that the referenced panel exists and that collapsed content
+is hidden. The button remains mounted when the panel changes.
+
+A disclosure is not a dialog, menu or combobox. Those patterns have
+different keyboard and focus contracts, which require separate
+design and testing.
+
+## 11. Design tokens: communicate a visual decision
+
+A design token is a named design decision represented in a form that
+can be consumed by design or implementation tools.
+
+For example, a token might describe the spacing between controls,
+the surface used for a card, or the text color on a primary action.
+
+Consider a team that repeats the hexadecimal color #115e59 in fifty
+components. When the brand changes, the team must find every occurrence
+and decide which ones should change. Some occurrences may represent
+unrelated meanings despite having the same old value.
+
+A token lets the team name the purpose instead.
+
+There are commonly several levels of tokens:
+
+| Level | Meaning | Example name |
+| --- | --- | --- |
+| Primitive | Raw palette or scale value | palette.teal.800 |
+| Semantic | Purpose in the interface | color.action.primary |
+| Component-specific | Purpose within a component | button.primary.background |
+
+A primitive can be shared by several semantic roles. A semantic
+role can resolve to a different primitive for another theme. A
+component token may reference a semantic role rather than inventing
+another unrelated color.
+
+These names are examples, not a required universal naming scheme.
+Use a consistent structure that communicates meaning to your team.
+
+## 12. Implement tokens with CSS custom properties
+
+Cascading Style Sheets (CSS) custom properties allow named values
+to participate in the cascade. A property beginning with two
+hyphens can be referenced using var.
+
+```css
+.task-preview {
+  --surface: #f8fafc;
+  --text: #172033;
+  --action: #115e59;
+  --on-action: #ffffff;
+  --space: 8px;
+
+  background: var(--surface);
+  color: var(--text);
+}
+
+.task-preview[data-theme="dark"] {
+  --surface: #111827;
+  --text: #f8fafc;
+  --action: #99f6e4;
+  --on-action: #111827;
+}
+
+.task-button {
+  background: var(--action);
+  color: var(--on-action);
+  padding: var(--space);
+}
+```
+
+The first rule establishes semantic values inside the preview.
+The second rule replaces some values when that preview has a dark
+theme attribute. The third rule consumes the current values instead
+of choosing its own palette.
+
+Custom properties normally inherit through descendants. Scoping
+the properties to a particular preview makes it possible to display
+different local themes without modifying the document's global theme.
+
+A real application can use a generated stylesheet, a token package
+or other suitable tooling. The important part is a clear source of
+truth and a reviewable relationship between names and resolved values.
+
+## 13. Theming and contrast
+
+A theme is a coordinated set of design values for a particular
+appearance context. Light and dark themes are common examples.
+A brand theme may also change semantic action colors without
+changing the underlying component contract.
+
+Dark mode is not simply making every white background black.
+Text, icons, borders, focus indicators, destructive actions, disabled
+states and other important meanings need suitable values.
+
+The Web Content Accessibility Guidelines (WCAG) define contrast
+requirements for applicable content. Under Level AA, ordinary
+text generally needs a contrast ratio of at least 4.5:1, while
+large text generally needs at least 3:1, subject to the standard's
+definitions and exceptions.
+
+Contrast depends on relative luminance, not just whether two
+colors appear different to one person.
+
+For two opaque colors, convert each red, green and blue channel
+from its encoded sRGB value to a linear value using the standard
+piecewise conversion. Combine the linear channels using weights
+0.2126, 0.7152 and 0.0722 to obtain relative luminance.
+
+Then calculate:
+
+```text
+contrast = (lighter luminance + 0.05)
+           / (darker luminance + 0.05)
+```
+
+The ratio ranges from 1:1 for identical luminance to 21:1 for
+black versus white.
+
+The workshop uses the sRGB conversion and checks two concrete
+color pairs. It does not claim that every state in the interface
+passes every accessibility requirement.
+
+Text contrast is distinct from non-text contrast for applicable
+interface components and meaningful graphics. Alpha transparency,
+gradients and images require evaluation of the actual rendered
+colors. Focus also requires a visible usable indicator, not just
+a suitable text contrast ratio.
+
+## 14. Change a real mini design system
+
+<div id="lab-design-tokens" className="engineering-lab-anchor">
+  <DesignTokenLab />
+</div>
+
+Start with Teal brand, Light preview and Compact spacing. Inspect
+the resolved surface and action values.
+
+Switch to Indigo brand. The card structure does not change; the
+semantic primary action value changes. Switch to Dark preview and
+compare the surface, text and action colors.
+
+Choose Comfortable spacing. Gap changes from 8 to 16 CSS pixels,
+padding from 12 to 20, and corner radius from 6 to 10. Both card
+instances consume the same values.
+
+The target size policy remains independent of density: the sample
+actions keep a 44 CSS pixel minimum height. This is a local design
+policy, not a claim that every WCAG conformance level requires
+44 pixels for every control. WCAG 2.2 includes a separate Level AA
+target-size criterion with a smaller size threshold and exceptions,
+and an enhanced Level AAA criterion.
+
+The preview changes actual CSS values. Its two text contrast
+ratios are calculated, not invented performance or accessibility
+scores. The enclosing handbook's global light or dark appearance
+is unchanged.
+
+## 15. Typography, spacing and motion foundations
+
+A useful design system defines more than colors.
+
+Typography describes font families, sizes, weights and line spacing.
+Choose values that support readable content, hierarchy, zoom and
+different writing systems.
+
+Spacing defines useful distances between related and unrelated
+elements. A scale such as 4, 8, 12, 16, 24 and 32 CSS pixels can
+make common layout decisions more consistent. It is not a command
+that every possible distance must use a single rigid number.
+
+Corner radius and elevation can express surfaces and containment.
+Too many decorative borders or shadows can make a simple interface
+feel unnecessarily complex.
+
+Motion communicates a change in state or relationship. It should
+not be required to understand an operation. Respect the browser's
+prefers-reduced-motion media feature and provide a meaningful
+nonanimated experience.
+
+A density variant should adjust presentation without hiding
+required information, reducing touch usability or breaking focus.
+Verify real text wrapping rather than assuming the default
+English label is the longest possible translation.
+
+## 16. Responsive layout begins with available space
+
+Responsive design adapts an interface to different available
+dimensions and user needs.
+
+Consider a desktop window containing a 280-pixel sidebar and a
+wide workspace. A card in the sidebar may need the same narrow
+layout as a card on a phone.
+
+A breakpoint based only on the window width cannot always distinguish
+those two situations.
+
+Start with flexible geometry:
+
+```css
+.task-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.task-grid > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+```
+
+The grid begins with one column. The minmax function gives the
+column a minimum of zero and a share of available space.
+The min-width rule allows a child to shrink when its content
+would otherwise demand more width. The wrapping rule helps long
+unbroken text fit.
+
+These rules are not substitutes for a readable content hierarchy.
+A large table may need a deliberate horizontal scroll area or
+a different mobile representation, rather than wrapping every
+word into tiny fragments.
+
+Flexible rows can use Flexbox and wrapping. A useful layout does
+not rely on a fixed height when real content can grow.
+
+## 17. Media queries and container queries
+
+A media query can respond to characteristics of the browsing
+environment, such as viewport width, pointer characteristics,
+color preference or reduced motion.
+
+```css
+@media (min-width: 768px) {
+  .workspace {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+}
+```
+
+This example changes the larger workspace layout based on the
+viewport width.
+
+A size container query can respond to an eligible ancestor
+container's dimensions.
+
+```css
+.task-region {
+  container-name: task-region;
+  container-type: inline-size;
+}
+
+.task-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container task-region (min-width: 420px) {
+  .task-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+```
+
+The container-type property establishes an inline-size query
+container. In a typical horizontal writing mode, inline size
+corresponds to width. The query applies a two-column layout to
+the descendant when the named container satisfies the condition.
+
+The component should adapt to its actual available space, not
+pretend a requested width fits a smaller parent.
+
+Container queries are useful for reusable components; viewport
+queries remain useful for the application shell and environment
+preferences. Use both according to the responsibility.
+
+<div id="lab-container-layout" className="engineering-lab-anchor">
+  <ContainerLayoutLab />
+</div>
+
+Choose 280px. The two cards appear in one column. Choose 480px
+or 640px on a sufficiently wide screen. The actual query container
+can reach the 420-pixel threshold, so the cards appear side by side.
+
+On a narrow phone, the requested width is capped by the lesson's
+available width. Choosing 640px does not force a horizontal page
+overflow or automatically select two columns.
+
+This is a real CSS container query. Inspect the computed grid
+template columns and actual container width in developer tools.
+
+## 18. Styles and scalable component variants
+
+There are several reasonable styling strategies: plain CSS,
+CSS modules, utility classes, scoped component styles or a
+well-designed combination.
+
+A CSS module can provide locally scoped class names.
+Utility classes can express small reusable styling decisions.
+CSS custom properties can supply shared values across either
+approach.
+
+A design system should define how variants map to meaning and
+how callers may customize the component. Avoid letting every
+caller override essential accessibility or interaction behavior
+through arbitrary style changes.
+
+A button's public intent can map to a small supported set of
+styles. A feature can compose buttons rather than adding a new
+variant for every screen.
+
+The chapter's miniature components use scoped CSS and data
+attributes. They intentionally do not introduce a new runtime
+dependency or change the handbook's existing component system.
+
+For a team application, choose conventions that match its current
+tooling. Enforce meaningful boundaries through documentation,
+review and tests rather than requiring every component to
+use a particular styling library.
+
+## 19. Theme ownership, preferences and initial rendering
+
+An application may support light, dark and system appearance.
+
+The system option follows the user's operating system or browser
+preference. An explicit user selection should normally take
+precedence over the system preference until the user chooses
+system again.
+
+With server-rendered interfaces, browser-only information may
+not be available during initial rendering. Reading it at the
+wrong time can create a hydration mismatch: server-rendered
+markup and the client's initial render disagree.
+
+A theme architecture should define how the initial appearance
+is established, how preferences are stored, how system changes
+are observed, and how changes avoid unnecessary flashing.
+
+Cookies may make a selected preference available to a server.
+Local storage is browser-side storage and is not directly
+available to a server render. A framework or theme library
+may provide an established strategy for synchronizing appearance.
+
+Follow the application's rendering and security conventions.
+Do not add an arbitrary inline script or suppress meaningful
+hydration errors merely to hide a theme bug.
+
+The local token preview uses component state and scoped properties
+rather than persisting a global preference. This separation keeps
+the lesson deterministic and avoids changing the user's handbook
+appearance.
+
+## 20. Reusable forms: structure and responsibilities
+
+A form is an interface for collecting and submitting values.
+
+A task editor may contain a label, input, help text, error
+message and submission action. Repeating this structure by hand
+on every screen can produce inconsistent labels, missing
+relationships and different error behavior.
+
+A useful form architecture separates:
+
+- The field primitive, responsible for label and control relationships.
+- Field validation and error display, responsible for understandable
+  correction feedback.
+- Draft ownership, responsible for current editable values.
+- The feature controller, responsible for submission and pending state.
+- The authoritative service, responsible for validation, permissions,
+  persistence and operation consistency.
+
+A generic input should not decide whether a task title is unique
+in a workspace. A task feature can supply that validation rule
+and map the resulting error into a field contract.
+
+The visual presentation should keep the label, help and errors
+close to the control. Placeholder text is not a replacement for
+a persistent accessible label.
+
+## 21. Validation from first principles
+
+Validation determines whether data satisfies a defined rule.
+
+Consider a title that must contain between three and sixty
+characters after trimming surrounding whitespace.
+
+```ts
+function validateTitle(value: string): string | undefined {
+  const title = value.trim();
+
+  if (!title) return "Enter a task title.";
+  if (title.length < 3) return "Use at least three characters.";
+  if (title.length > 60) return "Use no more than 60 characters.";
+
+  return undefined;
+}
+```
+
+The trim method removes surrounding whitespace.
+The conditional checks return an understandable error when
+a rule fails. Returning undefined means this particular check
+did not find an error.
+
+Example inputs and outcomes:
+
+| Input | Result |
+| --- | --- |
+| Empty string | Enter a task title |
+| Spaces only | Enter a task title |
+| AB | Use at least three characters |
+| Prepare release | No title error |
+
+JavaScript string length counts UTF-16 code units, not necessarily
+user-perceived characters. The chapter's fictional title policy
+uses that simple length model. For a multilingual product,
+define an appropriate counting rule with the service and consider
+grapheme segmentation. The internationalization chapter will
+explore related issues.
+
+A due date also requires a valid date representation. A real
+product should explicitly define timezone semantics and any
+allowed date range. The workshop treats a due date as a calendar
+date string, not as an instant in the user's local timezone.
+
+Validate both client and server according to their responsibilities.
+Client checks improve feedback. They are not a security boundary.
+
+## 22. Associate errors with the actual field
+
+An error message should explain what is wrong and how to fix it.
+Do not communicate an error only by changing a border color.
+
+A simplified field:
+
+```tsx
+<label htmlFor="title">Task title (required)</label>
+<input
+  id="title"
+  required
+  aria-invalid={Boolean(error)}
+  aria-describedby={error ? "title-error" : "title-help"}
+/>
+<p id="title-help">Enter a task title.</p>
+{error && <p id="title-error">{error}</p>}
+```
+
+The label's htmlFor property refers to the input identifier.
+The required attribute communicates a required control.
+The aria-invalid property indicates invalid state.
+The aria-describedby property refers to associated descriptive
+content.
+
+A real reusable field should generate or receive stable unique
+identifiers when more than one instance can appear.
+
+Keep useful help available alongside a specific error when
+appropriate; multiple descriptive identifiers may be separated
+by spaces. Avoid referencing a missing element.
+
+The standard browser form validation behavior can be valuable.
+If choosing custom validation with noValidate, the application
+must supply an understandable replacement, including field
+relationships, submission prevention and useful focus behavior.
+
+## 23. Submission is a state transition
+
+A form is more than a list of input values.
+
+For TaskSpace, the draft may be editing, submitting, accepted
+or rejected. A small state model prevents incompatible
+conditions such as displaying both a successful save and an
+unresolved submission.
+
+```text
+Editing
+  → validate
+  → invalid: keep draft and explain fields
+  → valid: pending
+      → accepted: show saved state
+      → rejected: keep draft and explain error
+```
+
+Do not clear the draft before knowing whether the service accepted
+the operation. A failed response should leave the user able to
+correct or retry the intended values.
+
+Prevent duplicate submission while an operation is pending.
+The feature may lock editing during the pending request or
+track a version of the submitted draft. If edits are permitted
+during submission, design which version a response belongs to.
+
+For real asynchronous requests, also handle transport failure,
+cancellation, uncertain completion and retry safety. The
+mutations chapter explains these problems. The local workshop
+uses an explicitly delivered response so the state transitions
+are predictable.
+
+<div id="lab-reusable-form" className="engineering-lab-anchor">
+  <ReusableFormLab />
+</div>
+
+Submit the empty form. The title and due date receive associated
+errors, and the first invalid field receives focus.
+
+Type a title of at least three characters and choose a date.
+Save the draft. The pending state locks the fields and prevents
+another submission in this example.
+
+Choose the rejected response fixture and deliver it. The title
+receives a duplicate-name error and the user's values are
+preserved. Edit the title, choose an accepted response and retry.
+
+The sample does not create a task on a server. The controlled
+response teaches the distinction between client validation
+and authoritative acceptance.
+
+## 24. Accessibility is part of the component contract
+
+Accessibility is the ability for people with different needs
+and assistive technologies to use an interface.
+
+Begin with native HyperText Markup Language (HTML) elements
+when their semantics match the purpose. Links navigate to
+destinations. Buttons activate actions. Inputs collect values.
+Labels describe controls.
+
+A clickable div does not automatically become equivalent to
+a native button. Adding a role alone does not implement
+keyboard activation, disabled behavior, focus and the rest of
+the expected interaction.
+
+Reusable components should define accessible names, keyboard
+operation, visible focus, state communication and relationships.
+A name describes the control's purpose, not just the icon
+drawn inside it.
+
+An icon-only action such as a close button needs an understandable
+accessible name. An unlabeled visual icon is not sufficient.
+
+Use ARIA to communicate appropriate semantics when needed,
+rather than to override correct native semantics unnecessarily.
+
+Test with keyboard, touch and assistive technology, including
+zoom and reduced motion. Automated checks can find some issues
+but do not guarantee a usable experience.
+
+The next chapter covers accessibility and inclusive experiences
+in greater depth.
+
+## 25. Reordering without requiring drag and drop
+
+A task board may support dragging cards to rearrange them.
+Some users cannot perform a dragging gesture. Others prefer
+keyboard or single-tap controls.
+
+A useful alternative is a clearly labeled Move up or Move down
+action that changes the same underlying ordering.
+
+The underlying operation can use task identity:
+
+```ts
+type Task = { id: string; title: string };
+
+function moveUp(tasks: readonly Task[], id: string) {
+  const index = tasks.findIndex((task) => task.id === id);
+
+  if (index <= 0) return tasks;
+
+  const next = [...tasks];
+  [next[index - 1], next[index]] = [
+    next[index],
+    next[index - 1],
+  ];
+
+  return next;
+}
+```
+
+The findIndex method locates the selected task by identity.
+If the task is absent or first, there is no valid upward move.
+The function returns the original array in that case.
+
+Otherwise it copies the array and exchanges two positions.
+The task objects retain their identities. A renderer can use
+those identities as stable keys.
+
+The actual DOM reading order should follow the meaningful new
+order. Merely moving an item visually with CSS order can leave
+keyboard or assistive-technology reading order inconsistent.
+
+When an item moves, preserve a meaningful focus target. A control
+that becomes unavailable at the list boundary can use aria-disabled
+with an enforced guard when keeping it focusable supports the
+chosen navigation contract.
+
+<div id="lab-accessible-reorder" className="engineering-lab-anchor">
+  <AccessibleReorderLab />
+</div>
+
+Move Build task form above Design task card using its Move up
+button. The rendered list changes order, and the status message
+describes the new position.
+
+Try another upward move at the first position. The unavailable
+action cannot change the list. Use keyboard or touch to move
+the task back.
+
+The sample uses stable task keys and real native buttons. It
+provides the non-drag operation directly rather than introducing
+an unnecessary drag-and-drop library.
+
+A production collaborative board also needs a server ordering
+contract, conflict handling and permission checks. Those are
+separate from the accessibility of the local operation.
+
+## 26. Reusable patterns and consistent feedback
+
+A component system should provide patterns for recurring
+situations, not only isolated controls.
+
+For example, a task list may have an initial loading state,
+a loaded empty state, a partial page failure and a complete
+error. A form may have validation errors and a pending
+submission. A destructive action may require a confirmation
+or recovery strategy.
+
+Define the meaning of these states. Avoid inventing a new
+spinner, error color or action layout for every feature.
+
+An empty state should distinguish no matching results from a
+failed request. A retry action should explain what will be
+retried. A status message should communicate important changes
+without repeatedly interrupting a screen reader for every
+minor animation.
+
+Skeletons and placeholders can reserve suitable space, but
+must not look like editable real records or receive accidental
+focus. Keep the user's useful content visible during
+nonblocking updates when possible.
+
+Do not let a generic loading pattern hide the state transitions
+that a feature actually needs to handle.
+
+## 27. Organize a design system for maintainability
+
+A possible folder structure for a growing application is:
+
+```text
+src/
+  design-system/
+    tokens/
+    primitives/
+    compositions/
+    documentation/
+  features/
+    tasks/
+      components/
+      model/
+      services/
+  app/
+    workspace/
+```
+
+The tokens describe design values. Primitives implement
+reusable controls. Compositions combine those controls.
+Features own product-specific behavior, and routes assemble
+the feature experience.
+
+This is an illustrative structure, not a required migration
+of this handbook. Existing project conventions may use
+different folder names and boundaries.
+
+Start with explicit public exports rather than deep imports
+into another feature's internal implementation. Avoid
+circular dependencies and shared folders that become a
+collection of unrelated code.
+
+A generic component should depend on suitable foundations,
+not directly on a specific product route or remote task
+service. Shared product components may depend on domain
+contracts when their responsibility explicitly includes
+that domain.
+
+Do not publish a separate package before the team has a
+reason to support separate consumption and release management.
+A well-structured application-local design system can be a
+good starting point.
+
+## 28. Design-to-code collaboration
+
+Designers and engineers need a shared understanding of
+what the interface should do.
+
+A useful component specification describes its purpose,
+allowed variants, examples, content rules, responsive
+behavior, accessibility and interaction states.
+
+A button specification should show ready, focus, pending
+and unavailable states. A form specification should show
+validation and service rejection. A card specification
+should include longer text and narrow containers rather
+than only a perfect desktop example.
+
+Design tokens can help synchronize agreed visual values
+between design and implementation. The team must still
+agree which source is authoritative and how updates are
+reviewed. Avoid silent conflicting changes in multiple
+sources of truth.
+
+Use a component gallery or documentation site to provide
+real implementation examples. A design file remains useful
+for exploring intent, but static drawings alone do not
+verify keyboard behavior, browser wrapping or network errors.
+
+Review actual interaction together, including touch,
+dark theme, long labels and failure states.
+
+## 29. Versioning and compatibility
+
+A public component library can have consumers that upgrade
+at different times.
+
+Semantic Versioning (SemVer) uses a major, minor and patch
+version convention. In a versioned library that follows
+the convention, incompatible public changes normally
+require a major release, backward-compatible additions a
+minor release, and backward-compatible bug fixes a patch
+release.
+
+The actual public contract and release policy matter.
+A project still at version zero may communicate a different
+stability commitment. Not every application-local visual
+change requires a separately published package version.
+
+Suppose consumers use onPress and the library removes it
+in favor of onClick. Existing callers may stop working or
+fail type checking. Preserve a supported compatibility
+path or document a migration in an appropriate breaking
+release.
+
+Changing a gap from 8 to 16 pixels may leave the property
+contract intact but alter a carefully approved layout.
+Visual compatibility can matter even when types compile.
+
+A release should include a change description, affected
+consumers, migration requirements, validation results and
+a suitable rollout or recovery plan.
+
+## 30. Visual regression and behavior verification
+
+A visual regression is an unintended change in rendered
+appearance compared with an accepted reference.
+
+A screenshot test can render a known component state and
+compare it to an approved image under controlled conditions.
+A useful comparison fixes viewport, theme, test data, fonts
+and other important environment inputs. It should account
+for deterministic animation and rendering differences.
+
+Do not automatically accept every new screenshot. A human
+reviewer should understand whether the visual change is
+intended.
+
+A screenshot cannot prove that a button calls the correct
+callback, a form preserves its draft or keyboard focus
+stays usable. Combine several levels of verification.
+
+| Verification | Example |
+| --- | --- |
+| Type and contract | Supported intent and public callback |
+| Model test | Validation and ordering rules |
+| Component test | Input, focus, disclosure and submission |
+| Browser test | Responsive layout and real interactions |
+| Automated accessibility | Applicable detectable violations |
+| Visual review | Approved states in both themes |
+| Manual usability | Touch, keyboard and assistive technology |
+
+<div id="lab-design-release" className="engineering-lab-anchor">
+  <DesignReleaseLab />
+</div>
+
+Choose Compatible change and run contract checks. The public
+name, native semantics, event, target size and spacing
+expectations match the fixture.
+
+Choose Spacing change. The preview shows the proposed gap
+and the check reports that visual approval is required.
+
+Choose Breaking contract. The fixture describes a renamed
+callback, lost native button semantics, changed name and
+smaller target. The unsafe implementation is intentionally
+not rendered as an interactive control.
+
+The checks are deterministic comparisons of contract
+properties. They do not perform a screenshot pixel diff.
+The actual chapter's browser tests verify behavior and
+collect screenshots for inspection.
+
+## 31. TaskSpace checkpoint 9: design a scalable interface system
+
+High-Level Design (HLD) explains the main responsibilities.
+Low-Level Design (LLD) explains concrete contracts, state
+transitions and implementation behavior.
+
+The TaskSpace team needs a consistent interface for
+browsing, editing and organizing tasks across narrow and
+wide screens.
+
+Functional requirements describe what the product must
+allow. Asha can open a card, edit a draft, save a task,
+expand help, and reorder items without requiring a drag.
+
+Non-functional requirements describe qualities and
+constraints. The interface should be responsive,
+maintainable, accessible, theme-aware and correct under
+loading and rejection.
+
+| Boundary | Decision |
+| --- | --- |
+| Foundation | Semantic colors, spacing, typography, motion |
+| Primitive | Native action, labeled field, focus and states |
+| Composition | Card and action slot, disclosure content |
+| Feature | Task draft, validation, request lifecycle |
+| Layout | Flexible shell and container-responsive content |
+| Theme | Clear preference ownership and scoped preview |
+| Reordering | Stable identity and non-drag alternative |
+| Release | Documented contracts, tests and review |
+
+A practical implementation starts with the necessary
+components and a few representative feature screens.
+Verify their relationships before expanding the library.
+
+Do not confuse frontend permission-based presentation
+with actual authorization. Hiding an unavailable action
+can improve the experience, but the service must still
+reject unauthorized requests.
+
+Define a budget for component complexity and dependencies.
+A shared primitive used throughout an application deserves
+careful testing because its failures can spread to many
+consumers.
+
+## 32. Common mistakes and debugging
+
+**Every screen has its own button implementation.**
+Inspect repeated behavior and extract the common primitive.
+Keep product-specific decisions in the calling feature.
+
+**The component has dozens of Boolean styling props.**
+Identify the supported semantic variants and remove
+ambiguous combinations. Prefer useful composition.
+
+**An input does not change when typed into.**
+Check whether its value is controlled and whether the
+change handler updates the owner.
+
+**A disclosure opens another instance accidentally.**
+Check shared state and duplicate identifiers. Verify
+the control references its own panel.
+
+**A theme looks good but a label cannot be read.**
+Inspect resolved foreground and background pairs in the
+actual state. Validate contrast and focus independently.
+
+**A card overflows in a narrow sidebar on desktop.**
+Inspect its container width rather than only the viewport.
+Check grid minimums, wrapping, fixed dimensions and
+container-query conditions.
+
+**A rejected form loses the user's draft.**
+Inspect when the state is cleared. Preserve editable
+values until authoritative success or intentional reset.
+
+**Focus disappears after reordering.**
+Inspect element identity, DOM order and disabled behavior.
+Test keyboard navigation in the real browser.
+
+**A visual regression was approved without understanding it.**
+Compare the intended contract and actual change. Review
+screenshots together with behavioral tests.
+
+## 33. Knowledge checks
+
+<KnowledgeCheck
+  activityId="quiz.19.14.composition"
+  question="A task card needs different actions in different screens. Which contract is most appropriate?"
+  options={["Copy the card for each screen","Accept an action slot while keeping the card layout reusable","Put every possible feature flag in one card"]}
+  correct={1}
+  explanation="Composition lets the caller supply appropriate content and actions without duplicating the shared layout."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.14.button"
+  question="What should a reusable action that submits a user command normally render?"
+  options={["A div with a click handler","An unlabeled icon","A native button with an appropriate name and type"]}
+  correct={2}
+  explanation="Native buttons supply platform semantics and keyboard activation. Choose the correct type and provide an accessible name."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.14.controlled"
+  question="What determines the displayed value of a controlled text input?"
+  options={["The value supplied by its owning state, updated through a change handler","Only the original defaultValue","The position of the input in the page"]}
+  correct={0}
+  explanation="The owner supplies the current value and handles changes. A default value initializes an uncontrolled input instead."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.14.headless"
+  question="What does a headless disclosure share?"
+  options={["Only a fixed screenshot","Behavior and semantic relationships that can be presented differently","A global open state that all instances must share"]}
+  correct={1}
+  explanation="Each instance can own its own state and identifiers while reusing the behavior contract."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.14.tokens"
+  question="Why use a semantic token named color.action.primary instead of repeating a hexadecimal color?"
+  options={["It removes the need for contrast testing","It guarantees every theme is correct","It expresses a purpose whose underlying value can change by theme or brand"]}
+  correct={2}
+  explanation="Semantic tokens separate visual meaning from a particular palette value; each resolved pair still needs validation."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.14.contrast"
+  question="A primary button has white text and a 3:1 contrast ratio. Does it meet the usual normal-text WCAG AA criterion?"
+  options={["No, normal text generally requires at least 4.5:1","Yes, all button text requires only 3:1","Yes, if the button is blue"]}
+  correct={0}
+  explanation="The normal-text threshold is 4.5:1, subject to the standard's exceptions. Large text has a different threshold."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.14.container"
+  question="Why can a container query be better than a viewport query for a reusable card?"
+  options={["It always uses less memory","It responds to the card's available ancestor container size rather than only the window","It automatically fetches fewer records"]}
+  correct={1}
+  explanation="A wide screen can contain narrow sidebars. A container-aware component can respond to the actual space supplied to it."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.14.form"
+  question="A user submits an empty required title. What should the form do?"
+  options={["Send the request and hide the field","Clear every value in the form","Identify the invalid field, explain the problem, and keep the draft"]}
+  correct={2}
+  explanation="Useful validation associates an understandable error with the field and supports correction without unnecessary data loss."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.14.server"
+  question="The client accepts a valid-looking title, but the server rejects a duplicate. Which result determines whether the task was saved?"
+  options={["The authoritative server response","The button color","The client-side length check alone"]}
+  correct={0}
+  explanation="Client validation improves feedback; authoritative validation and permission checks remain necessary."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.14.reorder"
+  question="What should an interface offer when drag-and-drop is one method for reordering tasks?"
+  options={["Only a hidden shortcut","A usable non-drag alternative, such as clearly labeled move buttons","Only a mouse gesture"]}
+  correct={1}
+  explanation="The alternative must support the same meaningful operation without requiring dragging and should preserve usable focus and order feedback."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.14.release"
+  question="Changing a public callback name breaks existing callers. How should a shared library handle that?"
+  options={["Publish silently as a patch","Hide failing tests","Preserve compatibility or plan a documented breaking release and migration"]}
+  correct={2}
+  explanation="Public behavior and interface contracts deserve compatibility review and appropriate versioning."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.14.verification"
+  question="A screenshot is unchanged. Does that prove the component is correct?"
+  options={["No, test semantics, focus, behavior, responsive states and integration too","Yes, screenshots cover every interaction","Yes, if the screenshot is from desktop"]}
+  correct={0}
+  explanation="Visual checks complement rather than replace behavioral, accessibility and integration verification."
+/>
+
+## 34. Interview questions with reasoning
+
+**What is the difference between a component library and a
+design system?** A component library supplies reusable
+implementations. A design system also defines visual meaning,
+behavior, usage, documentation, collaboration and maintenance.
+
+**When should you extract a reusable component?** When a
+coherent responsibility or meaningful common contract deserves
+reuse. Avoid extracting every repeated line before understanding
+how the uses are related.
+
+**How does composition reduce prop complexity?** A caller can
+supply suitable content through a slot rather than needing a
+special Boolean for every possible child or action.
+
+**What is a controlled input?** The owning state supplies the
+current value and receives changes. An uncontrolled input
+allows the browser to own its live value after initialization.
+
+**What is headless behavior?** A reusable behavior and
+semantic contract that does not force one visual presentation.
+Consumers still need to connect the behavior correctly.
+
+**What is a semantic token?** A named design purpose whose
+underlying value can vary with context, theme or brand.
+
+**When are container queries useful?** When reusable components
+must respond to their own available space, including narrow
+regions inside wide application windows.
+
+**How do you make reusable forms accessible?** Provide real
+labels, useful descriptions, field-specific errors, meaningful
+focus and state behavior, plus authoritative validation and
+recovery.
+
+**How do you support accessible reordering?** Provide an
+equivalent non-drag operation, preserve meaningful identity
+and reading order, and communicate the result.
+
+**How do you release a breaking component change?** Identify
+consumers and the contract impact, preserve compatibility
+where practical, otherwise document a migration and follow
+the agreed versioning and rollout policy.
+
+## 35. Practical assignment and completion checklist
+
+Complete TaskSpace checkpoint 9.
+
+1. Draw component boundaries for a task card, action,
+   task editing form and the feature that owns submission.
+2. Use the component contract workshop. Verify that a ready
+   action invokes its callback and pending or unavailable
+   actions do not.
+3. Compare controlled and uncontrolled fields. Explain
+   what happens after Parent update and Read values.
+4. Operate both disclosure instances with keyboard.
+   Inspect their separate control and panel identifiers.
+5. Switch brand, preview theme and density. Record two
+   resolved color pairs, their contrast ratios and the
+   spacing values. Explain why these checks do not prove
+   full accessibility.
+6. Resize the container layout. Verify the one-column
+   and two-column layouts at the actual available width.
+7. Submit an empty form, correct it, trigger a rejected
+   response and retry. Verify error associations and
+   preserved values.
+8. Reorder tasks without dragging. Check the actual
+   order, boundary guard and keyboard focus behavior.
+9. Run each release fixture. Identify the compatible,
+   visual-review and breaking changes.
+10. Document a small design system for TaskSpace with
+    foundations, contracts, representative states,
+    narrow and wide layouts, and a release test plan.
+
+You have completed the chapter when you can explain not
+just how to render a component, but who owns its behavior,
+how its callers use it, how it adapts and how you can
+verify it before sharing it with other features.
+
+The next planned chapter is Accessibility and Inclusive
+Experiences, which deepens semantics, focus management,
+assistive technology, keyboard patterns and testing.
+
+## Further reading
+
+- [React: Passing props to a component](https://react.dev/learn/passing-props-to-a-component)
+- [React: Sharing state between components](https://react.dev/learn/sharing-state-between-components)
+- [React: input](https://react.dev/reference/react-dom/components/input)
+- [MDN: CSS custom properties](https://developer.mozilla.org/en-US/docs/Web/CSS/Using_CSS_custom_properties)
+- [MDN: CSS container queries](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_containment/Container_queries)
+- [W3C: Disclosure pattern](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/)
+- [W3C: Web Content Accessibility Guidelines 2.2](https://www.w3.org/TR/WCAG22/)
+- [W3C: Understanding dragging movements](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html)
+- [Semantic Versioning](https://semver.org/)

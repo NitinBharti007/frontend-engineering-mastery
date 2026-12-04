@@ -1831,3 +1831,145 @@
     justify-content: flex-start;
   }
 }
+
+/* Chapter 19.14: scoped miniature design system. No global theme mutation. */
+.ds-workshop-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ds-gap);
+  padding: var(--ds-padding);
+  border-radius: var(--ds-radius);
+  border: 1px solid var(--ds-border);
+  background: var(--ds-surface);
+  color: var(--ds-text);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ds-task-card {
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ds-gap);
+  padding: var(--ds-padding);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius);
+  background: var(--ds-surface);
+  color: var(--ds-text);
+  min-width: 0;
+}
+.ds-workshop-preview .ds-task-card p {
+  color: var(--ds-muted);
+}
+.ds-task-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-gap);
+  min-width: 0;
+}
+.ds-task-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  min-width: min(100%, 44px);
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--ds-radius);
+  border: 1px solid var(--ds-primary);
+  background: var(--ds-primary);
+  color: var(--ds-on-primary);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ds-task-action[data-intent="secondary"] {
+  color: var(--ds-text);
+  background: var(--ds-subtle);
+  border-color: var(--ds-border);
+}
+.ds-task-action[data-intent="danger"] {
+  color: var(--ds-danger);
+  background: var(--ds-surface);
+  border-color: var(--ds-danger);
+}
+.ds-task-action:disabled {
+  cursor: not-allowed;
+  color: var(--ds-muted);
+  background: var(--ds-subtle);
+  border-color: var(--ds-border);
+}
+.ds-task-action:focus-visible {
+  outline: 2px solid var(--ds-focus);
+  outline-offset: 2px;
+}
+.ds-container-demo {
+  container-name: ds-preview;
+  container-type: inline-size;
+  min-width: 0;
+}
+.ds-layout-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ds-gap);
+  min-width: 0;
+}
+@container ds-preview (min-width: 420px) {
+  .ds-layout-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.ds-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+  font-weight: 600;
+}
+.web-lab .ds-field input {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: 16px;
+}
+.web-lab .ds-field input[aria-invalid="true"] {
+  border-color: var(--foreground);
+  border-width: 2px;
+}
+.web-lab .ds-field input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.ds-field-error {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.ds-field-error::before {
+  content: "Error: ";
+}
+.ds-reorder-row {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.ds-reorder-row:last-child {
+  border-bottom: 0;
+}
+.ds-reorder-row button[aria-disabled="true"] {
+  cursor: not-allowed;
+  border-style: dashed;
+}
+@media (forced-colors: active) {
+  .ds-task-action:focus-visible {
+    outline-color: Highlight;
+  }
+}

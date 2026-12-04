@@ -69,5 +69,5 @@ test("all published experiment anchors survive removal of the directory", async 
       count++;
     }
   }
-  expect(count).toBe(76);
+  expect(count).toBe(84);
 });

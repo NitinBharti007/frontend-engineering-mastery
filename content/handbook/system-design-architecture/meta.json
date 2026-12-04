@@ -13,6 +13,7 @@
     "rendering-routing-and-navigation",
     "browser-rendering-and-performance",
     "resource-delivery-and-scaling",
-    "large-datasets-and-virtualization"
+    "large-datasets-and-virtualization",
+    "ui-architecture-and-design-systems"
   ]
 }

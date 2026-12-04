@@ -186,6 +186,13 @@ export const chapters: readonly Chapter[] = [
     title: "Large Datasets and Virtualization",
     minutes: 170,
   },
+  {
+    id: "19.14",
+    moduleId: 19,
+    slug: "ui-architecture-and-design-systems",
+    title: "UI Architecture and Design Systems",
+    minutes: 180,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {
