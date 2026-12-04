@@ -159,7 +159,17 @@ test("form validates, associates errors, preserves draft and retries", async ({ 
 test("reordering and release review", async ({ page }) => {
   await page.goto(chapter);
   const lab = page.getByRole("region", { name: names[6] });
-  const move = lab.getByRole("button", { name: "Move Build task form up", exact: true });
+  for (const task of ["Design task card", "Build task form", "Test keyboard flow"]) {
+    for (const direction of ["up", "down"]) {
+      const visibleLabel = "Move " + direction;
+      const button = lab.getByRole("button", {
+        name: visibleLabel + ": " + task,
+        exact: true,
+      });
+      await expect(button).toHaveText(visibleLabel);
+    }
+  }
+  const move = lab.getByRole("button", { name: "Move up: Build task form", exact: true });
   await move.focus();
   await move.press("Enter");
   await expect(lab.getByRole("listitem").first()).toContainText("Build task form");

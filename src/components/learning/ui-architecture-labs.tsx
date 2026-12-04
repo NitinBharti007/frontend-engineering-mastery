@@ -753,7 +753,7 @@ export function AccessibleReorderLab() {
               <button
                 type="button"
                 className={secondary}
-                aria-label={"Move " + item.label + " up"}
+                aria-label={"Move up: " + item.label}
                 aria-disabled={index === 0}
                 onClick={() => move(item.id, -1)}
               >
@@ -762,7 +762,7 @@ export function AccessibleReorderLab() {
               <button
                 type="button"
                 className={secondary}
-                aria-label={"Move " + item.label + " down"}
+                aria-label={"Move down: " + item.label}
                 aria-disabled={index === items.length - 1}
                 onClick={() => move(item.id, 1)}
               >
