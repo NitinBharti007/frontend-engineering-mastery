@@ -1,0 +1,1211 @@
+---
+title: Accessibility and Inclusive Experiences
+description: Design and test usable interfaces with native semantics, accessible names, keyboard navigation, focus restoration, complex widgets, announcements, contrast, reflow, error recovery and inclusive verification.
+---
+
+## 01. Start with the person's task, not an accessibility score
+
+Asha needs to find a task, open its details, invite a colleague and
+save a draft in TaskSpace. Sometimes she uses a touch screen.
+Sometimes she uses a keyboard. Another colleague uses a screen reader
+to navigate the interface. A person using speech input needs to
+identify a visible control by saying its label.
+
+A screen may look excellent in a screenshot and still prevent one
+of these people from completing the same task.
+
+Accessibility is the practice of making a product usable by people
+with disabilities. Inclusive design considers a wider range of
+people, abilities, contexts and barriers throughout design and
+implementation. Accessibility is a responsibility of the whole
+product, not an optional appearance setting.
+
+**Prerequisites:** basic JavaScript, HyperText Markup Language (HTML),
+Cascading Style Sheets (CSS), React components and state. Review
+[UI Architecture and Design Systems](/learn/system-design-architecture/ui-architecture-and-design-systems),
+[Rendering, Routing and Navigation](/learn/system-design-architecture/rendering-routing-and-navigation)
+and [Large Datasets and Virtualization](/learn/system-design-architecture/large-datasets-and-virtualization).
+
+By the end you can explain semantics, accessible names, keyboard
+interaction, focus, meaningful updates, visual requirements, error
+recovery and an accessibility verification strategy.
+
+The nine workshops contain real browser controls and keyboard
+behavior. Their task data and save responses are fictional local
+fixtures. A computed name explanation or live region is not an
+actual screen-reader recording or a certification of conformance.
+
+## 02. Different barriers, same product
+
+Imagine a building with a useful room but an entrance that can only
+be opened by pulling a heavy handle. Changing the color of the
+handle does not solve the physical barrier. A more usable entrance
+must support the actual operation in more circumstances.
+
+A digital product has interaction barriers rather than only physical
+ones. For example, a task board may require a precise drag gesture,
+a dialog may leave keyboard focus behind it, or a form may identify
+errors using red color without explaining what went wrong.
+
+| Barrier | Example | Design response |
+| --- | --- | --- |
+| Visual | Cannot distinguish a color-only status | Text and meaningful indicators |
+| Motor | Cannot drag a card | Move controls or another equivalent operation |
+| Hearing | Cannot hear a tutorial | Captions and an appropriate transcript |
+| Cognitive | Cannot understand an unexplained failure | Clear instructions and recoverable errors |
+| Temporary or situational | One hand occupied, bright sunlight | Flexible input and readable presentation |
+
+Do not assume every person with a particular disability uses the
+same technology or prefers the same interface. Include people with
+different needs in research and evaluation whenever possible.
+
+## 03. Understand the browser's accessibility representation
+
+The Document Object Model (DOM) is the browser's representation of
+the document as elements and other nodes. The browser also makes
+information about the interface available through accessibility
+platform interfaces.
+
+A browser derives an accessibility tree from relevant semantics,
+names, states and relationships. Assistive technology can use this
+representation to help a person understand and operate the page.
+
+For example:
+
+```html
+<button type="button">Save draft</button>
+```
+
+A browser can expose this element as a button named Save draft.
+The visual shape, font and background are not the entire contract.
+
+A screen reader may present a spoken or braille representation of
+a control and its state. The exact words, order and announcements
+depend on the browser, assistive technology and settings.
+
+Some DOM elements do not create separate meaningful accessibility
+nodes. Hidden content may be excluded. The trees are related but
+not identical. Inspect the actual browser accessibility information
+rather than assuming an element's tag alone determines everything.
+
+## 04. Native HTML semantics first
+
+Semantics describe the meaning of content and controls.
+
+A link navigates. A button performs an action. A heading introduces
+a section. A list groups related items. A label identifies a form
+control.
+
+```html
+<a href="/tasks/release">Open release task</a>
+<button type="button">Save draft</button>
+
+<label for="task-title">Task title</label>
+<input id="task-title" name="title" />
+```
+
+The link has a real destination. The button supports native action
+activation. The input has a persistent associated label.
+
+A div with a click handler does not automatically acquire the
+button's behavior. Adding a role can communicate meaning, but does
+not implement keyboard activation, focus, form behavior or disabled
+semantics.
+
+Choose an element that matches the operation. Use an anchor for
+navigation and a button for an action, rather than deciding based
+on their default visual appearance.
+
+## 05. Headings, landmarks and reading order
+
+Imagine entering a library and finding a sign for each section.
+You can move directly to the section that matters instead of
+examining every shelf.
+
+Heading structure and landmarks offer useful ways to navigate
+content. Use meaningful headings in a logical hierarchy. A page's
+main content, primary navigation and other significant regions
+should be distinguishable.
+
+```html
+<header>
+  <nav aria-label="Workspace">
+    <a href="/tasks">Tasks</a>
+  </nav>
+</header>
+<main id="main-content">
+  <h1>Workspace tasks</h1>
+  <section aria-labelledby="assigned-heading">
+    <h2 id="assigned-heading">Assigned tasks</h2>
+    <p>Three tasks are assigned to you.</p>
+  </section>
+</main>
+```
+
+A named navigation region helps distinguish it from other navigation
+regions. The main element identifies the principal content. The
+heading provides a meaningful title for the section.
+
+Avoid unnecessary landmark proliferation. A reusable card does
+not always need to become a separately named landmark.
+
+Reading order should match the meaningful visual and interaction
+order. CSS can rearrange elements visually without changing the
+DOM order. When visual placement and keyboard order disagree,
+navigation can become confusing.
+
+A skip link can allow keyboard users to reach the main content
+without traversing repeated navigation controls on every page.
+Make it visible when focused and ensure its destination works.
+
+## 06. Accessible Rich Internet Applications (ARIA)
+
+ARIA defines roles, states and properties that can supplement
+the semantics of web content.
+
+A role describes what kind of object an element represents.
+A state describes a condition, such as expanded or selected.
+A relationship connects elements, such as a control and its
+described panel.
+
+```html
+<button
+  type="button"
+  aria-expanded="false"
+  aria-controls="task-details"
+>
+  Task details
+</button>
+<div id="task-details" hidden>
+  Owner: Asha
+</div>
+```
+
+When the application opens the panel, update aria-expanded and
+the hidden state together.
+
+ARIA does not automatically open a panel, stop a click or move
+focus. The application must implement the corresponding behavior.
+
+Do not add roles to native controls when their existing semantics
+are correct. Do not mark an interactive control aria-hidden while
+it remains focusable. Hiding an element from assistive technology
+is not the same as making it unavailable to interaction.
+
+Use the World Wide Web Consortium (W3C) ARIA Authoring Practices
+Guide (APG) as a reference for widget patterns, then test the
+actual implementation. The patterns are guidance, not a
+standalone conformance certificate.
+
+## 07. Accessible names and descriptions
+
+An accessible name identifies the purpose of an element. A
+description provides additional explanation.
+
+A button with visible text already has useful name content.
+For repeated buttons, additional context may help distinguish
+their operations.
+
+```html
+<button aria-label="Move up: Release checklist">
+  Move up
+</button>
+```
+
+The visible words Move up remain together at the start of the
+accessible name. A person using speech input can refer to the
+same words seen on the screen.
+
+In the previous chapter's actual regression, names such as
+Move Build task form up did not contain the visible label
+Move up as a contiguous phrase. The correction kept the visible
+label and appended task context. This is a concrete example
+of the Label in Name requirement, not a cosmetic change.
+
+For a field, use a label for its name and separate useful
+instructions for its description.
+
+```html
+<label for="title">Task title</label>
+<input id="title" aria-describedby="title-help" />
+<p id="title-help">Use a short, meaningful title.</p>
+```
+
+The identifier referenced by aria-describedby must resolve to
+the intended element. For multiple descriptions, use a
+space-separated list of identifiers.
+
+Prefer visible labels. An aria-label can override a name
+derived from visible content; do not add one indiscriminately.
+
+## 08. Images and equivalent information
+
+A meaningful image needs an appropriate text alternative for
+the information it contributes.
+
+If an image shows that two of three tasks are complete, a
+description such as Three tasks: two complete, one pending
+communicates the relevant result. Describing every decorative
+shape may be unnecessary.
+
+```html
+<img
+  src="/task-summary.png"
+  alt="Three tasks: two complete, one pending"
+/>
+```
+
+For a purely decorative HTML image, an empty alt value is
+often suitable. A decorative icon inside a named button
+should not duplicate the button's useful name.
+
+Scalable Vector Graphics (SVG) can also expose meaningful
+image semantics through an appropriate role and accessible
+name. Complex diagrams may need a longer textual explanation
+or a data table beyond a short name.
+
+<div id="lab-semantic-name" className="engineering-lab-anchor">
+  <SemanticNameLab />
+</div>
+
+Choose Named button. Compare its visible text with its explicit
+accessible name. Choose Described field and identify the label
+and help relationship. Choose Meaningful image and compare the
+graphic with its equivalent description.
+
+Use browser developer tools to inspect the accessible name,
+role and description. The workshop explains its explicit
+markup; it does not attempt to reproduce screen-reader speech.
+
+## 09. Keyboard operation and tab order
+
+A keyboard user normally moves through interactive controls
+using Tab and Shift+Tab. Native buttons can be activated with
+Enter or Space. Native text inputs support text editing.
+
+Keyboard support also benefits people using alternative
+switches, keyboard-like input devices and power-user shortcuts.
+
+The tabindex attribute influences focus behavior.
+
+| Value | Meaning |
+| --- | --- |
+| No explicit value | Use the element's native behavior |
+| 0 | Include an otherwise eligible element in sequential focus navigation |
+| -1 | Allow programmatic focus without a normal sequential tab stop |
+| Positive number | Explicitly reorder tab stops; generally avoid |
+
+Prefer meaningful DOM order instead of positive tabindex values.
+Do not add all static text to the tab sequence merely to make
+it available to screen readers. Screen-reader reading navigation
+and keyboard focus navigation are distinct.
+
+Keyboard interaction must not trap the user in a component with
+no available exit. A modal deliberately limits background
+interaction while open, but provides a clear dismissal path.
+
+## 10. Focus is not selection
+
+Focus identifies the element currently receiving keyboard
+input. Selection identifies a chosen item or active view.
+
+In a tab list, a person may explore the labels with arrows
+before choosing which content to display. These are separate
+states for manual activation.
+
+A roving tabindex strategy keeps one item in a composite
+widget's normal tab sequence. Other items can receive focus
+programmatically. Arrow navigation moves the focus position;
+the component updates the relevant tab stops.
+
+For a simple horizontal tab list, define the behavior of
+Left and Right arrows. Home and End can move to the beginning
+and end. Use Enter or Space to activate a focused tab in the
+manual activation pattern.
+
+A selected tab references its panel, and that panel references
+its label. Hide inactive panels from presentation and
+interaction. Keep the displayed panel reachable when it
+contains useful content without another natural focus target.
+
+<div id="lab-keyboard-tabs" className="engineering-lab-anchor">
+  <KeyboardTabsLab />
+</div>
+
+Focus Overview and press Right Arrow. Activity receives
+focus but Overview content remains selected. Press Enter.
+Activity content becomes visible.
+
+Use Home and End, then Space. Observe the difference between
+the focused and selected values. Leave the list with Tab and
+return with Shift+Tab; the selected tab is the entry point.
+
+The sample uses actual focus and a manual-activation contract.
+Automatic activation can be appropriate when switching content
+is fast and predictable. Choose one model deliberately.
+
+## 11. Visible focus and meaningful restoration
+
+A visible focus indicator tells a keyboard user where the
+next interaction will occur.
+
+```css
+.task-action:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
+}
+```
+
+The focus-visible selector allows styling when the browser
+determines a visible focus indication is appropriate.
+Do not remove native focus outlines without supplying a
+usable replacement.
+
+Focus must not be obscured by a sticky header, overlay or
+clipped parent. Test the actual layout, including zoom
+and horizontal or internal scrolling.
+
+When an interface changes, preserve meaningful focus. For
+example, after closing a task editor, return to its invoking
+control if it still exists. If the invoking item was removed,
+choose a logical nearby target rather than focusing an
+unrelated element.
+
+In a virtualized list, unmounting the focused item can
+disrupt navigation. Review the previous virtualization
+chapter for stable identities and accessible alternatives.
+
+## 12. Modal dialogs and background interaction
+
+A modal temporarily interrupts the current task. While it
+is active, the underlying interface should not remain an
+alternative interaction target.
+
+A native HTML dialog can be opened with showModal.
+
+```html
+<button id="open-confirmation">Open confirmation</button>
+<dialog id="confirmation" aria-labelledby="confirm-heading">
+  <h2 id="confirm-heading">Archive task?</h2>
+  <p>The task will no longer appear in the active list.</p>
+  <button id="cancel">Cancel</button>
+</dialog>
+```
+
+```js
+const opener = document.querySelector("#open-confirmation");
+const dialog = document.querySelector("#confirmation");
+const cancel = document.querySelector("#cancel");
+
+opener.addEventListener("click", () => {
+  dialog.showModal();
+  cancel.focus();
+});
+
+cancel.addEventListener("click", () => dialog.close());
+dialog.addEventListener("close", () => opener.focus());
+```
+
+The modal opening method makes the rest of the document
+inert while the dialog is active. Initial focus is placed
+inside the modal. For a potentially destructive confirmation,
+starting on the safer action can be sensible.
+
+The dialog needs an appropriate name and a clear dismissal
+path. A complex dialog may use another initial focus target,
+such as a meaningful heading, instead of immediately
+focusing the first destructive or irreversible action.
+
+The native modal provides useful browser behavior, but
+you must still test focus, scrolling, sizing and dismissal
+in supported browser and assistive-technology combinations.
+
+<div id="lab-modal-focus" className="engineering-lab-anchor">
+  <ModalFocusLab />
+</div>
+
+Open the confirmation. Cancel receives focus. Press Tab
+to reach Confirm, then Shift+Tab to return to Cancel.
+Press Escape to dismiss. Focus returns to Open confirmation.
+
+Repeat with Confirm. This changes only local text; no
+real task is archived.
+
+## 13. Action menus versus ordinary navigation
+
+A menu is a composite widget representing commands or
+choices with a defined keyboard contract. A row of normal
+navigation links does not automatically need menu semantics.
+
+A command menu trigger can communicate its popup type,
+expanded state and associated menu. Its items receive
+programmatic focus when opened.
+
+```text
+Task actions
+  Copy task name
+  Mark task reviewed
+  Open task details
+```
+
+In this example, opening the menu with a keyboard moves
+focus to a command. Arrow keys move between commands.
+Enter or Space activates the current command. Escape closes
+the menu and returns focus. Tab leaves the menu instead of
+making every command a separate normal tab stop.
+
+Some patterns support first-character navigation or nested
+menus. Those behaviors need their own contract and tests.
+
+<div id="lab-action-menu" className="engineering-lab-anchor">
+  <ActionMenuLab />
+</div>
+
+Open Task actions and use Down Arrow twice. Press Enter
+to choose Open task details. Inspect the local result and
+returned focus. Open the menu again with Up Arrow to begin
+at the last command. Use Home and Escape.
+
+The workshop never copies content to the clipboard or
+navigates away. It models command selection only. For an
+ordinary navigation disclosure, keep normal links and
+their expected browser behavior.
+
+## 14. Comboboxes: editable input and suggestions
+
+A combobox combines an input or selection control with a
+popup containing possible values.
+
+For a task finder, the person types part of a name. The
+application filters suggestions, keeps the input's edit
+behavior and allows selection with keyboard or touch.
+
+Use a native select when the requirements are simply a
+small fixed selection. A custom editable combobox adds
+responsibilities and should be justified by the experience.
+
+The sample tracks separate values:
+
+| State | Example |
+| --- | --- |
+| Typed query | build |
+| Matching options | Build task form |
+| Expanded state | True while results are shown |
+| Active option | Build task form after arrow navigation |
+| Committed choice | The selected task after Enter or tap |
+
+The input has role combobox, a useful label, aria-expanded,
+aria-controls and aria-autocomplete. The popup has listbox
+semantics and actual option elements.
+
+Instead of moving DOM focus away from the input, the
+aria-activedescendant relationship identifies the active
+option. Only reference an existing option while it belongs
+to the current popup. Clear the reference when the query
+changes or the popup closes.
+
+The keyboard must preserve normal text editing. Handle
+only the widget keys needed by the contract and avoid
+interfering with text composition, selection or cursor
+movement. International text input can generate composition
+events; the sample avoids handling navigation commands
+while a composition event is active.
+
+<div id="lab-accessible-combobox" className="engineering-lab-anchor">
+  <AccessibleComboboxLab />
+</div>
+
+Type Build. One matching option is shown. Press Down Arrow.
+The active option changes while the input retains DOM
+focus. Press Enter to commit the choice.
+
+Clear the input and type an unmatched value. No matching
+tasks appears, and there is no stale active option. Try
+Escape and pointer or touch selection.
+
+The sample filters four local task labels. A production
+remote suggestion service also needs request cancellation
+and stale-response protection, as discussed in the
+fetching and large datasets chapters.
+
+## 15. Live regions and meaningful asynchronous feedback
+
+A save operation may finish while a person is interacting
+with another control. A purely visual toast or color change
+may not communicate the result to every user.
+
+A live region can expose meaningful text updates to assistive
+technology without forcing focus to move.
+
+```html
+<p role="status" aria-atomic="true">Ready to save.</p>
+```
+
+Keep the region mounted and update its contents when an
+important operation changes. The status role normally
+provides polite announcements. The atomic property asks
+for the region's contents to be treated as a whole.
+
+An urgent alert can justify a more interruptive announcement.
+Do not use assertive alerts for every loading animation,
+keystroke or small visual change. Repeated unnecessary
+announcements can interfere with understanding the page.
+
+Do not promise the exact spoken words or timing. The
+assistive technology decides how to present updates based
+on its behavior and configuration.
+
+<div id="lab-live-announcement" className="engineering-lab-anchor">
+  <LiveAnnouncementLab />
+</div>
+
+Start save. Deliver failure. Retry, then deliver success.
+The same mounted status region changes text across the
+states. Focus is not forcibly moved to the region.
+
+Try selecting an unavailable response when no request is
+pending. The local state machine guards the operation even
+though the controls remain focusable.
+
+In a real service, handle request identity and retry safety.
+This experiment is a deterministic local response fixture.
+
+## 16. Contrast is a relationship
+
+Contrast helps distinguish text from its background and
+important controls from surrounding colors.
+
+Web Content Accessibility Guidelines (WCAG) 2.2 defines
+testable success criteria. For the usual Level AA text
+contrast requirement, normal text needs a ratio of at
+least 4.5:1 and large text needs at least 3:1, subject
+to the criterion's definitions and exceptions.
+
+Large text in this context is not simply any text styled
+with a larger class name. The standard defines the
+qualifying size and weight conditions.
+
+For opaque standard Red Green Blue (sRGB) colors, relative
+luminance is calculated from linearized color channels.
+
+```text
+Contrast ratio = (lighter luminance + 0.05)
+                 / (darker luminance + 0.05)
+```
+
+Identical luminance yields 1:1; black and white yield 21:1.
+Aesthetic preference alone does not determine the result.
+
+The earlier design system chapter implements the calculation.
+Here the same calculation evaluates three specific pairs.
+
+<div id="lab-contrast-inspection" className="engineering-lab-anchor">
+  <ContrastInspectionLab />
+</div>
+
+Start with the weak gray-on-white pair. Predict whether it
+passes the normal-text threshold, then inspect the ratio.
+Choose a readable light or dark pair and compare.
+
+The weak fixture uses separate blank color swatches instead
+of intentionally rendering unreadable text. The result
+describes only the selected color pair.
+
+For applicable non-text contrast requirements, inspect
+visual information needed to identify controls, states
+and meaningful graphics. Transparency, images, gradients
+and hover states require examination of the actual colors.
+
+## 17. Do not rely on color alone
+
+A task status represented by a small green or red dot
+may be ambiguous for many readers.
+
+Pair meaningful color with text or a distinguishable symbol.
+A form error should explain what went wrong, not merely
+turn a border red.
+
+```html
+<p>Task complete</p>
+<p>Task pending</p>
+```
+
+Style these states appropriately without making the colors
+the only available distinction.
+
+The same principle applies to charts. Provide meaningful
+labels, patterns or textual information where necessary.
+The chart aggregation workshop in Chapter 19.13 includes
+a textual representation of its values.
+
+## 18. Text scaling, zoom and reflow
+
+A page should remain usable when a person increases text
+size or zooms the browser. A fixed-height card containing
+long text may clip the description or cover its action.
+
+Use flexible widths, wrapping, minimum rather than fixed
+heights for controls, and useful spacing.
+
+```css
+.task-card {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.task-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+```
+
+WCAG includes criteria for resizing text and reflow.
+For ordinary vertically scrolling content, reflow testing
+at a width equivalent to 320 CSS pixels is an important
+case, with exceptions for content genuinely requiring a
+two-dimensional layout.
+
+A table or map may need its own horizontal scrolling
+region, while the surrounding page should remain readable.
+Do not force unnecessary two-directional scrolling onto
+ordinary paragraphs and forms.
+
+Test actual browser zoom, text spacing overrides and long
+localized content. A local 200% text preview is only one
+controlled exercise.
+
+## 19. Motion, time and interaction alternatives
+
+Animation can communicate change, but essential meaning
+must remain available without motion.
+
+```css
+.status-icon {
+  transition: transform 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-icon {
+    transition: none;
+  }
+}
+```
+
+The media feature communicates a user preference to reduce
+motion. It does not mean every person who selects it has
+the same needs. Remove or reduce unnecessary movement
+while retaining understandable states.
+
+Avoid unnecessary flashing content. For moving or
+automatically updating content, evaluate relevant pause,
+stop, hide and timing requirements. A real timed task
+may need a way to extend time or recover progress.
+
+Do not require a precise drag gesture when a meaningful
+single-pointer alternative can perform the same operation.
+Chapter 19.14 provides real Move up and Move down controls.
+
+<div id="lab-reflow-motion" className="engineering-lab-anchor">
+  <ReflowMotionLab />
+</div>
+
+Choose 320px and 200% text. Read the long task description
+and verify the action remains available. Choose a wider
+requested width; the preview is still capped by its parent.
+
+Mark the task complete, then compare reduced motion.
+The result is always communicated as Task complete or
+Task pending. The system reduced-motion preference overrides
+the sample motion setting.
+
+## 20. Touch targets and pointer interaction
+
+A small icon may be visually clear but difficult to tap
+accurately. Consider control size, spacing, gesture
+requirements and repeated interactions.
+
+WCAG 2.2 has a Level AA minimum target-size criterion
+generally based on 24 by 24 CSS pixels or qualifying
+spacing, with exceptions. The enhanced target-size
+criterion has different requirements. A product may
+adopt a larger internal target policy.
+
+This learning platform uses 44-pixel minimum heights
+for its compact controls on narrow or coarse-pointer
+devices. That is a design policy, not a claim that
+every control must always have this size for Level AA.
+
+Keep visible focus, adequate spacing and understandable
+names. A larger touch target does not compensate for
+an inaccessible interaction contract.
+
+## 21. Accessible forms and clear error recovery
+
+A form should help a person understand what information
+is requested, which fields are required and how to
+correct invalid values.
+
+Use persistent labels. Associate help and error text with
+the relevant field. Mark invalid state appropriately.
+Keep the user's entered values unless an intentional
+reset or successful workflow calls for a change.
+
+A form with several errors may benefit from a summary
+near the beginning of the form. Focus can move to that
+summary after a failed submission so the reader has
+an overview and can reach each affected field.
+
+For example:
+
+```text
+Correct the following fields
+  Email: Enter an email address.
+  Role: Choose a workspace role.
+```
+
+Each summary action moves focus to the appropriate field.
+The actual field also refers to its own error description.
+A useful summary is not a replacement for field-level
+feedback.
+
+Client validation is not an authorization boundary. A
+real invitation must be checked by the authoritative
+service, including permissions and duplicate invitations.
+
+<div id="lab-accessible-error-summary" className="engineering-lab-anchor">
+  <AccessibleErrorSummaryLab />
+</div>
+
+Submit the empty form. Focus moves to the updated summary.
+Choose its Email error action and verify focus moves to
+the email input. Use a fictional address such as
+learner@example.com. Select a role and submit again.
+
+The local validation succeeds without sending an invitation.
+The email check is a small teaching rule; it does not
+establish whether an address can receive messages.
+
+## 22. Accessible loading, errors and empty states
+
+A long-running operation needs an understandable state
+and a way to recover if something fails.
+
+Distinguish an empty result from a failed request. A
+spinner alone may not explain whether work is ongoing or
+whether the interface is unavailable.
+
+If new results are loading, keep useful previous content
+when that is appropriate. Do not steal focus to announce
+a minor update. Expose important status changes in a
+suitable region.
+
+If a route changes, the application may need to update
+the document title and move focus to a meaningful
+destination according to its navigation contract.
+Avoid moving focus on every ordinary component render.
+
+For authentication, avoid unnecessary cognitive burdens
+and support appropriate assistive mechanisms, password
+managers and paste where applicable. Evaluate the
+accessible authentication criteria for the actual flow.
+
+## 23. Media and content accessibility
+
+A tutorial with essential speech needs an appropriate
+captioned representation. A transcript can provide a
+useful alternative for reading and searching content.
+Important visual-only information may need audio
+description or an appropriate alternative, depending
+on the type of media and applicable requirements.
+
+Captions should communicate relevant spoken content and
+important sounds, not simply repeat a video title.
+
+Provide controls for playback and avoid starting
+unexpected audio. Make controls keyboard-operable and
+understandable to assistive technology.
+
+Use clear language, informative headings and meaningful
+link text. A link named View accessibility checklist
+is often more useful than many unrelated links all
+named Click here.
+
+## 24. WCAG as an engineering verification framework
+
+The World Wide Web Consortium's Web Content Accessibility
+Guidelines organize requirements around four principles.
+Content should be perceivable, operable, understandable
+and robust. This is often called POUR.
+
+| Principle | TaskSpace example |
+| --- | --- |
+| Perceivable | Readable text, meaningful alternatives and status information |
+| Operable | Keyboard and touch operation, focus and dismissal |
+| Understandable | Consistent controls and clear form recovery |
+| Robust | Appropriate semantics and supported technology compatibility |
+
+WCAG defines success criteria at Levels A, AA and AAA.
+Evaluate the applicable criteria and the product's
+declared conformance target. Do not use an automated
+percentage as a substitute for the requirements.
+
+For this lesson, use WCAG 2.2 as a reference. Review the
+actual text and understanding documents for exceptions,
+scope and testing guidance. The ARIA Authoring Practices
+Guide provides widget implementation guidance; it is
+not itself the WCAG conformance standard.
+
+Legal obligations, contractual requirements and organizational
+policies may vary. This chapter teaches engineering
+verification, not jurisdiction-specific legal advice.
+
+## 25. Automated testing: useful but incomplete
+
+Automated accessibility testing can identify conditions
+such as certain missing labels, invalid ARIA relationships
+and insufficient contrast in detectable rendered states.
+
+For example, a browser regression can check that the
+name of a reorder button includes its visible text.
+This prevented the specific regression encountered in
+the previous chapter.
+
+```ts
+const button = page.getByRole("button", {
+  name: "Move up: Build task form",
+  exact: true,
+});
+
+await expect(button).toHaveText("Move up");
+```
+
+This Playwright assertion verifies the real rendered
+control using its role, name and visible label. It is
+not a visual screenshot assertion.
+
+An axe scan can complement these interaction tests.
+Scan relevant states, including open dialogs, populated
+suggestions and invalid forms. A default-page-only
+scan can miss problems in conditionally rendered content.
+
+Automated checks do not prove that names are meaningful,
+instructions are clear, focus behavior supports task
+completion, captions are accurate or all assistive
+technologies work as intended.
+
+## 26. Manual keyboard and assistive-technology testing
+
+Test a real task from beginning to end without a mouse.
+Start at the page's entry point and navigate through
+the meaningful controls.
+
+Check these interactions:
+
+- Reach and operate controls with a visible focus indicator.
+- Open and dismiss a dialog without entering background content.
+- Move through tabs and menus using their defined keys.
+- Select combobox suggestions without losing input focus.
+- Recover from validation errors and retain entered values.
+- Return to a logical control when an interaction ends.
+
+Use actual screen readers and supported browser combinations
+where practical. On Windows, NVDA or Narrator can be used
+with suitable browsers; VoiceOver is available on Apple
+platforms and TalkBack on Android. Select combinations
+based on the product's users and support policy.
+
+Check what is exposed, how the person navigates and
+whether the task can actually be completed. Do not
+treat a simulated speech string as a screen-reader test.
+
+Also test touch, voice input, zoom, text spacing,
+forced colors and reduced motion as applicable.
+
+## 27. Accessibility in the component architecture
+
+Accessibility scales through shared responsibilities.
+
+A button primitive establishes native semantics, naming,
+focus and unavailable behavior. A field primitive
+establishes label and error relationships. A modal
+component defines focus and dismissal behavior.
+
+The calling feature still owns the meaningful action,
+workflow and recovery. A shared button cannot decide
+whether a particular action is safe to execute or whether
+a specific name explains its purpose.
+
+Write component contracts that include interaction
+requirements, supported states and intended usage.
+Protect those contracts with tests.
+
+An accessibility improvement in a primitive can benefit
+many screens. A regression can also affect many
+consumers, so review shared changes carefully.
+
+## 28. TaskSpace checkpoint 10: an inclusive task workspace
+
+High-Level Design (HLD) describes major responsibilities.
+Low-Level Design (LLD) describes concrete interfaces,
+state transitions and interaction behavior.
+
+Requirements: a user can find a task, switch views,
+open a confirmation, choose a command, receive save
+feedback and correct invitation errors.
+
+Non-functional requirements: meaningful keyboard and
+assistive-technology operation, visible focus, readable
+content, usable touch controls, predictable recovery
+and no unnecessary animation dependence.
+
+| Boundary | Implementation and verification |
+| --- | --- |
+| Page shell | Logical headings, landmarks and skip navigation |
+| Primitives | Native semantics and visible names |
+| Composite widgets | Explicit keyboard and focus contracts |
+| Dialog | Modal isolation and meaningful restoration |
+| Task finder | Valid option references and safe query state |
+| Feedback | Meaningful nonintrusive status changes |
+| Form | Error associations, recovery and preserved draft |
+| Visual foundations | Contrast, reflow, motion and target policy |
+| Release | Automated scans, interaction tests and human review |
+
+Keep frontend authorization presentation separate from
+the server's actual permission enforcement. An accessible
+interface also needs a correct and safe underlying operation.
+
+## 29. Common mistakes and debugging
+
+**A button is visible but unavailable to keyboard users.**
+Inspect the element semantics and actual focusability.
+
+**A speech command cannot identify the visible label.**
+Inspect the computed accessible name and ensure it
+contains the visible label.
+
+**Arrow navigation changes the wrong panel.**
+Separate the focused item from selected state and inspect
+the tab and panel relationships.
+
+**A dialog closes but focus disappears.** Verify that
+the invoking control still exists and a restoration
+strategy selects a useful target.
+
+**A combobox references a removed suggestion.** Clear
+the active identifier when query, results or popup
+state changes. Verify the option actually exists.
+
+**A save announcement interrupts every keystroke.**
+Review the live-region update policy and remove
+unnecessary repeated announcements.
+
+**A form highlights errors but the reader cannot identify
+them.** Associate descriptive errors with the actual
+fields and provide meaningful recovery.
+
+**The page passes axe but cannot be used by keyboard.**
+Add real interaction tests and perform manual task
+evaluation. Do not remove a useful check just to get
+a green build.
+
+## 30. Knowledge checks
+
+<KnowledgeCheck
+  activityId="quiz.19.15.inclusive"
+  question="Which is the best way to evaluate whether a task interface is inclusive?"
+  options={["Check only its desktop screenshot","Test whether people can complete meaningful tasks through different supported interactions","Count how many ARIA attributes it contains"]}
+  correct={1}
+  explanation="Inclusive design starts with the task and the barriers people encounter. Attributes and screenshots alone cannot establish usability."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.15.native"
+  question="A control saves a draft. Which element should you normally start with?"
+  options={["A native button","A clickable paragraph","A heading with an icon"]}
+  correct={0}
+  explanation="The native button already exposes action semantics and keyboard activation."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.15.name"
+  question="A visible button says Move up. Which accessible name preserves that label and adds context?"
+  options={["Move task 5 up","Raise item","Move up: Release checklist"]}
+  correct={2}
+  explanation="Keep the visible words together in the accessible name, preferably at the beginning, so voice input and other assistive technology can identify the same control."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.15.description"
+  question="An input already has a label. How can it refer to separate help text?"
+  options={["Use aria-describedby with the help element identifier","Replace the label with a placeholder","Give the input and help text the same ID"]}
+  correct={0}
+  explanation="A description supplements the name. Refer to a unique existing element with aria-describedby."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.15.tabs"
+  question="In a manually activated tab list, what should a Right Arrow press do?"
+  options={["Submit the current form","Move focus to the next tab without selecting it automatically","Move focus to the browser address bar"]}
+  correct={1}
+  explanation="Manual activation separates exploration of tabs from switching the visible panel."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.15.modal"
+  question="When a confirmation dialog closes, where should focus normally go?"
+  options={["To a random element","To the top of every page","To its invoking control, unless an appropriate workflow target is needed"]}
+  correct={2}
+  explanation="Restoring a meaningful focus target lets the person resume work. Handle removed invokers deliberately."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.15.menu"
+  question="What is an appropriate keyboard contract for a command menu?"
+  options={["Arrow navigation among commands, activation, dismissal and focus restoration","Only mouse hover","Tab through every command before allowing dismissal"]}
+  correct={0}
+  explanation="A composite command menu supports defined keyboard interaction. Ordinary site navigation may be better served by links."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.15.combo"
+  question="A combobox uses aria-activedescendant. What must the referenced option satisfy?"
+  options={["It can be any database ID","It must exist in the associated widget when referenced","It must always receive DOM focus"]}
+  correct={1}
+  explanation="The focused input can identify a current option without moving DOM focus. The identifier must resolve to the actual relevant option."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.15.live"
+  question="Which is usually suitable for announcing a completed non-urgent save?"
+  options={["An assertive alert for every keystroke","Moving focus to the status text on every update","A previously mounted polite status region"]}
+  correct={2}
+  explanation="Meaningful status updates can be conveyed without stealing focus. Reserve assertive interruptions for urgent situations."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.15.contrast"
+  question="A normal-sized text color pair has a measured ratio of 3.2:1. Does it meet the usual WCAG AA normal-text criterion?"
+  options={["No; the threshold is generally 4.5:1","Yes, because the ratio exceeds 3:1","Yes, if the text is a button label"]}
+  correct={0}
+  explanation="The large-text threshold differs. Evaluate the actual applicable text size and foreground/background pair."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.15.reflow"
+  question="What should happen to essential information and controls when text grows?"
+  options={["Hide actions to fit the original layout","Allow the layout to grow and reflow without losing meaning or functionality","Force every user to return to the default text size"]}
+  correct={1}
+  explanation="Flexible layouts support larger text and different viewport sizes. Test actual browser zoom and user overrides."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.15.errors"
+  question="A form has two invalid fields. What recovery experience is useful?"
+  options={["Clear every value and show a red border","Display only a generic failure message","Preserve values and associate errors with fields, with a summary when useful"]}
+  correct={2}
+  explanation="Give people understandable messages and a way to reach the affected controls without losing their work."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.15.testing"
+  question="All automated accessibility scans pass. What can you conclude?"
+  options={["The checked rules passed; real keyboard, assistive-technology and usability testing are still needed","The entire product is certified accessible","No manual tests should be performed"]}
+  correct={0}
+  explanation="Automated checks cover only detectable conditions and the tested states. Inclusive task completion needs further verification."
+/>
+
+## 31. Interview questions with reasoning
+
+**What is the difference between DOM and accessibility
+tree?** The DOM represents document structure. The
+accessibility representation exposes relevant semantics
+and relationships to assistive technology.
+
+**Why prefer a native button?** It supplies platform
+semantics and expected activation behavior, reducing
+the custom work required to implement a control.
+
+**What is the difference between an accessible name
+and description?** The name identifies the element's
+purpose; the description supplements it.
+
+**What is roving tabindex?** One item participates in
+the normal tab sequence while the composite widget
+manages movement among its items.
+
+**What is the difference between focus and selection?**
+Focus determines the current keyboard target.
+Selection describes a chosen value or active view.
+
+**How do you make a modal usable?** Provide a name,
+meaningful initial focus, isolated background, keyboard
+operation, dismissal and suitable focus restoration.
+
+**How can a combobox highlight an option while focus
+remains in the input?** Use a valid active-descendant
+relationship and update it with the relevant option.
+
+**Why use a polite status region?** To communicate
+important non-urgent changes without moving focus or
+needlessly interrupting the current activity.
+
+**Does good contrast guarantee accessibility?** No.
+It addresses one aspect of visual accessibility;
+semantics, focus, operation and other needs remain.
+
+**Can automated scans establish WCAG conformance?**
+No. They contribute evidence for detectable checks
+in tested states but do not replace manual evaluation
+of the applicable criteria and real tasks.
+
+## 32. Practical assignment and completion checklist
+
+Complete TaskSpace checkpoint 10.
+
+1. Inspect a named button, described field and meaningful
+   image in the browser accessibility inspector. Record
+   each role, name and useful description.
+2. Use the keyboard tab experiment. Demonstrate focus
+   movement separately from manual activation, including
+   entering and leaving the tab list.
+3. Open the confirmation, navigate between its buttons,
+   dismiss with Escape and confirm focus restoration.
+4. Operate the command menu using arrows and activation.
+   Verify Escape, Tab exit and returned focus.
+5. Type a matching query in the combobox, highlight and
+   select an option, then test no matches and dismissal.
+6. Start a save, fail it and retry successfully. Inspect
+   the actual mounted status element and its text.
+7. Compare three contrast pairs. Explain the thresholds
+   and what the calculation does not verify.
+8. Test larger text and reduced motion. Also test actual
+   browser zoom and small-screen reflow.
+9. Submit an invalid invitation, follow both error
+   actions and correct the draft. Verify the descriptions
+   and successful local validation.
+10. Write a manual accessibility acceptance checklist for
+    the TaskSpace task workflow. Record actual browser and
+    assistive-technology combinations used.
+
+Completion means you can explain and demonstrate the
+interaction contracts and identify what still needs
+manual verification. A passing automated test alone is
+not enough.
+
+The next planned chapter is Internationalization and
+Localization. It builds on these foundations with locale,
+language, direction, formatting and multilingual search.
+
+## Further reading
+
+- [W3C: Web Content Accessibility Guidelines 2.2](https://www.w3.org/TR/WCAG22/)
+- [W3C: ARIA Authoring Practices Guide](https://www.w3.org/WAI/ARIA/apg/)
+- [W3C: Tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/)
+- [W3C: Modal dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)
+- [W3C: Menu button pattern](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/)
+- [W3C: Combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)
+- [W3C: Understanding Label in Name](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html)
+- [MDN: dialog element](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/dialog)
+- [MDN: ARIA live regions](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/ARIA_Live_Regions)

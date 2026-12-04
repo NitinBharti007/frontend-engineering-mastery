@@ -193,6 +193,13 @@ export const chapters: readonly Chapter[] = [
     title: "UI Architecture and Design Systems",
     minutes: 180,
   },
+  {
+    id: "19.15",
+    moduleId: 19,
+    slug: "accessibility-and-inclusive-experiences",
+    title: "Accessibility and Inclusive Experiences",
+    minutes: 180,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {

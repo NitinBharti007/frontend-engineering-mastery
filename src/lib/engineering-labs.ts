@@ -120,4 +120,15 @@ export const engineeringLabs: Readonly<Record<string, readonly EngineeringLab[]>
     ["lab-accessible-reorder", "Accessible reordering", "AccessibleReorderLab"],
     ["lab-design-release", "Design system releases", "DesignReleaseLab"],
   ],
+  "19.15": [
+    ["lab-semantic-name","Semantic names","SemanticNameLab"],
+    ["lab-keyboard-tabs","Keyboard tabs","KeyboardTabsLab"],
+    ["lab-modal-focus","Modal focus","ModalFocusLab"],
+    ["lab-action-menu","Action menus","ActionMenuLab"],
+    ["lab-accessible-combobox","Accessible combobox","AccessibleComboboxLab"],
+    ["lab-live-announcement","Live announcements","LiveAnnouncementLab"],
+    ["lab-contrast-inspection","Contrast inspection","ContrastInspectionLab"],
+    ["lab-reflow-motion","Reflow and motion","ReflowMotionLab"],
+    ["lab-accessible-error-summary","Accessible error summaries","AccessibleErrorSummaryLab"],
+  ],
 };
