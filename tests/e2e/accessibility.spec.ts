@@ -71,6 +71,7 @@ for (const route of [
   "/learn/system-design-architecture/browser-rendering-and-performance",
   "/learn/system-design-architecture/resource-delivery-and-scaling",
   "/learn/system-design-architecture/large-datasets-and-virtualization",
+  "/learn/system-design-architecture/ui-architecture-and-design-systems",
 ]) {
   test("mobile WCAG scan: " + route, async ({ page }, info) => {
     await page.setViewportSize({ width: 390, height: 844 });

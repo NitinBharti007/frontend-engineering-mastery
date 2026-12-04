@@ -93,6 +93,16 @@ import {
   VariableHeightLab,
 } from "./large-datasets-labs";
 import {
+  AccessibleReorderLab,
+  ComponentContractLab,
+  ContainerLayoutLab,
+  DesignReleaseLab,
+  DesignTokenLab,
+  HeadlessDisclosureLab,
+  InputOwnershipLab,
+  ReusableFormLab,
+} from "./ui-architecture-labs";
+import {
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
@@ -186,6 +196,14 @@ export const handbookComponents: MDXComponents = {
   FixedVirtualListLab,
   ProgressiveFeedLab,
   VariableHeightLab,
+  AccessibleReorderLab,
+  ComponentContractLab,
+  ContainerLayoutLab,
+  DesignReleaseLab,
+  DesignTokenLab,
+  HeadlessDisclosureLab,
+  InputOwnershipLab,
+  ReusableFormLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
