@@ -5,6 +5,7 @@ for (const width of [320, 1440]) {
   test("compact authentication forms at " + width + "px", async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/auth");
+    await expect(page).toHaveTitle("Sign in | Frontend Engineering Mastery");
     const main = page.getByRole("main");
     const options = main.getByRole("navigation", { name: "Authentication options" });
     await expect(main.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
@@ -28,6 +29,8 @@ for (const width of [320, 1440]) {
       .getByRole("button", { name: "Dark", exact: true })
       .click();
     await expect(page.locator("html")).toHaveClass(/dark/);
+    // Metadata may settle after the authentication server action and UI update.
+    await expect(page).toHaveTitle("Sign in | Frontend Engineering Mastery");
     const result = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();

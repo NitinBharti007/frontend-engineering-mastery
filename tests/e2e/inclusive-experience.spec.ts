@@ -252,7 +252,8 @@ test("invalid invitation focuses the updated summary and preserves the draft", a
   const summary = lab.getByRole("group", { name: "Correct the following fields", exact: true });
   await expect(summary).toBeFocused();
   await expect(email).toHaveAttribute("aria-invalid", "true");
-  await expect(role).toHaveAccessibleDescription("Choose a workspace role.");
+  await expect(role).toHaveAccessibleDescription("Error: Choose a workspace role.");
+  await expect(email).toHaveAccessibleDescription(/Error: Enter an email address\./);
   await scan(page);
   await click(lab, "Email: Enter an email address.");
   await expect(email).toBeFocused();
@@ -284,10 +285,19 @@ test("contrast calculation and motion preference have observable outcomes", asyn
   await expect(motion.locator(".inclusive-reflow")).toHaveCSS("font-size", "32px");
   await click(motion, "Mark complete");
   await expect(motion.locator(".inclusive-motion-result")).toContainText("Task complete");
-  await expect(motion.locator(".inclusive-motion-result span")).toHaveCSS(
-    "transition-duration",
-    "0s",
-  );
+  const icon = motion.locator(".inclusive-motion-result span");
+  // The application-wide reduced-motion guard uses a near-zero duration.
+  await expect(icon).toHaveCSS("transition-property", "none");
+  expect(
+    await icon.evaluate((element) =>
+      getComputedStyle(element)
+        .transitionDuration.split(",")
+        .every((value) => {
+          const duration = Number.parseFloat(value);
+          return (value.trim().endsWith("ms") ? duration : duration * 1000) <= 1;
+        }),
+    ),
+  ).toBe(true);
 });
 
 for (const width of [320, 360, 390, 480, 768, 1024, 1280, 1920, 2560]) {
