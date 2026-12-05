@@ -103,6 +103,17 @@ import {
   ReusableFormLab,
 } from "./ui-architecture-labs";
 import {
+  AccessibleComboboxLab,
+  AccessibleErrorSummaryLab,
+  ActionMenuLab,
+  ContrastInspectionLab,
+  KeyboardTabsLab,
+  LiveAnnouncementLab,
+  ModalFocusLab,
+  ReflowMotionLab,
+  SemanticNameLab,
+} from "./inclusive-experience-labs";
+import {
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
@@ -204,6 +215,15 @@ export const handbookComponents: MDXComponents = {
   HeadlessDisclosureLab,
   InputOwnershipLab,
   ReusableFormLab,
+  AccessibleComboboxLab,
+  AccessibleErrorSummaryLab,
+  ActionMenuLab,
+  ContrastInspectionLab,
+  KeyboardTabsLab,
+  LiveAnnouncementLab,
+  ModalFocusLab,
+  ReflowMotionLab,
+  SemanticNameLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,

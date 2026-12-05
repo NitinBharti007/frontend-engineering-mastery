@@ -6,14 +6,14 @@ for (const width of [320, 1440]) {
     await page.goto("/learn");
     const library = page.getByRole("region", { name: "Published chapters" });
     const filter = library.getByRole("searchbox", { name: "Filter published chapters" });
-    await expect(library.getByRole("status")).toHaveText("17 of 17 chapters shown");
+    await expect(library.getByRole("status")).toHaveText("18 of 18 chapters shown");
     await filter.fill("19.06");
-    await expect(library.getByRole("status")).toHaveText("1 of 17 chapters shown");
+    await expect(library.getByRole("status")).toHaveText("1 of 18 chapters shown");
     await expect(library.getByRole("link")).toHaveCount(1);
     await filter.fill("no matching chapter");
     await expect(library.getByText("No matching chapters.", { exact: false })).toBeVisible();
     await library.getByRole("button", { name: "Clear" }).click();
-    await expect(library.getByRole("status")).toHaveText("17 of 17 chapters shown");
+    await expect(library.getByRole("status")).toHaveText("18 of 18 chapters shown");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
       true,
     );
@@ -33,7 +33,7 @@ test("overview recommends the next incomplete published chapter", async ({ page 
   await page.getByRole("button", { name: "Mark chapter complete" }).click();
   await page.goto("/");
   await expect(recommendation.getByRole("link", { name: /URLs, Domains and DNS/ })).toBeVisible();
-  await expect(recommendation.getByText("1 of 17 published chapters complete")).toBeVisible();
+  await expect(recommendation.getByText("1 of 18 published chapters complete")).toBeVisible();
 });
 
 for (const width of [320, 768, 1024, 1440, 2560]) {

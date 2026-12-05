@@ -1973,3 +1973,152 @@
     outline-color: Highlight;
   }
 }
+
+/* Chapter 19.15: actual accessible widget patterns, scoped to the workshops. */
+.inclusive-image {
+  width: 100%;
+  max-width: 360px;
+}
+.inclusive-tab[aria-selected="true"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-color: var(--primary);
+}
+.inclusive-panel,
+.inclusive-summary {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.inclusive-panel:focus-visible,
+.inclusive-summary:focus {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.inclusive-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(420px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  overflow: auto;
+  padding: 20px;
+  border-radius: 10px;
+  border: 1px solid var(--input);
+  background: var(--background);
+  color: var(--foreground);
+}
+.inclusive-dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+.inclusive-dialog h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.inclusive-dialog .story-action-row {
+  margin-top: 12px;
+}
+.inclusive-menu,
+.inclusive-options {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  background: var(--background);
+  padding: 6px;
+}
+.inclusive-menu[hidden],
+.inclusive-options[hidden],
+.inclusive-panel[hidden] {
+  display: none;
+}
+.inclusive-menu button {
+  text-align: left;
+  justify-content: flex-start;
+}
+.inclusive-option {
+  min-height: 44px;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  border-radius: 4px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.inclusive-option[aria-selected="true"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.inclusive-notice {
+  padding: 10px;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+}
+.inclusive-notice + .story-action-row button[aria-disabled="true"] {
+  cursor: not-allowed;
+  border-style: dashed;
+}
+.inclusive-swatches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.inclusive-swatches span {
+  height: 44px;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+}
+.inclusive-reflow {
+  box-sizing: border-box;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.inclusive-reflow strong,
+.fem-mdx .web-lab .inclusive-reflow p {
+  font-size: inherit;
+  line-height: inherit;
+}
+.inclusive-motion-result span {
+  display: inline-block;
+  transition: transform 180ms ease-out;
+}
+.inclusive-motion-result[data-complete="true"] span {
+  transform: scale(1.12);
+}
+.inclusive-reflow[data-motion="off"] .inclusive-motion-result span {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .inclusive-motion-result span {
+    transition: none;
+  }
+}
+.inclusive-select {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--foreground);
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 16px;
+}
+.inclusive-form {
+  min-width: 0;
+}
+
+.inclusive-select:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.inclusive-dialog:not([open]) {
+  display: none;
+}
