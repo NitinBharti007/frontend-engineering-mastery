@@ -65,13 +65,13 @@ The analogy has limits: software also has runtime behavior,
 storage, input methods, sorting, accessibility, date handling
 and delivery concerns that a printed menu does not.
 
-| Concern | Internationalization decision | Localization decision |
-| --- | --- | --- |
-| Button | Use a message key | Supply an appropriate translated label |
-| Price | Keep amount and currency separately | Present the selected currency according to local conventions |
-| Layout | Use flexible and direction-aware styles | Review the real translated content |
-| Date | Keep the date or instant in a meaningful data model | Format for the chosen locale and zone |
-| Help | Provide a translatable content system | Review audience-specific instructions and examples |
+| Concern | Internationalization decision                       | Localization decision                                        |
+| ------- | --------------------------------------------------- | ------------------------------------------------------------ |
+| Button  | Use a message key                                   | Supply an appropriate translated label                       |
+| Price   | Keep amount and currency separately                 | Present the selected currency according to local conventions |
+| Layout  | Use flexible and direction-aware styles             | Review the real translated content                           |
+| Date    | Keep the date or instant in a meaningful data model | Format for the chosen locale and zone                        |
+| Help    | Provide a translatable content system               | Review audience-specific instructions and examples           |
 
 Translation is one part of localization. A translated product
 can still have incorrect grammar, unsuitable examples, confusing
@@ -87,13 +87,13 @@ for a particular operation.
 Language tags follow conventions described by Best Current
 Practice 47 (BCP 47). Examples include:
 
-| Tag | Meaning |
-| --- | --- |
-| en-US | English with United States regional conventions |
-| en-IN | English with India regional conventions |
-| hi-IN | Hindi with India regional conventions |
-| de-DE | German with Germany regional conventions |
-| ar-EG | Arabic with Egypt regional conventions |
+| Tag        | Meaning                                                            |
+| ---------- | ------------------------------------------------------------------ |
+| en-US      | English with United States regional conventions                    |
+| en-IN      | English with India regional conventions                            |
+| hi-IN      | Hindi with India regional conventions                              |
+| de-DE      | German with Germany regional conventions                           |
+| ar-EG      | Arabic with Egypt regional conventions                             |
 | zh-Hant-TW | Chinese using Traditional script, with Taiwan regional conventions |
 
 A tag can contain more than a language and a country.
@@ -355,8 +355,8 @@ const english = new Intl.PluralRules("en-US");
 const arabic = new Intl.PluralRules("ar-EG");
 
 console.log(english.select(2)); // other
-console.log(arabic.select(2));  // two
-console.log(arabic.select(3));  // few
+console.log(arabic.select(2)); // two
+console.log(arabic.select(3)); // few
 console.log(arabic.select(11)); // many
 ```
 
@@ -555,12 +555,12 @@ value, such as 2026-12-15. A meeting might be scheduled
 for 09:00 in a particular location. An activity event
 may be an absolute instant.
 
-| Requirement | Useful representation |
-| --- | --- |
-| Calendar date without a clock | Date-only value, such as 2026-12-15 |
-| Exact moment | UTC instant or an equivalent unambiguous timestamp |
-| Future local meeting | Local date and time plus the intended named time zone and disambiguation policy |
-| User presentation | Format the underlying value using chosen locale and zone |
+| Requirement                   | Useful representation                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------- |
+| Calendar date without a clock | Date-only value, such as 2026-12-15                                             |
+| Exact moment                  | UTC instant or an equivalent unambiguous timestamp                              |
+| Future local meeting          | Local date and time plus the intended named time zone and disambiguation policy |
+| User presentation             | Format the underlying value using chosen locale and zone                        |
 
 Do not automatically interpret every date-only value as
 midnight UTC and then format it in the user's zone.
@@ -614,10 +614,10 @@ some zones during parts of the year.
 
 Consider two fixed UTC instants at 15:00:
 
-| Instant | Kolkata | New York |
-| --- | --- | --- |
-| January 15, 2026 | 20:30 | 10:00 |
-| July 15, 2026 | 20:30 | 11:00 |
+| Instant          | Kolkata | New York |
+| ---------------- | ------- | -------- |
+| January 15, 2026 | 20:30   | 10:00    |
+| July 15, 2026    | 20:30   | 11:00    |
 
 New York has a different offset during these examples.
 The same UTC clock reading does not imply the same
@@ -776,9 +776,7 @@ order can become confusing if the embedding context
 is not handled appropriately.
 
 ```html
-<p lang="ar-EG" dir="rtl">
-  المهمة <bdi dir="ltr">TASK-104</bdi>
-</p>
+<p lang="ar-EG" dir="rtl">المهمة <bdi dir="ltr">TASK-104</bdi></p>
 ```
 
 The bdi element provides bidirectional isolation.
@@ -825,9 +823,7 @@ const composed = "café";
 const decomposed = "cafe\u0301";
 
 console.log(composed === decomposed); // false
-console.log(
-  composed.normalize("NFC") === decomposed.normalize("NFC"),
-); // true
+console.log(composed.normalize("NFC") === decomposed.normalize("NFC")); // true
 ```
 
 Unicode Normalization Form C (NFC) composes canonically
@@ -1078,12 +1074,9 @@ can describe the relationships.
 For example, on a fictional public help page:
 
 ```html
-<link rel="canonical"
-      href="https://example.com/de-DE/help" />
-<link rel="alternate" hreflang="en-US"
-      href="https://example.com/en-US/help" />
-<link rel="alternate" hreflang="de-DE"
-      href="https://example.com/de-DE/help" />
+<link rel="canonical" href="https://example.com/de-DE/help" />
+<link rel="alternate" hreflang="en-US" href="https://example.com/en-US/help" />
+<link rel="alternate" hreflang="de-DE" href="https://example.com/de-DE/help" />
 ```
 
 The canonical link identifies the preferred URL
@@ -1114,11 +1107,7 @@ A useful resource key can include locale, namespace
 and release version.
 
 ```js
-const key = JSON.stringify([
-  "de-DE",
-  "workspace",
-  "v2",
-]);
+const key = JSON.stringify(["de-DE", "workspace", "v2"]);
 
 console.log(key);
 ```
@@ -1211,17 +1200,17 @@ Non-functional requirements include responsiveness,
 accessibility, predictable routing, cache isolation,
 usable failure states, and reliable translation review.
 
-| Boundary | Responsibility |
-| --- | --- |
-| Request or route | Choose a valid supported locale using a clear precedence |
-| Locale context | Provide active locale and separate settings |
-| Catalog service | Resolve namespaced messages and versions |
-| Formatting layer | Format typed numbers, money, dates and lists |
-| Search | Apply agreed comparison and ordering contracts |
-| Components | Render labels, language attributes, direction and flexible controls |
-| Switch coordinator | Guard latest intent and apply a complete usable locale |
-| Preference storage | Store validated explicit choices |
-| Release pipeline | Validate messages, test localized states and review translations |
+| Boundary           | Responsibility                                                      |
+| ------------------ | ------------------------------------------------------------------- |
+| Request or route   | Choose a valid supported locale using a clear precedence            |
+| Locale context     | Provide active locale and separate settings                         |
+| Catalog service    | Resolve namespaced messages and versions                            |
+| Formatting layer   | Format typed numbers, money, dates and lists                        |
+| Search             | Apply agreed comparison and ordering contracts                      |
+| Components         | Render labels, language attributes, direction and flexible controls |
+| Switch coordinator | Guard latest intent and apply a complete usable locale              |
+| Preference storage | Store validated explicit choices                                    |
+| Release pipeline   | Validate messages, test localized states and review translations    |
 
 The data model should not store presentation strings
 as authoritative business values. The service should
@@ -1299,7 +1288,11 @@ or full accessibility conformance by itself.
 <KnowledgeCheck
   activityId="quiz.19.16.distinction"
   question="What does internationalization do?"
-  options={["Prepares the application to support multiple languages and cultural conventions","Translates every sentence into one language","Converts all prices into US dollars"]}
+  options={[
+    "Prepares the application to support multiple languages and cultural conventions",
+    "Translates every sentence into one language",
+    "Converts all prices into US dollars",
+  ]}
   correct={0}
   explanation="Internationalization prepares the structure. Localization adapts a specific experience to a language, region or audience."
 />
@@ -1307,7 +1300,11 @@ or full accessibility conformance by itself.
 <KnowledgeCheck
   activityId="quiz.19.16.locale"
   question="Which statement about en-IN and en-US is correct?"
-  options={["They are time zones","They can use the same language but different number and date conventions","They identify the same formatting rules"]}
+  options={[
+    "They are time zones",
+    "They can use the same language but different number and date conventions",
+    "They identify the same formatting rules",
+  ]}
   correct={1}
   explanation="A locale may include language and regional conventions. A currency or time zone is a separate setting."
 />
@@ -1315,7 +1312,11 @@ or full accessibility conformance by itself.
 <KnowledgeCheck
   activityId="quiz.19.16.negotiation"
   question="An explicit supported German route conflicts with a saved Hindi preference. Which wins in our policy?"
-  options={["Always the browser preference","Always the saved preference","The explicit German route"]}
+  options={[
+    "Always the browser preference",
+    "Always the saved preference",
+    "The explicit German route",
+  ]}
   correct={2}
   explanation="An explicitly addressed supported route is shareable and intentional. The lesson's policy gives it precedence."
 />
@@ -1323,7 +1324,11 @@ or full accessibility conformance by itself.
 <KnowledgeCheck
   activityId="quiz.19.16.fallback"
   question="A Hindi catalog does not have the share key. What should happen?"
-  options={["Display a useful fallback message with the actual fallback language identified","Crash the entire page","Render the raw key as the only user-facing message"]}
+  options={[
+    "Display a useful fallback message with the actual fallback language identified",
+    "Crash the entire page",
+    "Render the raw key as the only user-facing message",
+  ]}
   correct={0}
   explanation="A controlled fallback maintains functionality and makes the missing translation observable to developers."
 />
@@ -1331,7 +1336,11 @@ or full accessibility conformance by itself.
 <KnowledgeCheck
   activityId="quiz.19.16.catalog"
   question="Why use a stable message identifier?"
-  options={["It makes all translations identical","It decouples application behavior from changing wording","It forces text to be HTML"]}
+  options={[
+    "It makes all translations identical",
+    "It decouples application behavior from changing wording",
+    "It forces text to be HTML",
+  ]}
   correct={1}
   explanation="Application logic can reference stable keys even when translators revise the wording or word order."
 />
@@ -1339,7 +1348,11 @@ or full accessibility conformance by itself.
 <KnowledgeCheck
   activityId="quiz.19.16.plural"
   question="What does Intl.PluralRules return?"
-  options={["The translated sentence","The formatted currency","A locale-sensitive plural category"]}
+  options={[
+    "The translated sentence",
+    "The formatted currency",
+    "A locale-sensitive plural category",
+  ]}
   correct={2}
   explanation="A catalog supplies the actual message for that category. The API does not translate the words."
 />
@@ -1347,7 +1360,11 @@ or full accessibility conformance by itself.
 <KnowledgeCheck
   activityId="quiz.19.16.currency"
   question="What happens when an amount is formatted using JPY instead of USD?"
-  options={["Its representation and default fraction digits can change; no conversion occurs","The browser obtains today's exchange rate","The original price automatically becomes a new authoritative amount"]}
+  options={[
+    "Its representation and default fraction digits can change; no conversion occurs",
+    "The browser obtains today's exchange rate",
+    "The original price automatically becomes a new authoritative amount",
+  ]}
   correct={0}
   explanation="Formatting uses a currency code and numeric value; currency conversion is a separate business operation."
 />
@@ -1355,7 +1372,11 @@ or full accessibility conformance by itself.
 <KnowledgeCheck
   activityId="quiz.19.16.time"
   question="Two users see different local times for the same deadline. Can both be correct?"
-  options={["No, a deadline must display the same clock time everywhere","Yes, their selected zones can map the same instant to different local times","Only if their languages are identical"]}
+  options={[
+    "No, a deadline must display the same clock time everywhere",
+    "Yes, their selected zones can map the same instant to different local times",
+    "Only if their languages are identical",
+  ]}
   correct={1}
   explanation="An absolute instant is not the same as a local wall-clock representation. Select a zone explicitly."
 />
@@ -1363,7 +1384,11 @@ or full accessibility conformance by itself.
 <KnowledgeCheck
   activityId="quiz.19.16.dst"
   question="Why can a local 01:30 occur twice in New York on an autumn transition day?"
-  options={["The stored instant must be corrupted","A language setting changed the clock","The clock moves back; two distinct instants can share a local clock reading"]}
+  options={[
+    "The stored instant must be corrupted",
+    "A language setting changed the clock",
+    "The clock moves back; two distinct instants can share a local clock reading",
+  ]}
   correct={2}
   explanation="Local time can be ambiguous across offset transitions. Preserve the instant and zone and define an explicit disambiguation policy for local scheduling."
 />
@@ -1371,7 +1396,7 @@ or full accessibility conformance by itself.
 <KnowledgeCheck
   activityId="quiz.19.16.direction"
   question="Which style is usually better for a language-dependent inline margin?"
-  options={["margin-inline-start","margin-left on every element","An absolute x coordinate"]}
+  options={["margin-inline-start", "margin-left on every element", "An absolute x coordinate"]}
   correct={0}
   explanation="Logical CSS follows writing direction. Check meaningful layout, mixed-direction content and icon behavior in both directions."
 />
@@ -1379,7 +1404,11 @@ or full accessibility conformance by itself.
 <KnowledgeCheck
   activityId="quiz.19.16.search"
   question="Why can a locale-aware search comparator differ from a sort comparator?"
-  options={["Sorting never uses text","The search goal is equivalence under a chosen sensitivity; sorting establishes an order","Search must remove every accent in every language"]}
+  options={[
+    "Sorting never uses text",
+    "The search goal is equivalence under a chosen sensitivity; sorting establishes an order",
+    "Search must remove every accent in every language",
+  ]}
   correct={1}
   explanation="Comparison rules are locale-sensitive. A search policy and a sort policy serve different tasks."
 />
@@ -1387,7 +1416,11 @@ or full accessibility conformance by itself.
 <KnowledgeCheck
   activityId="quiz.19.16.switch"
   question="German request 1 finishes after Arabic request 2 has already succeeded. What should happen?"
-  options={["Apply German because it arrived last","Reset the application","Ignore the obsolete German response"]}
+  options={[
+    "Apply German because it arrived last",
+    "Reset the application",
+    "Ignore the obsolete German response",
+  ]}
   correct={2}
   explanation="Use request identity or an equivalent latest-intent guard so delivery order cannot overwrite the current choice."
 />
@@ -1395,7 +1428,11 @@ or full accessibility conformance by itself.
 <KnowledgeCheck
   activityId="quiz.19.16.cache"
   question="Which catalog cache key is appropriate?"
-  options={["Locale, namespace and version","Only a boolean indicating translation exists","Only the user's time zone"]}
+  options={[
+    "Locale, namespace and version",
+    "Only a boolean indicating translation exists",
+    "Only the user's time zone",
+  ]}
   correct={0}
   explanation="The cache identity must include the values that determine the resource. A German catalog cannot satisfy an Arabic request."
 />
@@ -1403,7 +1440,11 @@ or full accessibility conformance by itself.
 <KnowledgeCheck
   activityId="quiz.19.16.route"
   question="How should equivalent public translated pages be discoverable?"
-  options={["Only by changing a hidden browser preference","Use distinct reachable URLs and appropriate alternate-language annotations","Redirect every visitor based solely on location"]}
+  options={[
+    "Only by changing a hidden browser preference",
+    "Use distinct reachable URLs and appropriate alternate-language annotations",
+    "Redirect every visitor based solely on location",
+  ]}
   correct={1}
   explanation="Stable locale URLs allow sharing and discovery. Alternate annotations connect equivalent public variants. Avoid overriding explicit language choices."
 />
@@ -1411,7 +1452,11 @@ or full accessibility conformance by itself.
 <KnowledgeCheck
   activityId="quiz.19.16.testing"
   question="Which testing strategy best verifies a multilingual feature?"
-  options={["Test only English on a wide screen","Assert exact whitespace for all runtime formats and skip usability checks","Test meaningful locale contracts, fallback, layout, input, focus and real reviewed translations"]}
+  options={[
+    "Test only English on a wide screen",
+    "Assert exact whitespace for all runtime formats and skip usability checks",
+    "Test meaningful locale contracts, fallback, layout, input, focus and real reviewed translations",
+  ]}
   correct={2}
   explanation="Formatting implementations and locale data may vary in punctuation. Verify semantic expectations and real usage, not only snapshots."
 />
