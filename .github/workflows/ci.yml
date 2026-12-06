@@ -39,6 +39,8 @@ jobs:
       - run: pnpm test
       - run: pnpm test:coverage
       - uses: actions/upload-artifact@v4
+        # Reports are optional; storage quota errors must not fail validation.
+        continue-on-error: true
         if: always()
         with:
           name: unit-coverage
@@ -109,6 +111,8 @@ jobs:
         id: browser-tests
         run: pnpm test:e2e
       - uses: actions/upload-artifact@v4
+        # Reports are optional; storage quota errors must not fail validation.
+        continue-on-error: true
         if: failure() && steps.browser-tests.outcome == 'failure'
         with:
           name: browser-test-report
