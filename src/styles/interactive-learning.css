@@ -2122,3 +2122,107 @@
 .inclusive-dialog:not([open]) {
   display: none;
 }
+
+/* Chapter 19.16: localized examples use their own scoped language and direction. */
+.l10n-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.l10n-value,
+.l10n-trace > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  overflow-wrap: anywhere;
+}
+.l10n-value code,
+.l10n-trace code,
+.l10n-results code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  width: fit-content;
+}
+.l10n-trace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  min-width: 0;
+}
+.l10n-trace > li[data-winner="true"] {
+  border: 2px solid var(--primary);
+}
+.fem-mdx .web-lab .l10n-output {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.l10n-clock {
+  font-size: 24px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.l10n-preview {
+  box-sizing: border-box;
+  min-width: 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.l10n-card-head {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.l10n-card-head > strong {
+  flex: 1 1 150px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.l10n-badge {
+  flex: 0 1 auto;
+  margin-inline-start: auto;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.l10n-results {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding-inline-start: 22px;
+}
+.l10n-results > li {
+  padding-block: 4px;
+  overflow-wrap: anywhere;
+}
+.l10n-results code {
+  margin-inline-start: 8px;
+}
+.l10n-request {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border-block-start: 1px solid var(--border);
+  padding-block: 8px;
+}
+.l10n-request button[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+@media (forced-colors: active) {
+  .l10n-trace > li[data-winner="true"] {
+    border-color: Highlight;
+  }
+}

@@ -200,6 +200,13 @@ export const chapters: readonly Chapter[] = [
     title: "Accessibility and Inclusive Experiences",
     minutes: 180,
   },
+  {
+    id: "19.16",
+    moduleId: 19,
+    slug: "internationalization-and-localization",
+    title: "Internationalization and Localization",
+    minutes: 180,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {

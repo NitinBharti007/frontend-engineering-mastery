@@ -114,6 +114,17 @@ import {
   SemanticNameLab,
 } from "./inclusive-experience-labs";
 import {
+  DirectionLayoutLab,
+  LanguageSwitchLab,
+  LocaleNegotiationLab,
+  LocaleSearchLab,
+  LocalizedDeliveryLab,
+  MessageCatalogLab,
+  NumberFormattingLab,
+  PluralRulesLab,
+  TimeZoneLab,
+} from "./localization-labs";
+import {
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
@@ -224,6 +235,15 @@ export const handbookComponents: MDXComponents = {
   ModalFocusLab,
   ReflowMotionLab,
   SemanticNameLab,
+  DirectionLayoutLab,
+  LanguageSwitchLab,
+  LocaleNegotiationLab,
+  LocaleSearchLab,
+  LocalizedDeliveryLab,
+  MessageCatalogLab,
+  NumberFormattingLab,
+  PluralRulesLab,
+  TimeZoneLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,

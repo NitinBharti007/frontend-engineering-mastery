@@ -1,0 +1,1535 @@
+---
+title: Internationalization and Localization
+description: Design multilingual applications with locale negotiation, message catalogs, plural rules, number and date formatting, time zones, bidirectional layouts, multilingual search, safe switching and localized delivery.
+---
+
+## 01. One workspace, many ways to experience it
+
+Asha creates a release checklist in TaskSpace from India.
+Ravi opens the same task while working with a German-speaking
+team. Another teammate reads the workspace in Arabic.
+
+The task has one stable identifier, a status and a deadline.
+Its interface, date presentation and text direction do not
+need to look the same for every person.
+
+Consider a deadline stored as 15:00 in Coordinated Universal
+Time (UTC). Asha can see 20:30 in Kolkata. A teammate in New
+York can see a different local clock time. Both can be viewing
+the same deadline.
+
+Now imagine the application concatenates English words to
+construct every status, uses a fixed left margin everywhere,
+and stores dates as formatted strings. Translating the
+navigation alone will not repair those decisions.
+
+**Prerequisites:** basic JavaScript, HyperText Markup Language
+(HTML), Cascading Style Sheets (CSS), React state, client-server
+communication and the previous chapters on
+[Rendering, Routing and Navigation](/learn/system-design-architecture/rendering-routing-and-navigation),
+[UI Architecture and Design Systems](/learn/system-design-architecture/ui-architecture-and-design-systems)
+and [Accessibility and Inclusive Experiences](/learn/system-design-architecture/accessibility-and-inclusive-experiences).
+
+By the end of this chapter you can design locale selection,
+translation catalogs, formatting and searching, time-zone
+handling, accessible multilingual layouts, language switching,
+routing, caching and a practical release verification plan.
+
+The nine workshops use actual browser internationalization
+and layout features wherever appropriate. The catalog loads,
+saved-preference state and example routes are explicitly local
+teaching fixtures. They do not translate this handbook or
+change its real routes, account preferences or search metadata.
+
+## 02. Internationalization versus localization
+
+Internationalization (i18n) means preparing a product so it
+can support different languages and cultural conventions.
+The abbreviation uses i, the number of letters between
+the first and last letters, and n.
+
+Localization (l10n) means adapting a product to a particular
+language, region or audience. The abbreviation uses the
+letter l, the number ten, and n.
+
+Think of a restaurant that prepares a menu template with
+separate fields for the dish name, description, price and
+dietary information. That structure makes it possible to
+publish different menus without rewriting the entire system.
+
+Internationalization is the preparation of that flexible
+structure. Localization is the work of producing and reviewing
+the actual menu for a particular audience.
+
+The analogy has limits: software also has runtime behavior,
+storage, input methods, sorting, accessibility, date handling
+and delivery concerns that a printed menu does not.
+
+| Concern | Internationalization decision | Localization decision |
+| --- | --- | --- |
+| Button | Use a message key | Supply an appropriate translated label |
+| Price | Keep amount and currency separately | Present the selected currency according to local conventions |
+| Layout | Use flexible and direction-aware styles | Review the real translated content |
+| Date | Keep the date or instant in a meaningful data model | Format for the chosen locale and zone |
+| Help | Provide a translatable content system | Review audience-specific instructions and examples |
+
+Translation is one part of localization. A translated product
+can still have incorrect grammar, unsuitable examples, confusing
+units or broken controls.
+
+## 03. Language, script, region, locale and preference
+
+A language describes a system of communication. A script
+describes a writing system. A region can help identify regional
+conventions. A locale identifies language-sensitive settings
+for a particular operation.
+
+Language tags follow conventions described by Best Current
+Practice 47 (BCP 47). Examples include:
+
+| Tag | Meaning |
+| --- | --- |
+| en-US | English with United States regional conventions |
+| en-IN | English with India regional conventions |
+| hi-IN | Hindi with India regional conventions |
+| de-DE | German with Germany regional conventions |
+| ar-EG | Arabic with Egypt regional conventions |
+| zh-Hant-TW | Chinese using Traditional script, with Taiwan regional conventions |
+
+A tag can contain more than a language and a country.
+It can include script, variants or extensions. Do not
+split every tag on a hyphen and assume the second
+part is always a country.
+
+The selected interface language, display locale,
+currency, time zone and measurement preferences are
+separate dimensions. A person can use English, view
+prices in Indian rupees, and display a deadline in
+Europe/Berlin.
+
+Do not derive identity, location, legal rights or authorization
+from a locale. It is a presentation preference, not proof
+of citizenship or a security boundary.
+
+## 04. Canonicalize and validate locale tags
+
+A requested locale comes from outside a component's
+trusted configuration. It may be malformed or unsupported.
+
+JavaScript provides the ECMAScript Internationalization
+Application Programming Interface (API), exposed through
+the Intl namespace. The following can run in a modern
+browser's JavaScript developer console.
+
+```js
+const requested = "EN-us";
+const canonical = Intl.getCanonicalLocales(requested)[0];
+
+console.log(canonical); // en-US
+console.log(new Intl.Locale(canonical).language); // en
+```
+
+First, getCanonicalLocales validates and canonicalizes
+the supplied language tag. Its result is an array.
+Selecting index zero obtains the canonical tag for this
+single input. Intl.Locale provides structured access to
+the tag's language and other information.
+
+Try an invalid tag such as en_US. Catch the RangeError
+rather than assuming every string can be used as a locale.
+
+A structurally valid tag is not necessarily supported by
+your product. The browser may support Japanese formatting
+even when TaskSpace has no Japanese translation catalog.
+
+Use an explicit supported-locale configuration. This
+lesson's product policy checks an exact base tag first,
+then a configured default for its language. For example,
+en-GB can fall back to en-US if British English is not
+supported. That choice is a product decision, not an
+assertion that British and American conventions are identical.
+
+Script-sensitive languages require more careful matching.
+Do not silently collapse distinct scripts unless the
+supported product policy explicitly makes that fallback
+appropriate.
+
+## 05. Locale negotiation and precedence
+
+Locale negotiation decides which supported locale to
+use when several sources express preferences.
+
+A public route can contain an explicit locale. An account
+or browser may have a saved preference. The browser also
+provides an ordered language list. Finally, the product
+needs a known default.
+
+Our demonstration uses this precedence:
+
+```text
+Supported explicit route
+  ↓ if unavailable
+Saved preference
+  ↓ if unavailable
+First supported browser preference
+  ↓ if unavailable
+Product default
+```
+
+The route wins when a person opens a supported, explicitly
+localized link. This makes the URL meaningful and
+shareable. A product without locale URLs might choose
+another priority policy.
+
+A browser exposes navigator.languages in client-side
+JavaScript. In a server request, the Accept-Language
+HyperText Transfer Protocol (HTTP) header may express
+language preferences and quality weights.
+
+```text
+Accept-Language: hi-IN, en-IN;q=0.8, en;q=0.5
+```
+
+A quality weight, written as q, describes a relative
+preference from zero to one. The first entry has the
+default weight of one. A zero weight represents an
+unacceptable language range for the negotiation.
+
+Parse and match header values using a suitable implementation
+for your server. Do not treat the full header, including
+commas and quality weights, as a single locale tag.
+
+The following workshop receives already ordered language
+fixtures. It is not a complete HTTP header parser.
+
+<div id="lab-locale-negotiation" className="engineering-lab-anchor">
+  <LocaleNegotiationLab />
+</div>
+
+Start without a route or saved preference. The browser
+fixture offers French first and German second. French is
+not supported by this sample, so German wins.
+
+Choose Saved Hindi. Hindi now wins. Select German route.
+The route takes precedence. Choose an unsupported route;
+the saved choice wins again. Finally remove all supported
+preferences and observe the product default.
+
+The result includes both the selected locale and the
+source of that selection. This makes unexpected fallback
+decisions easier to debug.
+
+## 06. Translation catalogs and stable message identifiers
+
+Hardcoding visible strings in every component ties
+application behavior to one language.
+
+Instead, a message catalog maps stable message identifiers
+to translated text. For example:
+
+```js
+const messages = {
+  "en-US": {
+    save: "Save draft",
+  },
+  "de-DE": {
+    save: "Entwurf speichern",
+  },
+};
+
+const locale = "de-DE";
+console.log(messages[locale].save);
+```
+
+The application references save rather than the English
+text. The catalog provides the German wording.
+
+When a translator changes the wording, component logic
+does not need to change. Use identifiers organized around
+meaningful features and messages rather than arbitrary
+English fragments.
+
+A real system can split catalogs into namespaces such
+as workspace, account, checkout and common controls.
+This helps independent feature ownership and avoids
+loading every translation on every route.
+
+Catalog keys and expected placeholders form an
+engineering contract. For example, a greeting might
+require a name parameter. The translation pipeline
+should validate the contract instead of discovering a
+missing placeholder after deployment.
+
+## 07. Complete messages, placeholders and grammar
+
+Suppose a component constructs a greeting by combining
+several translated fragments.
+
+```js
+const message = "Welcome, " + name + "!";
+```
+
+This English construction may work for the example
+but cannot represent every language's word order or
+punctuation. Translators need control over the complete
+sentence.
+
+Use a message template and named parameters.
+
+```js
+const template = "Willkommen, {name}!";
+const result = template.replaceAll("{name}", () => "Asha");
+
+console.log(result); // Willkommen, Asha!
+```
+
+The example's replaceAll call replaces the exact
+placeholder with a fictional name. The function
+replacement avoids treating dollar patterns in the
+input as replacement syntax.
+
+This is a deliberately small teaching formatter. A
+production application may use a mature message format
+that supports plural categories, select expressions,
+escaping and structured rich content.
+
+The International Components for Unicode (ICU) message
+format family is a useful concept to investigate. Do
+not confuse its message syntax with the browser's Intl
+formatting objects.
+
+Render parameters as text unless an explicitly designed
+rich-message contract requires safe structured components.
+Never treat an untrusted name or translation as executable
+HTML. A translation pipeline is not a reason to bypass
+ordinary output escaping.
+
+## 08. Missing keys and fallback policy
+
+Translations can be incomplete because a new feature
+was released before its catalog was ready. Loading can
+fail or an old catalog version may not contain a new key.
+
+Define a predictable fallback chain. For a specific
+locale you may try the exact catalog, an approved language
+fallback, and then a default catalog.
+
+Fallback should not silently conceal serious coverage
+problems. Log or count missing keys without collecting
+unnecessary user content. Use build-time catalog validation
+and define which missing messages block release.
+
+An important accessibility detail: mark fallback content
+with its actual language where needed. A German interface
+showing an English error should not blindly declare the
+English sentence to be German.
+
+<div id="lab-message-catalog" className="engineering-lab-anchor">
+  <MessageCatalogLab />
+</div>
+
+The sample Hindi catalog deliberately lacks Share workspace.
+Observe the English result and its fallback indicator.
+Switch to German to resolve the actual translated key.
+
+Select Greeting and type a fictional name. Compare the
+stable identifier, template and rendered value. Try text
+containing angle brackets and inspect the result: it remains
+text in the React rendering, not executable markup.
+
+The workshop exposes missing keys rather than pretending
+every demonstration catalog is a complete translation.
+
+## 09. Pluralization is more than singular and plural
+
+English commonly distinguishes one task from two tasks.
+Other languages can use additional grammatical categories.
+Ordinal numbers, such as first or second, also differ
+from quantities.
+
+Intl.PluralRules selects a category based on a locale,
+number and options.
+
+```js
+const english = new Intl.PluralRules("en-US");
+const arabic = new Intl.PluralRules("ar-EG");
+
+console.log(english.select(2)); // other
+console.log(arabic.select(2));  // two
+console.log(arabic.select(3));  // few
+console.log(arabic.select(11)); // many
+```
+
+Creating a PluralRules object configures the locale.
+Calling select returns a category name. It does not
+produce translated words.
+
+Categories such as zero, one, two, few, many and other
+are labels used by locale rules. They are not universal
+numeric intervals. A category named one does not always
+mean that the original numeric value is exactly one.
+
+Use the category to choose a complete message. Account
+for the rounding behavior used by the message formatter
+when displayed quantities contain fractional values.
+
+## 10. Cardinal and ordinal choices
+
+A cardinal number expresses quantity: two tasks.
+An ordinal number expresses order: second place.
+
+```js
+const ordinal = new Intl.PluralRules("en-US", {
+  type: "ordinal",
+});
+
+console.log(ordinal.select(21)); // one
+console.log(ordinal.select(22)); // two
+console.log(ordinal.select(11)); // other
+```
+
+In this English ordinal example, the catalog can map
+one to st, two to nd, few to rd and other to th.
+
+Do not reuse English suffix logic in every language.
+Some languages use words, grammatical agreement or a
+different representation of rank.
+
+<div id="lab-plural-rules" className="engineering-lab-anchor">
+  <PluralRulesLab />
+</div>
+
+Select Arabic and Quantity. Try counts 0, 1, 2, 3, 11
+and 100. Observe the actual returned categories and
+the sample Arabic phrases.
+
+Switch to English and Rank. Compare 21, 22 and 11.
+The output changes according to ordinal rules instead
+of the quantity rules.
+
+The Arabic ordinal example uses a localized rank
+label and formatted number rather than inventing
+English-style Arabic suffixes. Have fluent speakers
+review all real product messages.
+
+## 11. Numbers, separators and localized display
+
+Store numeric data as numeric data or a suitable exact
+representation, not as a previously formatted label.
+
+The number 1234567.89 can be represented with different
+grouping and decimal separators.
+
+```js
+const amount = 1234567.89;
+
+console.log(new Intl.NumberFormat("en-US").format(amount));
+// 1,234,567.89
+
+console.log(new Intl.NumberFormat("en-IN").format(amount));
+// 12,34,567.89
+
+console.log(new Intl.NumberFormat("de-DE").format(amount));
+// 1.234.567,89
+```
+
+Each formatter receives the same numeric value.
+Only the representation changes.
+
+The Internationalization API uses locale data for
+grouping, separators, digits and other conventions.
+The Unicode Common Locale Data Repository (CLDR) is
+an important source of this type of data. Runtime
+versions may differ in some details.
+
+Avoid building separators manually with a regular
+expression. An English-only separator algorithm will
+not represent every grouping or numbering convention.
+
+If a user enters localized numbers, define a parsing
+policy separately. Intl.NumberFormat formats numbers;
+it is not a general parser. A field accepting 1,25 must
+know whether that means one and one quarter or something
+else. Do not blindly remove commas.
+
+## 12. Currency, precision and money boundaries
+
+Currency identifies the unit of a monetary amount.
+Locale describes how the amount should be displayed.
+
+```js
+const amount = 1234.5;
+const formatter = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+});
+
+console.log(formatter.format(amount));
+```
+
+The style selects currency formatting, and INR identifies
+Indian rupees using an ISO 4217 currency code. The output
+is a localized representation of 1234.5 Indian rupees.
+
+Changing the currency option to USD would label the
+same input as US dollars. It would not convert the
+value from rupees to dollars. Currency conversion
+requires a separately defined exchange-rate and
+business policy.
+
+Currencies may use different default fraction digits.
+Japanese yen, for example, normally formats without
+fraction digits. A formatter can round the display.
+It does not mutate the stored amount.
+
+In production, store and compute money with a suitable
+exact representation, such as integer minor units with
+currency metadata or a decimal type supported by the
+system. JavaScript binary floating-point arithmetic
+should not silently become the authoritative accounting
+model.
+
+The server or business domain remains the source of
+truth for payable amounts, rounding rules, taxes,
+currency and settlement.
+
+## 13. Percentage, lists and other formatting APIs
+
+A percent formatter expects a fractional input under
+its normal percent style.
+
+```js
+const formatter = new Intl.NumberFormat("en-US", {
+  style: "percent",
+  maximumFractionDigits: 1,
+});
+
+console.log(formatter.format(0.125)); // 12.5%
+```
+
+Here 0.125 represents twelve and a half percent.
+Passing 12.5 instead would represent a much larger
+percentage.
+
+A list formatter can join names with suitable conjunctions
+and punctuation.
+
+```js
+const formatter = new Intl.ListFormat("en-US", {
+  style: "long",
+  type: "conjunction",
+});
+
+console.log(formatter.format(["Asha", "Ravi", "Kabir"]));
+```
+
+The list formatter, rather than a manually concatenated
+English and, selects the appropriate presentation.
+
+Other useful APIs include Intl.RelativeTimeFormat for
+phrases such as two days ago and Intl.DisplayNames for
+localized names of supported codes. Use a suitable
+feature detection and compatibility strategy when
+depending on newer runtime APIs.
+
+<div id="lab-number-formatting" className="engineering-lab-anchor">
+  <NumberFormattingLab />
+</div>
+
+Switch from English (US) to English (India). The raw
+amount remains unchanged while grouping changes.
+Switch to German to observe the decimal separator.
+
+Select JPY and compare displayed fraction digits.
+Return to INR. Notice that no currency conversion
+has been performed. Try Arabic to inspect the
+locale's actual digit and punctuation representation.
+
+## 14. Date-only values, local times and absolute instants
+
+The word date can refer to several different kinds
+of data. Treat them differently.
+
+A birthday or a calendar due date may be a date-only
+value, such as 2026-12-15. A meeting might be scheduled
+for 09:00 in a particular location. An activity event
+may be an absolute instant.
+
+| Requirement | Useful representation |
+| --- | --- |
+| Calendar date without a clock | Date-only value, such as 2026-12-15 |
+| Exact moment | UTC instant or an equivalent unambiguous timestamp |
+| Future local meeting | Local date and time plus the intended named time zone and disambiguation policy |
+| User presentation | Format the underlying value using chosen locale and zone |
+
+Do not automatically interpret every date-only value as
+midnight UTC and then format it in the user's zone.
+The displayed calendar date may shift to the previous
+day.
+
+Similarly, a string such as 01/02/2026 is ambiguous.
+It might mean January 2 or February 1 depending on
+the conventions. Use a defined transport representation
+and format it at the presentation boundary.
+
+## 15. Absolute instants and explicit time zones
+
+An instant identifies a point on the timeline. A time
+zone describes rules for mapping an instant to local
+wall-clock time.
+
+```js
+const instant = new Date("2026-01-15T15:00:00.000Z");
+
+const formatter = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
+console.log(formatter.format(instant));
+```
+
+The string is an ISO 8601-style date-time representation
+with Z indicating UTC. Creating a Date represents the
+instant. The formatter selects Indian English display
+conventions and Kolkata's time zone.
+
+At this instant, Kolkata's clock reads 20:30. The exact
+date string and punctuation can vary with runtime locale
+data, but the local hour and minute follow the zone rules.
+
+Named zones such as Asia/Kolkata and America/New_York
+come from the Internet Assigned Numbers Authority
+(IANA) time-zone database naming system.
+
+A numeric offset alone is not a named zone with historical
+and future transition rules. Use the intended zone when
+those rules matter.
+
+## 16. Daylight saving time and ambiguous local clocks
+
+Daylight Saving Time (DST) changes local offsets in
+some zones during parts of the year.
+
+Consider two fixed UTC instants at 15:00:
+
+| Instant | Kolkata | New York |
+| --- | --- | --- |
+| January 15, 2026 | 20:30 | 10:00 |
+| July 15, 2026 | 20:30 | 11:00 |
+
+New York has a different offset during these examples.
+The same UTC clock reading does not imply the same
+local clock reading in both seasons.
+
+At the spring transition in New York on March 8, 2026,
+06:59 UTC maps to 01:59 local time. One minute later,
+07:00 UTC maps to 03:00. The local clock skips an hour.
+
+At the autumn transition on November 1, 2026, 05:30 UTC
+and 06:30 UTC can both map to local 01:30. They are
+different instants.
+
+This matters when creating a scheduled event from
+a local time. A requested local clock reading can
+be nonexistent or ambiguous. The scheduling domain
+must define whether it rejects, shifts or explicitly
+chooses a valid occurrence.
+
+Intl.DateTimeFormat formats an existing instant. It
+is not by itself a complete local-time-to-instant
+scheduling engine. Use appropriate date-time tooling
+and explicit disambiguation for that task.
+
+<div id="lab-time-zone" className="engineering-lab-anchor">
+  <TimeZoneLab />
+</div>
+
+Start with the January instant and Kolkata. Compare
+the UTC reference with the selected clock.
+
+Choose New York, then July. Observe the offset change.
+Choose Before spring gap and After spring gap. The
+stored instants differ by one minute but the New York
+wall clock jumps from 01:59 to 03:00.
+
+Choose First autumn 1:30 and Second autumn 1:30.
+The local clock is the same, but the stored UTC
+strings are different. The formatted time-zone
+information distinguishes their offsets.
+
+Change only the date display locale. The chosen
+instant and zone remain unchanged. These are fixed
+historical fixtures, not live time or location readings.
+
+## 17. Server and browser formatting must agree
+
+A server-rendered page can display a date before
+the browser finishes loading JavaScript. If the server
+uses its own default locale and time zone while the
+browser uses another, the initial content may disagree.
+
+In React, hydration connects the interactive client
+application to server-rendered HTML. Inconsistent
+initial formatting can produce visible changes or
+hydration mismatches.
+
+Give both sides an explicit locale, time zone and
+underlying value where the initial output must match.
+
+Do not rely on a server's default date format to
+represent every user's preference. Avoid using the
+current time during rendering when a stable initial
+value is required.
+
+Some locale data can differ between runtimes even with
+explicit options. Evaluate the supported runtime
+combinations. Depending on the feature, the server
+may provide a stable initially formatted representation,
+or the browser may intentionally enhance a clearly
+defined initial display after hydration.
+
+Do not suppress hydration warnings as a substitute
+for understanding why the representations disagree.
+
+## 18. Language and direction are different attributes
+
+The lang attribute identifies the language of text.
+The dir attribute controls its base writing direction.
+
+Left-to-Right (LTR) and Right-to-Left (RTL) describe
+inline reading direction for the relevant content.
+
+```html
+<html lang="en-US" dir="ltr">
+  <body>
+    <p lang="ar-EG" dir="rtl">مرحبًا بكم</p>
+  </body>
+</html>
+```
+
+The document uses English and a left-to-right base
+direction. The Arabic paragraph declares its own
+language and right-to-left direction.
+
+A fully localized page should choose appropriate
+document-level attributes. A mixed-language page
+can declare the language on meaningful local content.
+
+Assistive technology may use the language information
+to select a suitable pronunciation or reading behavior.
+Do not assume every screen reader behaves identically.
+
+Language tags alone do not set the complete visual
+layout. Choose the intended direction deliberately,
+including script-sensitive languages.
+
+## 19. Logical CSS properties and text expansion
+
+A fixed margin-left is a physical-side choice. In a
+component whose meaning is start or end, logical CSS
+properties are often more appropriate.
+
+```css
+.task-card {
+  padding-inline: 12px;
+  padding-block: 10px;
+  text-align: start;
+}
+
+.task-badge {
+  margin-inline-start: auto;
+}
+```
+
+Inline refers to the line's writing direction.
+Block refers to the direction in which lines or
+blocks are arranged. In ordinary horizontal text,
+inline start is left for LTR and right for RTL.
+
+Using logical properties allows a component to adapt
+when its direction changes. Do not automatically
+mirror every icon, number, logo or image. Mirror
+direction-dependent navigation when appropriate and
+review meaningful symbols in context.
+
+Translated text may be longer or shorter than its
+English equivalent. Design controls that wrap, cards
+that grow, flexible grids and useful minimum sizes.
+Do not set a fixed label width based only on English.
+
+Pseudolocalization produces artificial longer or
+visibly modified messages to expose hardcoded strings,
+clipping and assumptions before translations are
+finished. It is useful for engineering tests, but
+does not replace real translation review.
+
+## 20. Mixed-direction content and isolated identifiers
+
+A task identifier, email address or code can appear
+inside text with another writing direction.
+
+Bidirectional text, often called bidi text, contains
+runs with different writing directions. Their displayed
+order can become confusing if the embedding context
+is not handled appropriately.
+
+```html
+<p lang="ar-EG" dir="rtl">
+  المهمة <bdi dir="ltr">TASK-104</bdi>
+</p>
+```
+
+The bdi element provides bidirectional isolation.
+Here the known identifier is kept left-to-right.
+For unknown-direction user-provided names, a bdi
+element or an appropriate dir="auto" strategy can
+help isolate the content.
+
+Isolation is a presentation measure, not a complete
+security policy. Treat untrusted identifiers, links
+and confusing control characters according to the
+product's security requirements. Preserve the actual
+identifier separately from its displayed text.
+
+<div id="lab-direction-layout" className="engineering-lab-anchor">
+  <DirectionLayoutLab />
+</div>
+
+Start with the English card. Select the 320px preview.
+Switch to German and observe how the longer heading
+and action wrap within the available space.
+
+Switch to Arabic. The real browser changes the inline
+direction of the local card. Inspect the task identifier
+and the position of the badge and action. Activate the
+translated save button; the local result appears.
+
+Choose a wider requested preview. The card is still
+limited to its parent width. The workshop never changes
+the handbook's document direction or actual task data.
+
+## 21. Unicode and equivalent text
+
+Unicode provides a shared system for representing text
+from many writing systems. The same visible character
+can sometimes be represented using different sequences
+of code points.
+
+For example, a composed é and the letter e followed
+by a combining acute accent can appear equivalent.
+
+```js
+const composed = "café";
+const decomposed = "cafe\u0301";
+
+console.log(composed === decomposed); // false
+console.log(
+  composed.normalize("NFC") === decomposed.normalize("NFC"),
+); // true
+```
+
+Unicode Normalization Form C (NFC) composes canonically
+equivalent sequences where possible. It does not
+translate text or remove every accent.
+
+Choose a normalization policy based on the data.
+Do not casually rewrite user identifiers, security
+tokens or stored display names just to make search
+easier. Search indexes can maintain a separate
+normalized representation.
+
+JavaScript string length counts UTF-16 code units,
+not necessarily perceived characters. UTF-16 is
+a Unicode Transformation Format using 16-bit code
+units. Emoji and combining marks can require more
+than one code unit per user-perceived character.
+
+Intl.Segmenter can provide locale-sensitive word,
+sentence or grapheme segmentation where supported.
+A grapheme is a useful approximation of a perceived
+character boundary. Use appropriate segmentation when
+truncation or cursor-related behavior requires it.
+
+## 22. Locale-aware sorting and search
+
+A numeric comparison is not the same as an alphabetic
+comparison. Sorting human-readable strings by raw code
+point order does not necessarily follow a language's
+dictionary conventions.
+
+Intl.Collator provides a locale-sensitive comparator.
+
+```js
+const names = ["Zara", "Åsa", "Asha"];
+
+const english = new Intl.Collator("en-US", {
+  usage: "sort",
+});
+
+const swedish = new Intl.Collator("sv-SE", {
+  usage: "sort",
+});
+
+console.log([...names].sort(english.compare));
+console.log([...names].sort(swedish.compare));
+```
+
+The copied arrays are sorted using comparators for
+different locales. In Swedish, Å is ordered after
+Z in the normal alphabet. In English collation,
+Å is typically grouped near A.
+
+Search can use a different comparator. A comparison
+result of zero indicates equivalence under the
+selected policy.
+
+```js
+const compare = new Intl.Collator("en-US", {
+  usage: "search",
+  sensitivity: "base",
+});
+
+console.log(compare.compare("café", "cafe") === 0);
+// true in this English comparison
+```
+
+Base sensitivity can ignore case and accent distinctions
+according to the locale's rules. Some languages treat
+letters that look related as separate base letters.
+Do not claim that all accents should be removed in
+all languages.
+
+Turkish provides another example: dotted and dotless
+forms of I have language-specific case relationships.
+
+## 23. Multilingual search contracts at scale
+
+A full search product needs more than a comparator.
+Decide whether it matches complete names, prefixes,
+tokens, substrings, translated fields or transliterated
+forms. These are different requirements.
+
+A comparator does not automatically perform substring
+search. It can help compare two candidate strings.
+For complex text, tokenization and segmentation need
+an appropriate language-sensitive strategy.
+
+<div id="lab-locale-search" className="engineering-lab-anchor">
+  <LocaleSearchLab />
+</div>
+
+Start with an empty query. Change English to Swedish
+and inspect the ordering of Åsa and Zara.
+
+Type cafe. Base sensitivity can match differently
+cased and accented equivalent names in English.
+Choose Case and accents. The matches become more
+specific. Try café with both composed and decomposed
+forms; the sample normalizes them for comparison.
+
+Select Turkish and type ipek. Observe the comparison
+with İpek. Clear the input and compare sort ordering.
+
+The workshop compares complete names only, using
+a search comparator for matching and a separate sort
+comparator for ordering. Stable item IDs break ties.
+It does not promise substring matching or transliteration.
+
+For large datasets, implement indexing, filtering and
+sorting at the appropriate service boundary. Include
+locale and matching policy in the query contract.
+If a paginated list changes its ordering locale,
+reset its cursor and prevent old responses from
+being mixed into the new list.
+
+## 24. Language switching as a state transition
+
+Changing the interface language can involve loading
+a catalog, updating the route, changing document
+attributes, rerendering content and saving a preference.
+
+Treat the change as an explicit state transition.
+The previous active locale and the newly requested
+locale are not necessarily the same while loading.
+
+A possible contract is:
+
+```text
+Active English
+  → Request German (#1)
+  → Request Arabic (#2)
+  → Arabic catalog succeeds (#2)
+  → Apply Arabic and save Arabic preference
+  → German catalog arrives (#1)
+  → Ignore obsolete response
+```
+
+The last response is not necessarily the last user
+intent. Give requests an identity, and verify the
+identity before applying their results.
+
+Cancellation can reduce unnecessary work. A latest-intent
+guard is still useful when a response has already
+completed or cannot be cancelled.
+
+Do not replace the entire interface with missing
+keys while loading. Keep the last usable state where
+appropriate, show meaningful pending feedback, and
+make failure recoverable.
+
+<div id="lab-language-switch" className="engineering-lab-anchor">
+  <LanguageSwitchLab />
+</div>
+
+Request German, then Arabic. Deliver request 2 first.
+Arabic becomes the active and saved preference fixture.
+Deliver request 1. It is ignored as stale.
+
+Request another language and fail the latest response.
+The previous successful locale remains active. Try
+Reset to start again.
+
+The visible requests are manually stepped local
+fixtures, not network requests. The saved preference
+is modeled in memory; the workshop does not write
+a cookie or change any real user preference.
+
+## 25. Persisting a preference safely
+
+A real application can save the user's explicit
+language choice in an account profile, a cookie or
+browser storage depending on its architecture.
+
+An account preference can follow the user across
+devices. A cookie can make the preference available
+to the server before client rendering. Browser
+storage is available to client-side code but not
+directly to an ordinary server request.
+
+Decide which source is authoritative and how anonymous
+and signed-in choices interact. Avoid a loop in
+which the route, client storage and account repeatedly
+overwrite each other.
+
+Validate saved values against the current supported
+locale set. The product may retire or add locales.
+Provide a useful fallback if an old preference is
+no longer available.
+
+Store only the preference data needed for this feature.
+A language choice is not an authentication token
+and should not become a permission check. Never
+put sensitive session credentials into an ordinary
+locale preference store.
+
+During switching, preserve focus where possible.
+If the action performs navigation, establish an
+accessible navigation and focus contract as discussed
+in the previous chapter.
+
+## 26. Locale routing and shareable destinations
+
+A Uniform Resource Locator (URL) identifies a
+resource on the web. A product can include its locale
+in a public route, such as:
+
+```text
+/en-US/tasks
+/hi-IN/tasks
+/de-DE/tasks
+/ar-EG/tasks
+```
+
+These example paths illustrate localized route identity.
+They are not implemented routes in this handbook.
+
+A public product could alternatively use separate
+hostnames or other routing conventions. Choose a
+consistent strategy that fits its deployment, link
+sharing and discovery requirements.
+
+Route matching needs a supported-locale allowlist.
+An unknown locale may receive a clear not-found result
+or an explicit fallback or redirect under the product's
+policy. The locale-negotiation workshop demonstrates
+a fallback policy rather than defining a universal
+routing requirement.
+
+Do not construct a redirect to an arbitrary external
+destination from untrusted input. Validate the intended
+internal destination and prevent redirect loops.
+
+Keep stable feature and record identities while
+changing a locale. A task's identifier does not
+change because its title is translated.
+
+## 27. Search engine optimization for public translations
+
+Search Engine Optimization (SEO) helps public pages
+be discoverable and understood by search engines.
+
+Distinct reachable locale URLs are useful for public
+translated content. For equivalent public language
+versions, appropriate alternate-language annotations
+can describe the relationships.
+
+For example, on a fictional public help page:
+
+```html
+<link rel="canonical"
+      href="https://example.com/de-DE/help" />
+<link rel="alternate" hreflang="en-US"
+      href="https://example.com/en-US/help" />
+<link rel="alternate" hreflang="de-DE"
+      href="https://example.com/de-DE/help" />
+```
+
+The canonical link identifies the preferred URL
+for this German page. The alternate links identify
+the equivalent English and German versions. Supply
+reciprocal alternate relationships and include the
+current variant when applying this pattern.
+
+Actual canonicalization decisions depend on content
+duplication and regional variants. Do not blindly
+canonicalize genuinely translated pages to English.
+
+Provide meaningful translated page titles, headings,
+descriptions and content. A locale code alone does
+not make a page a useful translation.
+
+Private task or account pages should retain their
+appropriate access and indexing policy. A multilingual
+feature does not authorize indexing private content.
+
+## 28. Versioned catalogs and cache boundaries
+
+A catalog has a resource identity. If a cache uses
+only workspace as its key, it cannot distinguish a
+German catalog from an Arabic one.
+
+A useful resource key can include locale, namespace
+and release version.
+
+```js
+const key = JSON.stringify([
+  "de-DE",
+  "workspace",
+  "v2",
+]);
+
+console.log(key);
+```
+
+The structured key distinguishes each component
+of the resource identity. It avoids an ambiguous
+string formed by concatenating unescaped separators.
+
+A version can be a build identifier or content hash.
+Immutable versioned resources can be cached with a
+suitable policy. A mutable current-version resource
+needs a freshness and invalidation strategy.
+
+When a shared HTTP cache receives language-dependent
+representations at the same URL, configure the
+appropriate cache variation and personalization
+boundaries. For header-selected representations,
+Vary: Accept-Language may be relevant. Locale-specific
+URLs can simplify cache identity.
+
+Do not allow one user's private data or personalized
+preference to leak through a shared cached response.
+
+<div id="lab-localized-delivery" className="engineering-lab-anchor">
+  <LocalizedDeliveryLab />
+</div>
+
+Load German version 1. The cache reports a miss.
+Load it again and observe a hit. Select Arabic and
+load version 1; the key differs and there is a new
+entry.
+
+Return to German and choose Version 2. This is another
+distinct resource. The path is still the German
+path, but the catalog identity changed.
+
+Clear the cache and repeat. The experiment is a
+local map with fictional values, not a real Content
+Delivery Network (CDN) request. A CDN is a distributed
+service that delivers cached resources closer to users.
+
+## 29. Performance, catalog loading and accessibility
+
+Do not include every language and every feature
+catalog in every route's initial JavaScript bundle
+if only a small subset is needed.
+
+Choose which messages are needed for the initial
+screen. Load remaining namespaces when appropriate.
+Cache or reuse formatter instances in performance-sensitive
+loops rather than repeatedly constructing them for
+every visible row.
+
+Measure the actual cost. Catalog splitting has
+trade-offs: more requests, dependency boundaries
+and partial loading behavior. Small core messages
+may be better kept together.
+
+Use a stable loading and error contract for language
+switches. Retain an accessible language selector
+and understandable feedback if a translation fails.
+
+Review text expansion, keyboard focus, accessible
+names, labels, live announcements, and actual
+screen-reader behavior in each supported direction.
+A translated visual label and its accessible name
+must still correspond.
+
+Translation can change reading time. Avoid
+fixed-duration notices that become too brief for
+longer text. Preserve user control and reduced-motion
+preferences.
+
+## 30. TaskSpace checkpoint 11: a multilingual workspace
+
+High-Level Design (HLD) describes the major components
+and responsibilities. Low-Level Design (LLD) describes
+concrete state, contracts and implementation details.
+
+Functional requirements:
+
+- Select a supported language and retain an explicit choice.
+- Display translated controls and meaningful fallback messages.
+- Format task quantities, dates and amounts using selected settings.
+- Support correct text direction and mixed-language content.
+- Find and sort records with an explicit multilingual search policy.
+- Recover from failed or out-of-order catalog requests.
+
+Non-functional requirements include responsiveness,
+accessibility, predictable routing, cache isolation,
+usable failure states, and reliable translation review.
+
+| Boundary | Responsibility |
+| --- | --- |
+| Request or route | Choose a valid supported locale using a clear precedence |
+| Locale context | Provide active locale and separate settings |
+| Catalog service | Resolve namespaced messages and versions |
+| Formatting layer | Format typed numbers, money, dates and lists |
+| Search | Apply agreed comparison and ordering contracts |
+| Components | Render labels, language attributes, direction and flexible controls |
+| Switch coordinator | Guard latest intent and apply a complete usable locale |
+| Preference storage | Store validated explicit choices |
+| Release pipeline | Validate messages, test localized states and review translations |
+
+The data model should not store presentation strings
+as authoritative business values. The service should
+retain stable record identity, correct permissions
+and meaningful domain types.
+
+For a real product, define supported locales, fallback
+chains, the responsible translation reviewers,
+browser coverage and the release acceptance criteria
+before promising support.
+
+## 31. Debugging and release testing
+
+A translated feature can pass its default English
+tests and still fail in another language.
+
+**Wrong language appears on a shared link.** Inspect
+the explicit route, saved preference, browser list
+and resolution trace. Verify that the route has the
+intended precedence.
+
+**A raw key or English fallback appears.** Check
+the locale, namespace, catalog version and key.
+Use controlled fallback and track missing coverage.
+
+**A count has incorrect grammar.** Inspect the
+selected plural category and the complete translated
+message. Verify both cardinal and ordinal rules.
+
+**A price looks wrong.** Separate numeric value,
+currency and locale. Check the authoritative rounding
+policy before treating display differences as a
+business calculation.
+
+**A deadline shifts by a day or hour.** Identify
+whether the source is a date-only value, a local
+time or an instant. Inspect the selected zone,
+offset rules and daylight-saving ambiguity.
+
+**A translated control is clipped.** Test real
+long strings, narrow viewports, text resizing and
+both directions. Check physical margins and
+unnecessary fixed widths.
+
+**A search result appears or disappears unexpectedly.**
+Verify normalization, locale, sensitivity and match
+contract. Check that pagination uses the same
+sort identity.
+
+**An earlier language response overwrites the latest
+choice.** Inspect request identity and the state
+transition that applies a catalog.
+
+Test stable semantic results where formatting may
+vary between locale-data implementations. For example,
+assert the expected local hour using an explicit
+formatter, and verify that the underlying instant
+does not change. Avoid relying only on exact
+punctuation snapshots across unrelated runtimes.
+
+Automated tests should cover valid and invalid tags,
+missing keys, placeholders, plural categories, exact
+typed values, daylight-saving boundaries, search,
+latest-intent switching, cache identity, real
+direction attributes, focus and responsive layout.
+
+Manual review should include fluent speakers,
+actual localized tasks, assistive technologies,
+and appropriate device and input combinations.
+No automated result establishes translation quality
+or full accessibility conformance by itself.
+
+## 32. Knowledge checks
+
+<KnowledgeCheck
+  activityId="quiz.19.16.distinction"
+  question="What does internationalization do?"
+  options={["Prepares the application to support multiple languages and cultural conventions","Translates every sentence into one language","Converts all prices into US dollars"]}
+  correct={0}
+  explanation="Internationalization prepares the structure. Localization adapts a specific experience to a language, region or audience."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.16.locale"
+  question="Which statement about en-IN and en-US is correct?"
+  options={["They are time zones","They can use the same language but different number and date conventions","They identify the same formatting rules"]}
+  correct={1}
+  explanation="A locale may include language and regional conventions. A currency or time zone is a separate setting."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.16.negotiation"
+  question="An explicit supported German route conflicts with a saved Hindi preference. Which wins in our policy?"
+  options={["Always the browser preference","Always the saved preference","The explicit German route"]}
+  correct={2}
+  explanation="An explicitly addressed supported route is shareable and intentional. The lesson's policy gives it precedence."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.16.fallback"
+  question="A Hindi catalog does not have the share key. What should happen?"
+  options={["Display a useful fallback message with the actual fallback language identified","Crash the entire page","Render the raw key as the only user-facing message"]}
+  correct={0}
+  explanation="A controlled fallback maintains functionality and makes the missing translation observable to developers."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.16.catalog"
+  question="Why use a stable message identifier?"
+  options={["It makes all translations identical","It decouples application behavior from changing wording","It forces text to be HTML"]}
+  correct={1}
+  explanation="Application logic can reference stable keys even when translators revise the wording or word order."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.16.plural"
+  question="What does Intl.PluralRules return?"
+  options={["The translated sentence","The formatted currency","A locale-sensitive plural category"]}
+  correct={2}
+  explanation="A catalog supplies the actual message for that category. The API does not translate the words."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.16.currency"
+  question="What happens when an amount is formatted using JPY instead of USD?"
+  options={["Its representation and default fraction digits can change; no conversion occurs","The browser obtains today's exchange rate","The original price automatically becomes a new authoritative amount"]}
+  correct={0}
+  explanation="Formatting uses a currency code and numeric value; currency conversion is a separate business operation."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.16.time"
+  question="Two users see different local times for the same deadline. Can both be correct?"
+  options={["No, a deadline must display the same clock time everywhere","Yes, their selected zones can map the same instant to different local times","Only if their languages are identical"]}
+  correct={1}
+  explanation="An absolute instant is not the same as a local wall-clock representation. Select a zone explicitly."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.16.dst"
+  question="Why can a local 01:30 occur twice in New York on an autumn transition day?"
+  options={["The stored instant must be corrupted","A language setting changed the clock","The clock moves back; two distinct instants can share a local clock reading"]}
+  correct={2}
+  explanation="Local time can be ambiguous across offset transitions. Preserve the instant and zone and define an explicit disambiguation policy for local scheduling."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.16.direction"
+  question="Which style is usually better for a language-dependent inline margin?"
+  options={["margin-inline-start","margin-left on every element","An absolute x coordinate"]}
+  correct={0}
+  explanation="Logical CSS follows writing direction. Check meaningful layout, mixed-direction content and icon behavior in both directions."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.16.search"
+  question="Why can a locale-aware search comparator differ from a sort comparator?"
+  options={["Sorting never uses text","The search goal is equivalence under a chosen sensitivity; sorting establishes an order","Search must remove every accent in every language"]}
+  correct={1}
+  explanation="Comparison rules are locale-sensitive. A search policy and a sort policy serve different tasks."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.16.switch"
+  question="German request 1 finishes after Arabic request 2 has already succeeded. What should happen?"
+  options={["Apply German because it arrived last","Reset the application","Ignore the obsolete German response"]}
+  correct={2}
+  explanation="Use request identity or an equivalent latest-intent guard so delivery order cannot overwrite the current choice."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.16.cache"
+  question="Which catalog cache key is appropriate?"
+  options={["Locale, namespace and version","Only a boolean indicating translation exists","Only the user's time zone"]}
+  correct={0}
+  explanation="The cache identity must include the values that determine the resource. A German catalog cannot satisfy an Arabic request."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.16.route"
+  question="How should equivalent public translated pages be discoverable?"
+  options={["Only by changing a hidden browser preference","Use distinct reachable URLs and appropriate alternate-language annotations","Redirect every visitor based solely on location"]}
+  correct={1}
+  explanation="Stable locale URLs allow sharing and discovery. Alternate annotations connect equivalent public variants. Avoid overriding explicit language choices."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.16.testing"
+  question="Which testing strategy best verifies a multilingual feature?"
+  options={["Test only English on a wide screen","Assert exact whitespace for all runtime formats and skip usability checks","Test meaningful locale contracts, fallback, layout, input, focus and real reviewed translations"]}
+  correct={2}
+  explanation="Formatting implementations and locale data may vary in punctuation. Verify semantic expectations and real usage, not only snapshots."
+/>
+
+## 33. Interview questions with reasoning
+
+**What is the difference between i18n and l10n?**
+Internationalization prepares the architecture for
+multiple conventions. Localization adapts the product
+for a specific audience.
+
+**Why keep locale and currency separate?** A person
+may use one language and another currency. Formatting
+is not exchange-rate conversion.
+
+**What is locale negotiation?** Selecting a supported
+locale through a documented preference order and
+matching policy.
+
+**Why avoid concatenating translated fragments?**
+Languages differ in grammar and word order. Complete
+message templates allow translators to control the
+sentence.
+
+**What does Intl.PluralRules return?** A grammatical
+category selected by runtime locale rules, not a
+translated sentence.
+
+**Why is a date-only value different from an instant?**
+A date-only value represents a calendar day without
+a clock. An instant represents a unique timeline
+position.
+
+**Why use a named time zone instead of a fixed offset
+for scheduling?** A named zone expresses transition
+rules that can change the offset over time.
+
+**How do you support RTL without duplicating every
+component?** Use correct language and direction
+attributes, logical CSS properties, flexible layout
+and deliberate bidirectional isolation.
+
+**Why are locale-aware searching and sorting
+separate contracts?** Search determines equivalence
+or matches; sorting determines order. Their rules
+and sensitivity can differ.
+
+**How do you prevent stale language-switch results?**
+Track request identity and apply only the latest
+valid intent. Keep the previous usable locale when
+a request fails.
+
+**What belongs in a catalog cache key?** Every
+dimension affecting the resource, such as locale,
+namespace and version.
+
+**What should a multilingual release test include?**
+Real messages, fallback, formatting, time zones,
+direction, keyboard access, layout, routing, data
+contracts, failure recovery and human review.
+
+## 34. Practical assignment and completion checklist
+
+Complete TaskSpace checkpoint 11 using the workshops.
+
+1. Write a locale precedence policy. Demonstrate the
+   route, saved preference, browser fallback and
+   product default in the negotiation workshop.
+2. Inspect the missing Hindi share key. Verify the
+   fallback language. Choose a translated greeting
+   and replace its fictional name.
+3. Record the actual plural categories for English
+   ordinals 11, 21 and 22 and Arabic quantities
+   0, 2, 3 and 11.
+4. Format the same numeric amount for US English,
+   Indian English and German. Change the currency
+   without converting the amount. Explain why.
+5. Show the same fixed instant in Kolkata and New
+   York. Reproduce both the spring gap and autumn
+   repeated clock reading. Record their UTC values.
+6. Switch the actual preview to Arabic and German
+   at a narrow width. Check text wrapping, direction,
+   mixed identifiers and activation using keyboard
+   and touch where available.
+7. Compare English and Swedish sorting. Try cafe,
+   café and ipek with the appropriate sensitivity
+   and locale. Explain what this search does not
+   implement.
+8. Request German then Arabic. Deliver the newer
+   request first. Confirm the obsolete result cannot
+   overwrite it. Fail a subsequent latest request.
+9. Demonstrate catalog cache hits and misses when
+   locale or version changes. Design a resource
+   key and route policy for a public help site.
+10. Write an architecture diagram and acceptance
+    checklist for a real multilingual TaskSpace.
+    Include manual language and accessibility review,
+    failure recovery, and cache isolation.
+
+You are ready to continue when you can distinguish
+the domain value from its localized representation,
+explain each state transition, and demonstrate how
+the same feature remains usable in different languages.
+
+The next planned chapter is Authentication,
+Authorization, Security and Privacy. It builds on
+the distinction between presentation preferences
+and actual access control.
+
+## Further reading
+
+- [MDN: JavaScript internationalization guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Internationalization)
+- [MDN: Intl.Locale](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale)
+- [MDN: Intl.PluralRules](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/PluralRules)
+- [MDN: Intl.NumberFormat](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat)
+- [MDN: Intl.DateTimeFormat](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat)
+- [MDN: Intl.Collator](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Collator)
+- [Unicode CLDR](https://cldr.unicode.org/)
+- [IANA time-zone database](https://www.iana.org/time-zones)
+- [W3C internationalization](https://www.w3.org/International/)
+- [Google Search Central: localized versions](https://developers.google.com/search/docs/specialty/international/localized-versions)
