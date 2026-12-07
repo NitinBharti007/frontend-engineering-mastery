@@ -225,6 +225,17 @@ cannot make the service available merely by changing the screen.
 This demonstration is a teaching model, not a live shop or packet capture. A real system may
 include shared caches, edge servers, authentication and several backend services.
 
+<ConceptFlow
+  title="From search intention to a trustworthy result"
+  steps={[
+    { label: "Asha", detail: "Types keyboard and expects a result." },
+    { label: "Browser request", detail: "Owns input, loading, errors and result presentation." },
+    { label: "Product service", detail: "Checks the query and returns matching records." },
+    { label: "Browser result", detail: "Displays the accepted response or explains failure." },
+  ]}
+  takeaway="The interface coordinates the journey; the service owns authoritative product data. Responses can fail or arrive late."
+/>
+
 ## 07. Data model and ownership
 
 A data model describes the meaningful entities, fields and relationships of a system. An entity

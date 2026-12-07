@@ -194,6 +194,17 @@ appropriate workload.
 Do not size a service using only the daily average. Also do not confuse requests per
 second with simultaneous connections, browser tabs or signed-in accounts.
 
+<ConceptFlow
+  title="Turn usage assumptions into a capacity estimate"
+  steps={[
+    { label: "Daily users", detail: "10,000 people in this illustrative workload." },
+    { label: "Actions per user", detail: "Six requests each per day." },
+    { label: "Daily requests", detail: "10,000 × 6 = 60,000 requests." },
+    { label: "Average rate", detail: "60,000 ÷ 86,400 ≈ 0.69 requests per second." },
+  ]}
+  takeaway="An average is not the peak rate. Estimate busy periods separately and measure actual traffic before choosing capacity."
+/>
+
 ## 07. Concurrent requests and concurrency limits
 
 Imagine Asha sends a search, and Kabir sends another before Asha's reply arrives. Both requests

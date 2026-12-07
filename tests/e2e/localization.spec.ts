@@ -217,11 +217,34 @@ test("locale-aware whole-name search and sort apply matching policy and preserve
   await page.goto(chapter);
   const lab = workshop(page, 6);
   const ids = lab.locator(".l10n-results code");
-  const english = await ids.allTextContents();
-  expect(english.indexOf("a")).toBeLessThan(english.indexOf("c"));
+  // Wait for the streamed workshop and the committed locale-specific result order.
+  await expect(ids).toHaveCount(9);
+  await expect
+    .poll(async () => {
+      const english = await ids.allTextContents();
+      return (
+        english.includes("a") &&
+        english.includes("c") &&
+        english.indexOf("a") < english.indexOf("c")
+      );
+    })
+    .toBe(true);
   await click(lab, "Swedish");
-  const swedish = await ids.allTextContents();
-  expect(swedish.indexOf("a")).toBeGreaterThan(swedish.indexOf("c"));
+  await expect(lab.getByRole("button", { name: "Swedish", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(ids).toHaveCount(9);
+  await expect
+    .poll(async () => {
+      const swedish = await ids.allTextContents();
+      return (
+        swedish.includes("a") &&
+        swedish.includes("c") &&
+        swedish.indexOf("a") > swedish.indexOf("c")
+      );
+    })
+    .toBe(true);
   await click(lab, "English");
   const input = lab.getByRole("textbox", { name: "Find complete name" });
   await input.fill("cafe");

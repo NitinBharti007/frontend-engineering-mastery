@@ -176,6 +176,27 @@ export function HttpCacheLab() {
           Origin reads: {state.requests} · Product bodies transferred: {state.bodies}
         </p>
         <p>
+          <strong>Why the last read behaved this way: </strong>
+          {state.outcome === "Ready to load"
+            ? "There is no displayed response yet. Predict what will happen when you open the product."
+            : state.outcome === "Fresh cache hit"
+              ? "The saved response was fresh at the time of the read, so no origin request or body transfer was needed."
+              : state.outcome === "304 Not Modified"
+                ? "The origin confirmed the stored entity tag still matches. A request occurred, but the saved body was reused."
+                : state.sentTag
+                  ? "The stored entity tag no longer matches the origin. The new response body replaced the stored representation."
+                  : policy === "no-store"
+                    ? "The model fetched the response but did not retain a copy for future reuse."
+                    : "No saved representation was available, so the model fetched and stored a new response."}
+        </p>
+        {price !== null && price !== origin && (
+          <p>
+            The displayed price differs from the origin now. A previous successful read does not
+            guarantee that the displayed value remains current. Open the product again to observe
+            the selected policy.
+          </p>
+        )}
+        <p>
           {policy === "no-store"
             ? "The model does not retain a response for a later read."
             : policy === "validate"

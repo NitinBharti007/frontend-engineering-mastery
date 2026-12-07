@@ -186,6 +186,20 @@ A recommendation list might tolerate a minute of old data. An authorization
 decision, current checkout price, or available inventory may require an
 authoritative check at the operation boundary.
 
+<ConceptFlow
+  title="A saved response is not always current"
+  steps={[
+    { label: "Initial read", detail: "The service returns the keyboard price of ₹1,299." },
+    { label: "Reuse", detail: "The model may reuse a fresh saved response locally." },
+    { label: "Origin update", detail: "The service changes the price to ₹1,499." },
+    {
+      label: "Revalidation",
+      detail: "When required, check the origin and update the representation.",
+    },
+  ]}
+  takeaway="Freshness is permission to reuse a stored response under a policy, not proof that the origin has not changed."
+/>
+
 ## 06. HTTP Cache-Control directives
 
 HTTP caching is governed by message semantics, not just frontend preferences.

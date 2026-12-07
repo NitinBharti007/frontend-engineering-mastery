@@ -2226,3 +2226,76 @@
     border-color: Highlight;
   }
 }
+
+/* Original chapter diagrams: semantic reading order, no external assets or animation. */
+.fem-mdx .concept-flow {
+  margin: 24px 0;
+  padding: clamp(12px, 3vw, 20px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--foreground);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.concept-flow figcaption {
+  display: grid;
+  gap: 5px;
+}
+.concept-flow figcaption strong {
+  font-size: 1.05rem;
+}
+.fem-mdx .concept-flow-steps {
+  display: grid;
+  gap: 0;
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+}
+.fem-mdx .concept-flow-steps > li {
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.concept-flow-node {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+}
+.concept-flow-number {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-weight: 700;
+}
+.fem-mdx .concept-flow-node p {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.concept-flow-arrow {
+  margin: 6px 0;
+  color: var(--muted-foreground);
+}
+.fem-mdx .concept-flow-takeaway {
+  margin: 0;
+  padding: 12px;
+  border-inline-start: 3px solid var(--primary);
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-radius: 4px;
+}

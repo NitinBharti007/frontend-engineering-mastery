@@ -113,6 +113,15 @@ Credit inspiration without reproducing third-party material; build original demo
   arrow and message remain separate at the start, middle and end of each animation. Check
   successful, failed and reversed messages at 320, 360, 390 and 768 CSS pixels, as well as
   reduced motion and desktop. Do not hide horizontal overflow to disguise overlapping content.
+- Include a concept-specific visual beside the explanation when the relationship is difficult to picture.
+  Prefer an original, local, theme-aware diagram with labeled actors, meaningful values, reading order,
+  a stated takeaway and a caveat where appropriate. A diagram must be readable without relying on color,
+  movement or an external image. Use the reusable `ConceptFlow` for ordered explanations; use a different
+  visual model for branching or parallel relationships where a sequence would misrepresent the system.
+- After an interaction, distinguish the learner's action, the resulting system state and why that
+  result occurred. Update this explanation from the actual simulated state, not a static policy label.
+  Preserve meaningful existing feedback and avoid duplicating announcements. Review existing workshops
+  individually and cover both normal and relevant failure paths; a diagram is not a substitute for a lab.
 - Give learners a concrete prediction, visible result and explanation before introducing the
   next advanced idea. A control panel, numeric dashboard or animated arrow by itself is not
   a complete lesson. Show the user's perspective as well as the implementation.

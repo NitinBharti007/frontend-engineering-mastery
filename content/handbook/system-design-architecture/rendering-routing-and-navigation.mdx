@@ -135,6 +135,17 @@ and performance measurements in detail. Here our focus is architectural:
 which environment produces the initial representation, what crosses the
 network boundary, and how the user reaches the next view.
 
+<ConceptFlow
+  title="Visible content and interactive content are different"
+  steps={[
+    { label: "Document", detail: "The browser receives or constructs the page markup." },
+    { label: "First paint", detail: "The browser can display available content." },
+    { label: "Client behavior", detail: "Required scripts attach behavior where needed." },
+    { label: "Interaction", detail: "Asha can use the controls that are ready." },
+  ]}
+  takeaway="This is one possible server-rendered journey. Painting pixels does not guarantee that every client interaction is ready."
+/>
+
 ## 04. Server and browser entry points
 
 An entry point is the code that starts a program in a particular

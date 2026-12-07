@@ -193,6 +193,20 @@ After: A page owns composition. ProductList receives an onAdd callback. Cart log
 a product identifier and quantity. Neither view imports the other. The callback still
 creates a behavioral relationship; the improvement is a clearer dependency boundary.
 
+<ConceptFlow
+  title="Follow a call across an architecture boundary"
+  steps={[
+    { label: "Screen", detail: "Collects the search input and presents the results." },
+    { label: "Use case", detail: "Expresses the search intention using a product interface." },
+    {
+      label: "Data adapter",
+      detail: "Implements that interface and converts the service response.",
+    },
+    { label: "Service", detail: "Returns authoritative product records." },
+  ]}
+  takeaway="This is a runtime call path, not an import graph. The use case depends on its interface, not on a particular network adapter."
+/>
+
 ## 06. Feature-based architecture and a modular monolith
 
 As the application grows, organizing every file solely by technical type can make it hard

@@ -88,6 +88,23 @@ nodes. Hidden content may be excluded. The trees are related but
 not identical. Inspect the actual browser accessibility information
 rather than assuming an element's tag alone determines everything.
 
+<ConceptFlow
+  title="From meaningful markup to user interaction"
+  steps={[
+    { label: "Native button", detail: "Provides an accessible name such as Save task." },
+    {
+      label: "Browser",
+      detail: "Exposes the control's name, role and state through accessibility interfaces.",
+    },
+    { label: "Assistive technology", detail: "Can present those semantics to the user." },
+    {
+      label: "Activation",
+      detail: "Keyboard or other supported input triggers the action and feedback.",
+    },
+  ]}
+  takeaway="A visible label is not the whole contract. Semantic roles, focus, operation and meaningful feedback all matter."
+/>
+
 ## 04. Native HTML semantics first
 
 Semantics describe the meaning of content and controls.
