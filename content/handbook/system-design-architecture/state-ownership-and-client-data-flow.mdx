@@ -102,7 +102,12 @@ explicit rather than copying the value into each component.
 
 <ConceptFlow
   title="One cart owner, two consistent views"
-  steps={[{"label":"Add keyboard","detail":"Asha clicks Add to cart."},{"label":"Cart owner","detail":"Updates the quantity from 1 to 2."},{"label":"Derived value","detail":"Calculate the total quantity from cart items."},{"label":"Two views","detail":"Both the cart badge and the cart list reflect the new state."}]}
+  steps={[
+    { label: "Add keyboard", detail: "Asha clicks Add to cart." },
+    { label: "Cart owner", detail: "Updates the quantity from 1 to 2." },
+    { label: "Derived value", detail: "Calculate the total quantity from cart items." },
+    { label: "Two views", detail: "Both the cart badge and the cart list reflect the new state." },
+  ]}
   takeaway="Do not independently synchronize a second badge count. Derive both views from the same cart owner."
 />
 

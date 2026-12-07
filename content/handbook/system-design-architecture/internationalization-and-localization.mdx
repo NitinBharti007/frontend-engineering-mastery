@@ -221,7 +221,18 @@ decisions easier to debug.
 
 <ConceptFlow
   title="Choose a locale without changing the underlying data"
-  steps={[{"label":"Preference","detail":"Asha chooses a supported locale explicitly."},{"label":"Negotiation","detail":"Apply the application's documented precedence and fallback policy."},{"label":"Catalog and formatting","detail":"Select messages and format dates, numbers and plural forms."},{"label":"View","detail":"Display localized text while preserving canonical values."}]}
+  steps={[
+    { label: "Preference", detail: "Asha chooses a supported locale explicitly." },
+    {
+      label: "Negotiation",
+      detail: "Apply the application's documented precedence and fallback policy.",
+    },
+    {
+      label: "Catalog and formatting",
+      detail: "Select messages and format dates, numbers and plural forms.",
+    },
+    { label: "View", detail: "Display localized text while preserving canonical values." },
+  ]}
   takeaway="The locale changes presentation, not the stored amount or instant. Language, currency and time zone are separate decisions."
 />
 

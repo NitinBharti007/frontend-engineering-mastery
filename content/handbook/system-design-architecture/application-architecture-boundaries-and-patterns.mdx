@@ -195,7 +195,15 @@ creates a behavioral relationship; the improvement is a clearer dependency bound
 
 <ConceptFlow
   title="Follow a call across an architecture boundary"
-  steps={[{"label":"Screen","detail":"Collects the search input and presents the results."},{"label":"Use case","detail":"Expresses the search intention using a product interface."},{"label":"Data adapter","detail":"Implements that interface and converts the service response."},{"label":"Service","detail":"Returns authoritative product records."}]}
+  steps={[
+    { label: "Screen", detail: "Collects the search input and presents the results." },
+    { label: "Use case", detail: "Expresses the search intention using a product interface." },
+    {
+      label: "Data adapter",
+      detail: "Implements that interface and converts the service response.",
+    },
+    { label: "Service", detail: "Returns authoritative product records." },
+  ]}
   takeaway="This is a runtime call path, not an import graph. The use case depends on its interface, not on a particular network adapter."
 />
 

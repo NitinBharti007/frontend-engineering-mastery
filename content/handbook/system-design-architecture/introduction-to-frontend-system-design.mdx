@@ -227,7 +227,12 @@ include shared caches, edge servers, authentication and several backend services
 
 <ConceptFlow
   title="From search intention to a trustworthy result"
-  steps={[{"label":"Asha","detail":"Types keyboard and expects a result."},{"label":"Browser request","detail":"Owns input, loading, errors and result presentation."},{"label":"Product service","detail":"Checks the query and returns matching records."},{"label":"Browser result","detail":"Displays the accepted response or explains failure."}]}
+  steps={[
+    { label: "Asha", detail: "Types keyboard and expects a result." },
+    { label: "Browser request", detail: "Owns input, loading, errors and result presentation." },
+    { label: "Product service", detail: "Checks the query and returns matching records." },
+    { label: "Browser result", detail: "Displays the accepted response or explains failure." },
+  ]}
   takeaway="The interface coordinates the journey; the service owns authoritative product data. Responses can fail or arrive late."
 />
 

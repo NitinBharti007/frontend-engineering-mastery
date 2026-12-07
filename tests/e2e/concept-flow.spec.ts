@@ -16,7 +16,7 @@ const chapters = [
   "large-datasets-and-virtualization",
   "ui-architecture-and-design-systems",
   "accessibility-and-inclusive-experiences",
-  "internationalization-and-localization"
+  "internationalization-and-localization",
 ];
 
 for (const slug of chapters) {

@@ -86,7 +86,15 @@ response (malformed JSON). These are different failure states.
 
 <ConceptFlow
   title="A request and its response"
-  steps={[{"label":"Browser request","detail":"Sends GET /products/p-42 to read one product."},{"label":"Service","detail":"Validates the request and checks access if required."},{"label":"Response","detail":"Returns a status and, when appropriate, a representation."},{"label":"Browser result","detail":"Checks the status and validates the data before displaying it."}]}
+  steps={[
+    { label: "Browser request", detail: "Sends GET /products/p-42 to read one product." },
+    { label: "Service", detail: "Validates the request and checks access if required." },
+    { label: "Response", detail: "Returns a status and, when appropriate, a representation." },
+    {
+      label: "Browser result",
+      detail: "Checks the status and validates the data before displaying it.",
+    },
+  ]}
   takeaway="A fulfilled fetch promise does not by itself mean success: inspect the response status and handle invalid data."
 />
 
