@@ -223,7 +223,9 @@ test("locale-aware whole-name search and sort apply matching policy and preserve
     .poll(async () => {
       const english = await ids.allTextContents();
       return (
-        english.includes("a") && english.includes("c") && english.indexOf("a") < english.indexOf("c")
+        english.includes("a") &&
+        english.includes("c") &&
+        english.indexOf("a") < english.indexOf("c")
       );
     })
     .toBe(true);
@@ -237,7 +239,9 @@ test("locale-aware whole-name search and sort apply matching policy and preserve
     .poll(async () => {
       const swedish = await ids.allTextContents();
       return (
-        swedish.includes("a") && swedish.includes("c") && swedish.indexOf("a") > swedish.indexOf("c")
+        swedish.includes("a") &&
+        swedish.includes("c") &&
+        swedish.indexOf("a") > swedish.indexOf("c")
       );
     })
     .toBe(true);
