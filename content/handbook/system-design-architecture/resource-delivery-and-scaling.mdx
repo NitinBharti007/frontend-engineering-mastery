@@ -123,6 +123,12 @@ every step. Some resources are discovered concurrently, connections
 are reused, and streaming permits processing before the entire body
 has arrived.
 
+<ConceptFlow
+  title="Follow a public cacheable asset"
+  steps={[{"label":"Browser","detail":"Requests a versioned stylesheet."},{"label":"Edge cache","detail":"Looks for an eligible stored representation."},{"label":"Origin on miss","detail":"Supplies the asset when the edge cannot reuse a response."},{"label":"Delivery","detail":"The browser receives the representation and applies the relevant cache policy."}]}
+  takeaway="An eligible edge hit can avoid the origin trip. Private responses need separate authorization and cache rules."
+/>
+
 ## 04. Content Delivery Network (CDN)
 
 A Content Delivery Network (CDN) is a distributed delivery system

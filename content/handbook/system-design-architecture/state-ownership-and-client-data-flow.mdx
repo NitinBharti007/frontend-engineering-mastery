@@ -100,6 +100,12 @@ A common ancestor is an appropriate starting point. When unrelated branches need
 same value, a scoped context or store may make the boundary clearer. Keep ownership
 explicit rather than copying the value into each component.
 
+<ConceptFlow
+  title="One cart owner, two consistent views"
+  steps={[{"label":"Add keyboard","detail":"Asha clicks Add to cart."},{"label":"Cart owner","detail":"Updates the quantity from 1 to 2."},{"label":"Derived value","detail":"Calculate the total quantity from cart items."},{"label":"Two views","detail":"Both the cart badge and the cart list reflect the new state."}]}
+  takeaway="Do not independently synchronize a second badge count. Derive both views from the same cart owner."
+/>
+
 ## 04. Derived values: calculate rather than synchronize
 
 If quantity is 2 and unit price is 1299 rupees, the subtotal is 2598 rupees. If quantity

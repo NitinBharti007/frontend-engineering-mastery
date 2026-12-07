@@ -69,6 +69,12 @@ affect style calculation, layout, painting, memory and interaction.
 The exact cost depends on the structure, browser and device, not only a
 universal element count.
 
+<ConceptFlow
+  title="Separate three different sizes"
+  steps={[{"label":"Data size","detail":"The service owns one million records."},{"label":"Network size","detail":"A page may deliver only 50 matching records."},{"label":"Rendered size","detail":"A virtual list may mount 12 visible rows plus a small buffer."},{"label":"Scrolling","detail":"Recycle or update the visible window as the learner moves."}]}
+  takeaway="These illustrative counts are separate budgets. Virtualization alone does not reduce the amount fetched or retained."
+/>
+
 ## 03. Start with a capacity estimate
 
 A large collection does not necessarily produce a large response.

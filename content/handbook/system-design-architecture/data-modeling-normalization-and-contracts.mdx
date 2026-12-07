@@ -131,6 +131,12 @@ This example assumes one client snapshot of the same current product information
 Normalization does not keep that snapshot fresh by itself. It does not replace
 server authorization, query invalidation or business rules.
 
+<ConceptFlow
+  title="Normalize shared product information"
+  steps={[{"label":"Product ID","detail":"p-42 identifies one keyboard."},{"label":"Entity map","detail":"Store its canonical client record once by identifier."},{"label":"View references","detail":"Search results and favourites keep the product ID."},{"label":"Selectors","detail":"Read that record when constructing each view."}]}
+  takeaway="Updating the entity updates the derived views; ordering and relationships still need their own representation."
+/>
+
 ## 04. Lists, maps and ordering
 
 An array is an ordered collection of values. An object or Map can associate keys with

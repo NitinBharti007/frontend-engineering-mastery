@@ -144,6 +144,12 @@ A complete production contract also describes accessible naming,
 focus behavior, disabled and pending behavior, supported variants,
 error behavior and which features are intentionally unsupported.
 
+<ConceptFlow
+  title="Build a component from a stable contract"
+  steps={[{"label":"Design token","detail":"Defines a shared spacing or color decision."},{"label":"Component","detail":"Applies the visual decision and implements interaction states."},{"label":"Contract","detail":"Defines supported inputs, events and accessible behavior."},{"label":"Feature","detail":"Composes the component with the feature's own state and business rules."}]}
+  takeaway="Keep business policy outside a reusable visual primitive; a shared contract lets features evolve independently."
+/>
+
 ## 05. Composition instead of a component for every screen
 
 Composition means building a larger interface from smaller pieces.

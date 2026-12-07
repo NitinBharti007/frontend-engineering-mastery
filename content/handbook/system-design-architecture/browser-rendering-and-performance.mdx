@@ -179,6 +179,12 @@ while it executes. Script attributes and modules have different
 loading and execution behavior. We will study resource priority,
 preloading and delivery in Chapter 19.12.
 
+<ConceptFlow
+  title="From document to pixels"
+  steps={[{"label":"Style","detail":"Match style rules to document elements."},{"label":"Layout","detail":"Calculate geometry when it is needed."},{"label":"Paint and rasterization","detail":"Produce drawing instructions and pixel tiles as needed."},{"label":"Compositing","detail":"Assemble layers into the displayed frame."}]}
+  takeaway="This is a simplified rendering path. Browsers can reuse previous work and skip stages for some updates."
+/>
+
 ## 06. Style calculation
 
 Style calculation determines the styles that apply to elements.

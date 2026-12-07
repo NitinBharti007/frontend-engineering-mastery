@@ -177,6 +177,12 @@ compare the operation identity before committing its result to a latest-intent v
   <SearchRaceLab />
 </div>
 
+<ConceptFlow
+  title="When an older search finishes last"
+  steps={[{"label":"Request A","detail":"Asha types key; the first search starts."},{"label":"Request B","detail":"She types keyboard; a newer search starts."},{"label":"B finishes first","detail":"Accept the latest matching response."},{"label":"A finishes last","detail":"Ignore the obsolete result instead of replacing B."}]}
+  takeaway="Cancellation can save work, but the latest-request identity check protects correctness even if cancellation loses the race."
+/>
+
 ## 07. Reject a stale result even if cancellation fails
 
 A generation counter is one way to identify the latest request. Every new search

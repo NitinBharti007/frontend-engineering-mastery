@@ -173,6 +173,12 @@ according to the endpoint's contract. For a background export, the server
 might acknowledge a job now and provide its eventual completion status
 through a separate read. Do not present a queued export as a finished file.
 
+<ConceptFlow
+  title="A write has a lifecycle"
+  steps={[{"label":"Intent","detail":"Asha moves a task to Done."},{"label":"Pending","detail":"The interface records the operation and may preview its expected result."},{"label":"Server outcome","detail":"The authoritative service accepts, rejects or leaves an uncertain outcome after a network failure."},{"label":"Reconcile","detail":"Confirm, correct or check the operation before retrying."}]}
+  takeaway="Do not treat an interrupted connection as proof that the write failed; the service may already have applied it."
+/>
+
 ## 05. Pessimistic updates: wait before changing the confirmed view
 
 A pessimistic update waits for the service's confirmation before applying

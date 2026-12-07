@@ -18,6 +18,7 @@ import { CodePlayground } from "./code-playground";
 import { CopyablePre } from "./copyable-pre";
 import { PracticeChallenge } from "./coding-challenge";
 import { YouTubeVideo } from "./youtube-video";
+import { ConceptFlow } from "./concept-flow";
 import { CatalogStrategyLab, SystemDesignFlowLab } from "./system-design-labs";
 import { CapacityEstimateLab, LatencyPercentileLab } from "./capacity-labs";
 import { ArchitectureMap, SearchStateLab } from "./system-design-visuals";
@@ -156,6 +157,7 @@ export const handbookComponents: MDXComponents = {
   File,
   Folder,
   YouTubeVideo,
+  ConceptFlow,
   CatalogStrategyLab,
   SystemDesignFlowLab,
   ArchitectureMap,
