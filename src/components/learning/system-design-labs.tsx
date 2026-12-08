@@ -141,7 +141,10 @@ export function CatalogStrategyLab() {
       <div className="story-mission">
         <span className="eyebrow">Mission · Choose a data strategy</span>
         <strong>Can Asha&apos;s phone carry the whole catalogue?</strong>
-        <p>Try both designs. Compare what arrives, not just what the screen shows.</p>
+        <p>
+          Predict which design transfers fewer bytes for 100,000 products. Load the first page,
+          apply a new search, then switch strategies and compare.
+        </p>
       </div>
       <StoryBeat
         person="asha"
@@ -240,7 +243,20 @@ export function CatalogStrategyLab() {
         <div className="story-insight">
           <span className="eyebrow">What changed?</span>
           <strong>{transferLabel} transferred so far</strong>
-          <p>{phase === 2 ? searchEffect : "The visible result limit stays at 20 products."}</p>
+          <p>
+            {phase === 0
+              ? "No data has moved yet. Predict how many records the first request will transfer."
+              : phase === 1
+                ? local
+                  ? "The browser downloaded the entire catalogue before filtering it locally."
+                  : "The service filtered the catalogue before sending only one result page."
+                : searchEffect}
+          </p>
+          <p>
+            {phase === 0
+              ? "Both designs can show the same 20 results."
+              : retained + " retained records produce " + display + " visible results. The browser may hold far more records than it displays."}
+          </p>
         </div>
         <dl className="learning-state-grid">
           <div>

@@ -10,9 +10,11 @@ test("capacity lab recomputes origin load and retains client delivery", async ({
   await expect(status).toContainText("34.72");
   await expect(status).toContainText("13.89");
   await expect(status).toContainText("Client response payload: 12.00 GB/day");
+  await expect(status).toContainText("20.83 origin requests per second avoided");
   await lab.getByText("Change the assumptions", { exact: true }).click();
   await lab.getByLabel("Shared-cache hits (%)").selectOption("100");
   await expect(status).toContainText("0.00 origin requests/second");
+  await expect(status).toContainText("All modeled reads are cache hits");
   await expect(status).toContainText("12.00");
   await lab.getByRole("button", { name: "Reset" }).click();
   await expect(status).toContainText("13.89 origin requests/second");
@@ -28,11 +30,13 @@ test("latency lab reveals a slow minority with the same average", async ({ page 
   await expect(status).toContainText("340 ms");
   await expect(status).toContainText("4000 ms");
   await expect(status).toContainText("95%");
+  await expect(status).toContainText("meets the objective.");
   await lab.getByRole("button", { name: "Steady requests" }).click();
   await expect(status).toContainText("340 ms");
   await expect(status).toContainText("100%");
   await lab.getByLabel("Readiness target (ms)").selectOption("200");
   await expect(status).toContainText("0%");
+  await expect(status).toContainText("misses the objective.");
   await lab.getByRole("button", { name: "Reset" }).click();
   await expect(status).toContainText("95%");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(

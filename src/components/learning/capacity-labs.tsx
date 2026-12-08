@@ -138,10 +138,23 @@ export function CapacityEstimateLab() {
             </div>
           </div>
           <div className="story-insight">
-            <strong>Every shopper still gets a response.</strong>
+            <strong>What the cache changes in this model</strong>
             <p>
               Client response payload: {decimal(result.clientGB)} GB/day. A shared cache reduces
               origin work, not the response body bytes reaching clients.
+            </p>
+            <p>
+              Without shared-cache hits, the origin would handle {decimal(result.peak)} requests
+              per second at peak. With this hit rate, it handles {decimal(result.originPeak)}.
+              The difference is {decimal(result.peak - result.originPeak)} origin requests per
+              second avoided.
+            </p>
+            <p>
+              {input.cacheHitPercent === 100
+                ? "All modeled reads are cache hits. Real systems still need to populate and refresh the cache."
+                : input.cacheHitPercent === 0
+                  ? "No read is served from the cache, so every incoming search reaches the origin."
+                  : "Only the cache misses reach the origin. Shoppers still receive the same modeled response bodies."}
             </p>
           </div>
         </div>
@@ -359,6 +372,11 @@ export function LatencyPercentileLab() {
             Rank {rank} is {samples[rank - 1]} ms in this sorted set of 100 observations.
           </p>
           <p>{result.within} out of 100 observations meet the selected target.</p>
+          <p>
+            {100 - result.within} out of 100 exceed {target} ms. For an illustrative objective
+            of at least 95% within this target, the selected sample{" "}
+            {result.within >= 95 ? "meets the objective." : "misses the objective."}
+          </p>
           <p>The mean alone cannot tell you how long a slow minority waited.</p>
         </div>
         <dl className="learning-state-grid">
