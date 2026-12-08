@@ -84,6 +84,18 @@ export function NormalizationLab() {
               ? "Cart and saved entries refer to the same product ID. They keep their own metadata."
               : "Changing one copy does not automatically update the other copies."}
           </p>
+          <p>
+            {mismatch
+              ? "The catalogue changed, but the cart and saved-product snapshots still contain the original price."
+              : normalized
+                ? "Every view resolves p-42 to the same current entity."
+                : "All copies contain the original price. Agreement now does not guarantee agreement after an update."}
+          </p>
+          <p>
+            Cart display estimate: {result.cart.quantity} × Rs.{" "}
+            {result.cart.product.priceInPaise / 100} = Rs.{" "}
+            {(result.cart.quantity * result.cart.product.priceInPaise) / 100}.
+          </p>
         </div>
       </div>
       <div className="story-action-row">
@@ -120,6 +132,7 @@ const samples = [
 export function ContractValidationLab() {
   const [selected, setSelected] = useState(0);
   const [checked, setChecked] = useState(false);
+  const [prediction, setPrediction] = useState<"accept" | "reject" | null>(null);
   let product: ReturnType<typeof parseProduct> | undefined;
   let error = "";
   if (checked) {
@@ -152,11 +165,32 @@ export function ContractValidationLab() {
             onClick={() => {
               setSelected(index);
               setChecked(false);
+              setPrediction(null);
             }}
           >
             {sample.label}
           </button>
         ))}
+      </div>
+      <div className="story-choice-grid" role="group" aria-label="Predict validation outcome">
+        <button
+          type="button"
+          className="fem-action core-smallbtn"
+          aria-pressed={prediction === "accept"}
+          disabled={checked}
+          onClick={() => setPrediction("accept")}
+        >
+          Predict accepted
+        </button>
+        <button
+          type="button"
+          className="fem-action core-smallbtn"
+          aria-pressed={prediction === "reject"}
+          disabled={checked}
+          onClick={() => setPrediction("reject")}
+        >
+          Predict rejected
+        </button>
       </div>
       <div className="web-flow-detail" role="status">
         <div className="architecture-provider-node">
@@ -171,6 +205,13 @@ export function ContractValidationLab() {
           <strong>{!checked ? "Awaiting validation" : product ? "Accepted" : "Rejected"}</strong>
           {product && <code>{JSON.stringify(product)}</code>}
           {error && <p>{error}</p>}
+          {checked && prediction && (
+            <p>
+              {(prediction === "accept") === Boolean(product)
+                ? "Prediction correct."
+                : "Prediction did not match the validation result. Compare the input with the contract."}
+            </p>
+          )}
           <p>
             {product
               ? "Only the expected fields reach the product card."
@@ -178,6 +219,20 @@ export function ContractValidationLab() {
                 ? "Show a controlled error instead of displaying invalid data."
                 : "The response has not been trusted yet."}
           </p>
+        </div>
+        <div className="architecture-provider-node">
+          <strong>Product card preview</strong>
+          {product ? (
+            <>
+              <p>{product.name}</p>
+              <p>Rs. {product.priceInPaise / 100}</p>
+              {selected === 3 && <p>The extra field was not passed to the card.</p>}
+            </>
+          ) : (
+            <p>
+              {checked ? "No product card: the input was rejected." : "Waiting for validation."}
+            </p>
+          )}
         </div>
       </div>
       <button

@@ -36,6 +36,8 @@ for (const width of [320, 360, 390, 768, 1280]) {
       await impact.getByRole("button", { name: "Trace next consumer" }).click();
     }
     await expect(impact.getByRole("status")).toContainText("3 of 6 modules reached");
+    await expect(impact.getByRole("status")).toContainText("Checkout summary imports Cart pricing");
+    await expect(impact.getByRole("status")).toContainText("3 modules remain outside");
     await expect(impact.getByRole("status")).toContainText("No import cycle.");
     await fits(impact);
 
@@ -55,12 +57,15 @@ for (const width of [320, 360, 390, 768, 1280]) {
     await provider.getByRole("button", { name: "Different service format" }).click();
     await provider.getByRole("button", { name: "Load product" }).click();
     await expect(provider.getByRole("status")).toContainText("Rs. 799");
+    await expect(provider.getByRole("status")).toContainText("mapped the service fields");
     await provider.getByRole("button", { name: "Invalid response" }).click();
     await provider.getByRole("button", { name: "Load product" }).click();
     await expect(provider.getByRole("status")).toContainText("Could not load a valid product");
+    await expect(provider.getByRole("status")).toContainText("rejected an invalid representation");
     await provider.getByRole("button", { name: "Missing product" }).click();
     await provider.getByRole("button", { name: "Load product" }).click();
     await expect(provider.getByRole("status")).toContainText("Product not found");
+    await expect(provider.getByRole("status")).toContainText("allowed empty result");
     await fits(provider);
 
     const solid = page.getByRole("region", { name: "SOLID workshop" });

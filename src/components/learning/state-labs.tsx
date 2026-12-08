@@ -89,6 +89,20 @@ export function CartOwnershipLab() {
           </p>
         </div>
         <p>{mismatch ? "Bug: the views disagree." : "The views currently agree."}</p>
+        <div className="story-insight">
+          <strong>Read the two values</strong>
+          <p>
+            Cart quantity = {cart.quantity}; badge quantity = {badge}.{" "}
+            {mismatch
+              ? "The separate badge copy did not receive the cart update."
+              : mode === "shared"
+                ? "Both views derive their quantity from the same owner."
+                : "The copies happen to match right now. Add an item to expose the problem."}
+          </p>
+          <p>
+            Estimated total = {cart.quantity} × Rs. 1299 = Rs. {cart.quantity * 1299}.
+          </p>
+        </div>
       </div>
       <div className="story-action-row">
         <button
@@ -190,7 +204,15 @@ export function StateHomeLab() {
         <strong>
           {choice === null ? "Make a prediction" : correct ? "Good starting point" : "Try again"}
         </strong>
-        {choice !== null && <p>{task.detail}</p>}
+        {choice !== null && (
+          <>
+            <p>
+              You chose {homes[choice]}. The best starting category for this scenario is{" "}
+              {homes[task.answer]}.
+            </p>
+            <p>{task.detail}</p>
+          </>
+        )}
         <p>
           Scenario {index + 1} of {stateTasks.length}
         </p>
@@ -226,7 +248,11 @@ const checkoutStates: Checkout[] = ["idle", "submitting", "success", "error"];
 
 export function CheckoutMachineLab() {
   const [state, setState] = useState<Checkout>("idle");
-  const [event, setEvent] = useState("Ready to submit");
+  const [event, setEvent] = useState<{
+    action: CheckoutEvent;
+    previous: Checkout;
+    next: Checkout;
+  } | null>(null);
   const [count, setCount] = useState(0);
 
   function send(action: CheckoutEvent) {
@@ -235,7 +261,7 @@ export function CheckoutMachineLab() {
       setCount((value) => value + 1);
     }
     if (action === "reset") setCount(0);
-    setEvent(action + ": " + state + " → " + next);
+    setEvent({ action, previous: state, next });
     setState(next);
   }
 
@@ -273,7 +299,22 @@ export function CheckoutMachineLab() {
           <span>Most recent event</span>
         </div>
         <div className="story-insight">
-          <strong>{event}</strong>
+          <strong>
+            {event ? event.action + ": " + event.previous + " → " + event.next : "Ready to submit"}
+          </strong>
+          <p>
+            {!event
+              ? "No event has been sent. Predict what happens if you submit twice."
+              : event.action === "reset"
+                ? "Reset returns the model to idle and clears the submission count."
+                : event.previous === event.next
+                  ? "Event ignored: the current state does not allow this transition."
+                  : event.next === "submitting"
+                    ? "Event accepted: the model starts exactly one new submission."
+                    : event.next === "success"
+                      ? "Event accepted: the pending submission is confirmed."
+                      : "Event accepted: the pending submission failed and can be retried in this model."}
+          </p>
           <p>Accepted submissions: {count}</p>
           <p>
             {state === "submitting"

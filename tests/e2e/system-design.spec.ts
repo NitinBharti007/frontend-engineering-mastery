@@ -31,7 +31,9 @@ test("catalogue strategy compares actual modeled transfers and resets", async ({
   const search = lab.getByRole("button", { name: "Apply new search" });
   await load.click();
   await expect(lab.getByRole("status")).toContainText("100 KB");
+  await expect(lab.getByRole("status")).toContainText("downloaded the entire catalogue");
   await search.click();
+  await expect(lab.getByRole("status")).toContainText("reuses the records already in memory");
   await expect(lab.getByRole("status")).toContainText("100 KB");
   await lab.getByRole("button", { name: "100,000 products" }).click();
   await load.click();
@@ -39,7 +41,9 @@ test("catalogue strategy compares actual modeled transfers and resets", async ({
   await lab.getByRole("button", { name: "Server filtering" }).click();
   await load.click();
   await expect(lab.getByRole("status")).toContainText("10 KB");
+  await expect(lab.getByRole("status")).toContainText("only one result page");
   await search.click();
+  await expect(lab.getByRole("status")).toContainText("another page from the server");
   await expect(lab.getByRole("status")).toContainText("20 KB");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
     true,

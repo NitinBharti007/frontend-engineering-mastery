@@ -24,6 +24,11 @@ export function ArchitectureImpactLab() {
   const impact = reviewImpact(mode, "pricing");
   const reviewed = step === 0 ? [] : impact.slice(0, step);
   const complete = step === impact.length;
+  const currentNode = impact[step - 1];
+  const reachedThrough = architectureEdges[mode].find(
+    ([consumer, dependency]) =>
+      consumer === currentNode && reviewed.slice(0, -1).includes(dependency),
+  );
 
   function selectMode(value: ArchitectureMode) {
     setMode(value);
@@ -75,7 +80,9 @@ export function ArchitectureImpactLab() {
                 <Layers size={19} aria-hidden="true" />
                 <strong>{node.label}</strong>
                 <p>{node.responsibility}</p>
-                <span>{affected ? "Review needed" : "Not reached yet"}</span>
+                <span>
+                  {affected ? "Review needed" : complete ? "Outside review set" : "Not reached yet"}
+                </span>
               </div>
             );
           })}
@@ -89,6 +96,19 @@ export function ArchitectureImpactLab() {
               ? "Start at cart pricing, then trace every module that imports it."
               : nodeLabel(impact[step - 1]) + " is now in the review set."}
           </p>
+          {step === 1 && <p>Cart pricing is the changed module, so review starts here.</p>}
+          {reachedThrough && (
+            <p>
+              {nodeLabel(reachedThrough[0])} imports {nodeLabel(reachedThrough[1])}, which is
+              already in the review set. That dependency is why this consumer is reached.
+            </p>
+          )}
+          {complete && (
+            <p>
+              {architectureNodes.length - reviewed.length} modules remain outside the modeled review
+              set. This measures possible import impact, not proven bugs.
+            </p>
+          )}
           <p>{hasDependencyCycle(mode) ? "Circular import path detected." : "No import cycle."}</p>
         </div>
         <details className="story-details">
@@ -371,6 +391,20 @@ export function ProviderSwitchLab() {
               </div>
             )}
           </div>
+        </div>
+        <div className="story-insight">
+          <strong>Why this result?</strong>
+          <p>
+            {result === null
+              ? "The source is selected, but the card has not received a result yet."
+              : result.state === "empty"
+                ? "The source returned null, which is an allowed empty result, not invalid data."
+                : result.state === "error"
+                  ? "The adapter rejected an invalid representation before it reached the card."
+                  : provider === "fixture"
+                    ? "The fixture already provides the expected name and price fields."
+                    : "The adapter mapped the service fields label and amount to name and priceInPaise. The card did not need to change."}
+          </p>
         </div>
         <p>Local functions and sample data, not real service requests.</p>
       </div>
