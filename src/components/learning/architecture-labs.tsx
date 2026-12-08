@@ -105,8 +105,8 @@ export function ArchitectureImpactLab() {
           )}
           {complete && (
             <p>
-              {architectureNodes.length - reviewed.length} modules remain outside the modeled
-              review set. This measures possible import impact, not proven bugs.
+              {architectureNodes.length - reviewed.length} modules remain outside the modeled review
+              set. This measures possible import impact, not proven bugs.
             </p>
           )}
           <p>{hasDependencyCycle(mode) ? "Circular import path detected." : "No import cycle."}</p>

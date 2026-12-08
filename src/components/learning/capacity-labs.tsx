@@ -144,10 +144,10 @@ export function CapacityEstimateLab() {
               origin work, not the response body bytes reaching clients.
             </p>
             <p>
-              Without shared-cache hits, the origin would handle {decimal(result.peak)} requests
-              per second at peak. With this hit rate, it handles {decimal(result.originPeak)}.
-              The difference is {decimal(result.peak - result.originPeak)} origin requests per
-              second avoided.
+              Without shared-cache hits, the origin would handle {decimal(result.peak)} requests per
+              second at peak. With this hit rate, it handles {decimal(result.originPeak)}. The
+              difference is {decimal(result.peak - result.originPeak)} origin requests per second
+              avoided.
             </p>
             <p>
               {input.cacheHitPercent === 100
@@ -373,8 +373,8 @@ export function LatencyPercentileLab() {
           </p>
           <p>{result.within} out of 100 observations meet the selected target.</p>
           <p>
-            {100 - result.within} out of 100 exceed {target} ms. For an illustrative objective
-            of at least 95% within this target, the selected sample{" "}
+            {100 - result.within} out of 100 exceed {target} ms. For an illustrative objective of at
+            least 95% within this target, the selected sample{" "}
             {result.within >= 95 ? "meets the objective." : "misses the objective."}
           </p>
           <p>The mean alone cannot tell you how long a slow minority waited.</p>

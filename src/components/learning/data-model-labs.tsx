@@ -92,7 +92,8 @@ export function NormalizationLab() {
                 : "All copies contain the original price. Agreement now does not guarantee agreement after an update."}
           </p>
           <p>
-            Cart display estimate: {result.cart.quantity} × Rs. {result.cart.product.priceInPaise / 100} = Rs.{" "}
+            Cart display estimate: {result.cart.quantity} × Rs.{" "}
+            {result.cart.product.priceInPaise / 100} = Rs.{" "}
             {(result.cart.quantity * result.cart.product.priceInPaise) / 100}.
           </p>
         </div>
@@ -228,7 +229,9 @@ export function ContractValidationLab() {
               {selected === 3 && <p>The extra field was not passed to the card.</p>}
             </>
           ) : (
-            <p>{checked ? "No product card: the input was rejected." : "Waiting for validation."}</p>
+            <p>
+              {checked ? "No product card: the input was rejected." : "Waiting for validation."}
+            </p>
           )}
         </div>
       </div>

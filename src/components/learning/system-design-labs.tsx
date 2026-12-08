@@ -255,7 +255,10 @@ export function CatalogStrategyLab() {
           <p>
             {phase === 0
               ? "Both designs can show the same 20 results."
-              : retained + " retained records produce " + display + " visible results. The browser may hold far more records than it displays."}
+              : retained +
+                " retained records produce " +
+                display +
+                " visible results. The browser may hold far more records than it displays."}
           </p>
         </div>
         <dl className="learning-state-grid">

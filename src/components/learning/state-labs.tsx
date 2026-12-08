@@ -99,7 +99,9 @@ export function CartOwnershipLab() {
                 ? "Both views derive their quantity from the same owner."
                 : "The copies happen to match right now. Add an item to expose the problem."}
           </p>
-          <p>Estimated total = {cart.quantity} × Rs. 1299 = Rs. {cart.quantity * 1299}.</p>
+          <p>
+            Estimated total = {cart.quantity} × Rs. 1299 = Rs. {cart.quantity * 1299}.
+          </p>
         </div>
       </div>
       <div className="story-action-row">
