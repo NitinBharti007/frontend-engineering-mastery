@@ -67,9 +67,48 @@ The shared mutation comparison appears only after the selected trace finishes. E
 tests are extended; exact candidate formatting preflight and CI are required before merge.
 Manual visual acceptance remains pending.
 
+## Batch C: Chapters 19.10–19.13
+
+Source reviewed all 30 registered activities; 23 receive targeted changes and seven retain useful existing feedback.
+
+| Chapter | Activity                | Source review decision                                           |
+| ------- | ----------------------- | ---------------------------------------------------------------- |
+| 19.10   | Rendering strategies    | Compare alternative browser states at the current tick.          |
+| 19.10   | Static regeneration     | Compare snapshot outcomes at the current step.                   |
+| 19.10   | Hydration               | Explain markup visibility and activation separately.             |
+| 19.10   | Component boundaries    | Compare client allocations and activation at the current step.   |
+| 19.10   | Streaming dashboard     | Compare partial and blocking delivery states.                    |
+| 19.10   | Navigation history      | Explain push, replace and scroll restoration after user actions. |
+| 19.10   | Route loading           | Compare route states including failed chunks.                    |
+| 19.11   | Browser pipeline        | Retain the stepped diagram and explanations.                     |
+| 19.11   | Rendering changes       | Quantify layout displacement versus translation.                 |
+| 19.11   | Layout reads and writes | Compare read-after-write groups.                                 |
+| 19.11   | Main thread             | Compare click delay and refresh intervals.                       |
+| 19.11   | Memory lifecycle        | Explain closed sessions and referenced objects.                  |
+| 19.11   | Web Vitals              | Identify the metrics outside the good range.                     |
+| 19.11   | Performance budgets     | Quantify remaining budget or overage.                            |
+| 19.12   | Edge delivery           | Retain origin count and cache-policy explanations.               |
+| 19.12   | HTTP transport          | Retain stream recovery comparisons.                              |
+| 19.12   | Compression             | Compare modeled bytes and transfer time.                         |
+| 19.12   | Bundle graph            | Compare initial and deferred assets and styles.                  |
+| 19.12   | Resource priority       | Compare hero completion and optional transfer.                   |
+| 19.12   | Images and fonts        | Compare selected image width and total payload.                  |
+| 19.12   | Asset releases          | Retain failure and guarded recovery trace.                       |
+| 19.12   | Delivery scale          | Compare origin request count and browser traffic.                |
+| 19.13   | Dataset filtering       | Compare transferred record counts.                               |
+| 19.13   | Cursor pagination       | Retain duplicate and missing task outcomes.                      |
+| 19.13   | Progressive feed        | Retain generation and stale-response feedback.                   |
+| 19.13   | Fixed virtual list      | Quantify logical rows outside the mounted window.                |
+| 19.13   | Variable-height rows    | Explain the measured anchor outcome.                             |
+| 19.13   | Dataset worker          | Retain real worker result and independent counter.               |
+| 19.13   | Chart aggregation       | Compare displayed groups with original samples.                  |
+| 19.13   | Dataset retention       | Quantify estimated retained payload avoided.                     |
+
+Existing browser assertions are extended. No new dependencies, activity IDs or chapter URLs.
+Exact formatting preflight and CI are required; manual learner acceptance remains pending.
+
 ## Remaining review
 
-- Chapters 19.10–19.13: rendering, performance, delivery and large datasets.
 - Chapters 19.14–19.16: design systems, accessibility and localization.
 - Revisit the eight Web Fundamentals activities separately if needed; Module 01 expansion
   remains paused until Module 19 is complete.

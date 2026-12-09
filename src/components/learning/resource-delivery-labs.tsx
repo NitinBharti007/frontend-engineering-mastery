@@ -3,7 +3,12 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import {
+  bundlePlan,
   bundleTrace,
+  compressionPlan,
+  mediaPlan,
+  resourceSchedule,
+  scalePlan,
   compressionTrace,
   edgeTrace,
   mediaTrace,
@@ -33,6 +38,7 @@ function DeliveryWorkshop<T extends string>({
   choices,
   build,
   person,
+  compare,
 }: {
   label: string;
   title: string;
@@ -40,6 +46,7 @@ function DeliveryWorkshop<T extends string>({
   choices: readonly (readonly [T, string])[];
   build: (policy: T) => Frame[];
   person: "asha" | "ravi";
+  compare?: (policy: T) => string;
 }) {
   const [policy, setPolicy] = useState<T>(choices[0][0]);
   const [step, setStep] = useState(0);
@@ -137,6 +144,17 @@ function DeliveryWorkshop<T extends string>({
         <strong>{current.status}</strong>
         <p>{current.detail}</p>
       </div>
+      {compare && step > 0 && (
+        <div className="architecture-provider-node">
+          <strong>Compare modeled strategies</strong>
+          {choices.map(([id, name]) => (
+            <p key={id}>
+              {name}: {compare(id)}
+              {id === policy ? " (selected)" : ""}
+            </p>
+          ))}
+        </div>
+      )}
       <div className="story-action-row">
         <button
           type="button"
@@ -209,6 +227,10 @@ export function CompressionDeliveryLab() {
         ["br", "Brotli"],
       ]}
       build={compressionTrace}
+      compare={(policy) => {
+        const plan = compressionPlan(policy);
+        return plan.deliveredKiB + " KiB · " + plan.ms + " ms transfer";
+      }}
       person="asha"
     />
   );
@@ -227,6 +249,16 @@ export function BundleGraphLab() {
         ["unsafe", "Incorrect side-effect removal"],
       ]}
       build={bundleTrace}
+      compare={(policy) => {
+        const plan = bundlePlan(policy);
+        return (
+          plan.initial +
+          " KiB initial · " +
+          plan.later +
+          " KiB deferred · " +
+          (plan.styled ? "Theme retained" : "Theme missing")
+        );
+      }}
       person="ravi"
     />
   );
@@ -244,6 +276,16 @@ export function ResourcePriorityLab() {
         ["overprefetch", "Prefetch too early"],
       ]}
       build={priorityTrace}
+      compare={(policy) => {
+        const plan = resourceSchedule(policy);
+        return (
+          "Main image ready at " +
+          plan.heroReady +
+          " ms · " +
+          plan.unused +
+          " KiB optional next-page transfer"
+        );
+      }}
       person="asha"
     />
   );
@@ -263,6 +305,10 @@ export function MediaDeliveryLab() {
         ["optimized", "Phone · image and font optimized"],
       ]}
       build={mediaTrace}
+      compare={(policy) => {
+        const plan = mediaPlan(policy);
+        return plan.image.width + "px image · " + plan.total + " KiB image and font";
+      }}
       person="asha"
     />
   );
@@ -296,6 +342,15 @@ export function DeliveryScaleLab() {
         ["optimized", "Optimize assets and optional scripts"],
       ]}
       build={scaleTrace}
+      compare={(policy) => {
+        const plan = scalePlan(policy);
+        return (
+          plan.originRequests.toLocaleString("en-US") +
+          " origin requests · " +
+          plan.browserGB.toFixed(2) +
+          " GB to browsers"
+        );
+      }}
       person="ravi"
     />
   );

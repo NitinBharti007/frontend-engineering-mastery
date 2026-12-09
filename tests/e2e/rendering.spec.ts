@@ -108,6 +108,7 @@ async function exerciseNavigation(lab: Locator) {
   await lab.getByRole("button", { name: "Open task", exact: true }).click();
   await lab.getByRole("button", { name: "Back", exact: true }).click();
   await expect(lab.getByRole("status")).toContainText("Position 480px");
+  await expect(lab.getByRole("status")).toContainText("reused the saved position");
   await lab.getByRole("button", { name: "Forward", exact: true }).click();
   await expect(lab.getByRole("status")).toContainText("Position 0px");
   await lab.getByRole("button", { name: "Open direct task URL" }).click();
@@ -123,6 +124,7 @@ test("all rendering strategies and recovery paths produce their documented state
   const strategy = page.getByRole("region", { name: "Rendering strategy lab" });
   await advance(strategy, 4);
   await expect(strategy.getByRole("status")).toContainText("Product interactive");
+  await expect(strategy.getByText("Other strategies at this step", { exact: true })).toBeVisible();
   await strategy.getByRole("button", { name: "Static generation" }).click();
   await advance(strategy, 1);
   await expect(strategy.getByText("Keyboard · ₹1299", { exact: true })).toBeVisible();

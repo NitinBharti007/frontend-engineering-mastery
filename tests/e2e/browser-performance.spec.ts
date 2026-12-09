@@ -108,6 +108,9 @@ test("browser performance workshops demonstrate each repair", async ({ page }) =
   await thread.getByRole("button", { name: "120 Hz" }).click();
   await thread.getByRole("button", { name: "Reveal timeline" }).click();
   await expect(thread.getByRole("status")).toContainText("10 ms");
+  await expect(thread.getByRole("status")).toContainText(
+    "60 ms less modeled click-to-display delay",
+  );
   await expect(
     thread.getByText("Display refresh interval: 8.33 ms", { exact: true }),
   ).toBeVisible();
@@ -118,6 +121,7 @@ test("browser performance workshops demonstrate each repair", async ({ page }) =
     await memory.getByRole("button", { name: "Close editor" }).click();
   }
   await expect(memory.getByRole("status")).toContainText("Retained closed-editor objects: 6");
+  await expect(memory.getByRole("status")).toContainText("Closed sessions: 2");
   await memory.getByRole("button", { name: "Release references" }).click();
   await memory.getByRole("button", { name: "Open editor" }).click();
   await memory.getByRole("button", { name: "Close editor" }).click();
