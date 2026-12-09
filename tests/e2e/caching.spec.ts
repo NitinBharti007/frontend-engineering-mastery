@@ -83,12 +83,14 @@ for (const width of [320, 360, 390, 480, 768, 1024, 1280, 1920, 2560]) {
     await expect(next).toHaveCSS("outline-style", "solid");
     for (let step = 0; step < 4; step++) await next.press("Enter");
     await expect(refresh.getByRole("status")).toContainText("Expired · Reload required");
+    await expect(refresh.getByRole("status")).toContainText("Time since last successful read: 46 seconds");
     await expectControlsFit(refresh);
 
     const keys = page.getByRole("region", { name: "Cache key lab" });
     await keys.getByRole("button", { name: "Open Alpha task" }).click();
     await keys.getByRole("button", { name: "Open Beta task" }).click();
     await expect(keys.getByRole("status")).toContainText("Wrong workspace data");
+    await expect(keys.getByRole("status")).toContainText("Expected task: Plan beta release");
     await keys.getByRole("button", { name: "Workspace-scoped key" }).click();
     await keys.getByRole("button", { name: "Open Alpha task" }).click();
     await keys.getByRole("button", { name: "Open Beta task" }).click();
@@ -112,6 +114,7 @@ for (const width of [320, 360, 390, 480, 768, 1024, 1280, 1920, 2560]) {
       await eviction.getByRole("button", { name: "Open task " + key }).click();
     }
     await expect(eviction.getByRole("status")).toContainText("Evicted task B");
+    await expect(eviction.getByRole("status")).toContainText("Task B was least recently used");
     await expectControlsFit(eviction);
     const experiment = page.getByRole("region", { name: "JavaScript experiment" });
     await experiment.getByRole("button", { name: "Run code" }).click();

@@ -97,6 +97,21 @@ function MutationWorkshop<T extends string>({
         <strong>{current.status}</strong>
         <p>{current.detail}</p>
       </div>
+      {step === frames.length - 1 && (
+          <div className="architecture-provider-node">
+            <strong>Compare final outcomes</strong>
+            {choices.map(([id, text]) => {
+              const comparison = build(id);
+              const final = comparison[comparison.length - 1];
+              return (
+                <p key={id}>
+                  {text}: {final.status}
+                  {id === policy ? " (selected)" : ""}
+                </p>
+              );
+            })}
+          </div>
+      )}
       <div className="story-action-row">
         <button
           type="button"

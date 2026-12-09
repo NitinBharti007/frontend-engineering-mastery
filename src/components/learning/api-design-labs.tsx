@@ -248,7 +248,28 @@ export function ApiWorkspaceLab() {
         </div>
         <div className="architecture-provider-node" role="status">
           <strong>{response ? "HTTP " + response.status : "No response yet"}</strong>
-          {response && <Payload value={response.body} />}
+          {response && (
+            <>
+              <Payload value={response.body} />
+              <p>
+                {response.status === 200
+                  ? method === "POST"
+                    ? "Move accepted. The board now contains the new revision."
+                    : "Read accepted. No task was changed."
+                  : response.status === 409
+                    ? "Read the latest task revision before deciding whether to retry."
+                    : response.status === 403
+                      ? "The signed-in role cannot move tasks. Changing JSON will not grant permission."
+                      : response.status === 401
+                        ? "Sign in before trying again."
+                        : response.status === 400
+                          ? "Correct the request body before retrying."
+                          : response.status === 405
+                            ? "Choose a supported HTTP method for this resource."
+                            : "Check the task identifier before retrying."}
+              </p>
+            </>
+          )}
         </div>
         <div className="story-insight">
           <strong>Authoritative simulated board</strong>
@@ -338,6 +359,14 @@ export function ApiPayloadLab() {
             ))}
             <div className="story-insight">
               <strong>Keyboard · Rs. {result.row.priceInPaise / 100}</strong>
+              <p>
+                Screen-shaped baseline: {comparePayloads("fit").bytes} body bytes in one response.
+                {mode === "over"
+                  ? " Extra body bytes: " + (result.bytes - comparePayloads("fit").bytes) + "."
+                  : mode === "under"
+                    ? " Extra request: 1, even though the total body size is small."
+                    : " No extra request or unused product details."}
+              </p>
               <p>
                 {mode === "over"
                   ? "Unused details traveled with the response."
@@ -464,6 +493,11 @@ export function ApiIntegrationLab() {
                   ? "One browser request does not remove the two upstream operations."
                   : "The browser coordinates the two independent results."}
               </p>
+              <p>
+                {result.partial
+                  ? "Keep the task list visible and show a recovery action for missing member data."
+                  : "Both services returned data; the task list and member names can be displayed."}
+              </p>
             </div>
           </>
         ) : (
@@ -562,6 +596,17 @@ export function ApiContractLab() {
           </p>
         )}
         {error && <p>{error}</p>}
+        {checked && (
+          <p>
+            {selected === 1
+              ? 'The revision must be a number, not the string "1". Do not render an invalid card.'
+              : selected === 2
+                ? "A required title is missing. Ask for valid data instead of rendering a blank card."
+                : selected === 3
+                  ? "The parser keeps the required fields and ignores the additional color field."
+                  : "Every required field has the expected type and value."}
+          </p>
+        )}
       </div>
       <div className="story-action-row">
         <button type="button" className={primary} onClick={() => setChecked(true)}>
