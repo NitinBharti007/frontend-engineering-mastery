@@ -186,7 +186,13 @@ export function LocaleNegotiationLab() {
         </strong>
         <p>
           Source: {result.source}.{" "}
-          {result.source === "url" ? "The supported explicit route takes priority. " : result.source === "saved" ? "The saved preference takes priority over browser tags. " : result.source === "default" ? "No supported preference was found. " : "Browser preferences supplied the match. "}
+          {result.source === "url"
+            ? "The supported explicit route takes priority. "
+            : result.source === "saved"
+              ? "The saved preference takes priority over browser tags. "
+              : result.source === "default"
+                ? "No supported preference was found. "
+                : "Browser preferences supplied the match. "}
           {result.requested && result.requested !== result.locale
             ? "Requested " + result.requested + "; applied configured language fallback."
             : "Used a supported locale."}
@@ -265,7 +271,9 @@ export function MessageCatalogLab() {
           {resolved.fallback
             ? "Missing translation · fallback to " + resolved.locale
             : "Catalog match · " + resolved.locale}
-          {resolved.fallback ? " · The key is unchanged; only the message language falls back." : " · The requested catalog supplies this key."}
+          {resolved.fallback
+            ? " · The key is unchanged; only the message language falls back."
+            : " · The requested catalog supplies this key."}
         </p>
       </div>
       <Insight title="The rendered language follows the message">
@@ -345,7 +353,11 @@ export function PluralRulesLab() {
         </div>
       </div>
       <p className="story-insight" role="status">
-        Selected category: {result.category}. {kind === "cardinal" ? "The count selects a quantity form." : "The rank selects an ordinal form."} The locale determines which category applies.
+        Selected category: {result.category}.{" "}
+        {kind === "cardinal"
+          ? "The count selects a quantity form."
+          : "The rank selects an ordinal form."}{" "}
+        The locale determines which category applies.
       </p>
       <Reset
         onReset={() => {
@@ -407,7 +419,8 @@ export function NumberFormattingLab() {
         ))}
       </div>
       <p role="status" className="story-insight">
-        Display: {locale} · Currency: {currency} · Same numeric input. Formatting changes separators and currency display, not the stored amount or exchange rate.
+        Display: {locale} · Currency: {currency} · Same numeric input. Formatting changes separators
+        and currency display, not the stored amount or exchange rate.
       </p>
       <Reset
         onReset={() => {
@@ -485,7 +498,8 @@ export function TimeZoneLab() {
         </div>
       </div>
       <p role="status" className="story-insight">
-        Selected clock: {selected.wallTime} in {zone}. The stored instant did not change. Compare the UTC clock ({utc.wallTime}) with the selected wall time for this instant.
+        Selected clock: {selected.wallTime} in {zone}. The stored instant did not change. Compare
+        the UTC clock ({utc.wallTime}) with the selected wall time for this instant.
       </p>
       <Reset
         onReset={() => {
@@ -579,7 +593,8 @@ export function DirectionLayoutLab() {
       </div>
       <p role="status" className="story-insight">
         {locale} · {direction === "rtl" ? "Right-to-left" : "Left-to-right"} ·{" "}
-        {saved ? "Draft saved locally." : "Draft not saved."} {direction === "rtl" ? "Logical start is on the right." : "Logical start is on the left."}
+        {saved ? "Draft saved locally." : "Draft not saved."}{" "}
+        {direction === "rtl" ? "Logical start is on the right." : "Logical start is on the left."}
       </p>
       <Reset
         onReset={() => {
@@ -766,7 +781,13 @@ export function LanguageSwitchLab() {
       <p role="status" className="story-insight">
         {state.notice}
       </p>
-      <p>Active language: {state.active}. {state.active === state.saved ? "The saved preference matches the active interface." : "The saved preference differs from the active interface."} Pending requests: {state.pending.length}.</p>
+      <p>
+        Active language: {state.active}.{" "}
+        {state.active === state.saved
+          ? "The saved preference matches the active interface."
+          : "The saved preference differs from the active interface."}{" "}
+        Pending requests: {state.pending.length}.
+      </p>
       <Reset onReset={() => setState(initialSwitch)} />
     </Workshop>
   );
@@ -836,7 +857,10 @@ export function LocalizedDeliveryLab() {
       </div>
       <p role="status" className="story-insight">
         {notice} · {Object.keys(cache).length} cached{" "}
-        {Object.keys(cache).length === 1 ? "entry" : "entries"}. {Object.hasOwn(cache, key) ? "The current locale and version have an exact cached match." : "The current locale and version need a catalog load."}
+        {Object.keys(cache).length === 1 ? "entry" : "entries"}.{" "}
+        {Object.hasOwn(cache, key)
+          ? "The current locale and version have an exact cached match."
+          : "The current locale and version need a catalog load."}
       </p>
       <Reset
         onReset={() => {

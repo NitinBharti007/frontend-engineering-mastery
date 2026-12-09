@@ -288,7 +288,10 @@ export function KeyboardTabsLab() {
         title={"Focused tab: " + tabLabels[focused] + " · Selected tab: " + tabLabels[selected]}
       >
         <p>
-          {focused === selected ? "Focus and selection agree." : "Focus moved without changing the visible panel."} Arrow navigation changes the roving tab stop; native button activation changes the
+          {focused === selected
+            ? "Focus and selection agree."
+            : "Focus moved without changing the visible panel."}{" "}
+          Arrow navigation changes the roving tab stop; native button activation changes the
           selected panel.
         </p>
       </Insight>
@@ -375,7 +378,10 @@ export function ModalFocusLab() {
       </dialog>
       <Insight title={message}>
         <p>
-          {message === "Dialog open" ? "Focus starts on Cancel, the non-destructive action." : "The invoking button is available again."} Native showModal makes the rest of the document inert to interaction while the modal is
+          {message === "Dialog open"
+            ? "Focus starts on Cancel, the non-destructive action."
+            : "The invoking button is available again."}{" "}
+          Native showModal makes the rest of the document inert to interaction while the modal is
           open. This lab explicitly restores the invoking control when the dialog closes.
         </p>
       </Insight>
@@ -491,7 +497,10 @@ export function ActionMenuLab() {
       </div>
       <Insight title={message}>
         <p>
-          {open ? "The active command is " + menuItems[active] + "." : "The menu is closed; its commands are not available for navigation."} Menu commands share the same composite keyboard contract. Ordinary navigation often works
+          {open
+            ? "The active command is " + menuItems[active] + "."
+            : "The menu is closed; its commands are not available for navigation."}{" "}
+          Menu commands share the same composite keyboard contract. Ordinary navigation often works
           better with normal links and disclosure buttons.
         </p>
       </Insight>
@@ -616,8 +625,11 @@ export function AccessibleComboboxLab() {
       </div>
       <Insight title={activeOption ? "Active option: " + activeOption.label : "No active option"}>
         <p>
-          {selected ? "Chosen task: " + selected + "." : "No task selected."} {activeOption ? " DOM focus stays on the input while the option is active." : " No option is referenced by the input."} The model does not
-          submit or fetch data.
+          {selected ? "Chosen task: " + selected + "." : "No task selected."}{" "}
+          {activeOption
+            ? " DOM focus stays on the input while the option is active."
+            : " No option is referenced by the input."}{" "}
+          The model does not submit or fetch data.
         </p>
       </Insight>
       <Reset
@@ -689,7 +701,10 @@ export function LiveAnnouncementLab() {
       </div>
       <Insight title={"Operation state: " + state}>
         <p>
-          {state === "idle" ? "The region is already present before an update." : "The operation changed the text in the same status region."} Role status provides a polite live region. Use assertive alerts sparingly for urgent
+          {state === "idle"
+            ? "The region is already present before an update."
+            : "The operation changed the text in the same status region."}{" "}
+          Role status provides a polite live region. Use assertive alerts sparingly for urgent
           information; do not announce every harmless visual update. This is not a screen-reader
           output recording.
         </p>
@@ -749,7 +764,10 @@ export function ContrastInspectionLab() {
       </div>
       <Insight title="Scope of this calculation">
         <p>
-          {result.passes ? "The selected pair passes this text-size criterion." : "The selected pair needs more contrast for this text-size criterion."} These are opaque sRGB color pairs, not a full accessibility score. Real rendered text,
+          {result.passes
+            ? "The selected pair passes this text-size criterion."
+            : "The selected pair needs more contrast for this text-size criterion."}{" "}
+          These are opaque sRGB color pairs, not a full accessibility score. Real rendered text,
           focus indicators, state distinctions and graphical controls require separate evaluation.
         </p>
       </Insight>
@@ -825,8 +843,12 @@ export function ReflowMotionLab() {
       </div>
       <Insight title={done ? "Task complete" : "Task pending"}>
         <p>
-          The sample requests {width}px width and {scale}% text size. Motion is {motion === "on" ? "enabled in the sample unless the system requests reduced motion" : "disabled in the sample"}. State is conveyed through text, not motion or color alone. A 200% local text sample is not
-          a substitute for testing actual browser zoom, reflow and user text spacing.
+          The sample requests {width}px width and {scale}% text size. Motion is{" "}
+          {motion === "on"
+            ? "enabled in the sample unless the system requests reduced motion"
+            : "disabled in the sample"}
+          . State is conveyed through text, not motion or color alone. A 200% local text sample is
+          not a substitute for testing actual browser zoom, reflow and user text spacing.
         </p>
       </Insight>
       <Reset
@@ -973,8 +995,10 @@ export function AccessibleErrorSummaryLab() {
       </form>
       <Insight title="Client validation is a recovery aid">
         <p>
-          {Number(Boolean(errors.email)) + Number(Boolean(errors.role))} fields currently have validation errors. The email rule is a small teaching fixture, not complete email deliverability validation.
-          The service must still validate and authorize a real invitation.
+          {Number(Boolean(errors.email)) + Number(Boolean(errors.role))} fields currently have
+          validation errors. The email rule is a small teaching fixture, not complete email
+          deliverability validation. The service must still validate and authorize a real
+          invitation.
         </p>
       </Insight>
       <Reset

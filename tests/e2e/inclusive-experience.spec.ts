@@ -105,7 +105,9 @@ test("manual activation tabs separate selection and focus and restore the select
   await expect(activity).toBeFocused();
   await expect(overview).toHaveAttribute("aria-selected", "true");
   await expect(activity).toHaveAttribute("aria-selected", "false");
-  await expect(lab.getByText("Focus moved without changing the visible panel.", { exact: false })).toBeVisible();
+  await expect(
+    lab.getByText("Focus moved without changing the visible panel.", { exact: false }),
+  ).toBeVisible();
   await expect(activity).toHaveAttribute("tabindex", "0");
   await expect(lab.getByRole("tabpanel", { name: "Overview" })).toBeVisible();
   await activity.press("Enter");
