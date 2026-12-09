@@ -309,6 +309,12 @@ export function RenderingChangeLab() {
             ? "Typical work: " + path.stages.join(" → ")
             : "Choose a property and apply it. The diagram shows a layout box and visual position separately."}
         </p>
+        {changed && (
+          <p>
+            Card B layout moved by {size - path.before} CSS pixels. Card A visual translation:{" "}
+            {translation} CSS pixels.
+          </p>
+        )}
       </div>
       <div className="story-action-row">
         <button
@@ -415,6 +421,11 @@ export function LayoutReadWriteLab() {
             ? "Both strategies reach the same sizes. Grouping reduces repeated opportunities for forced layout; confirm actual layout work in a performance recording."
             : "Only the small sample region is changed; no artificial delay is added."}
         </p>
+        {result && (
+          <p>
+            Compared with alternating writes and reads: {readAfterWriteGroups(layoutOperations("alternating")) - result.groups} fewer read-after-write groups.
+          </p>
+        )}
       </div>
       <div className="story-action-row">
         <button type="button" className={primary} onClick={run}>
@@ -548,6 +559,12 @@ export function MainThreadLab() {
             ? "Total work is unchanged. The model assumes the click is prioritized at the first yield; a real scheduler and actual frame presentation can differ. This is not an INP measurement."
             : "Choose a work strategy, then reveal its timeline."}
         </p>
+        {shown && (
+          <p>
+            Compared with one long task: {workSchedule("blocking").latency - schedule.latency} ms less modeled click-to-display delay.
+            The longest work chunk spans approximately {(schedule.longest / interval).toFixed(1)} refresh intervals.
+          </p>
+        )}
       </div>
       <div className="story-action-row">
         <button type="button" className={primary} onClick={() => setShown(true)}>
@@ -621,6 +638,9 @@ export function MemoryLifecycleLab() {
       </div>
       <div className="story-insight" role="status">
         <strong>Retained closed-editor objects: {state.retained}</strong>
+        <p>
+          Closed sessions: {state.visits - (state.active ? 1 : 0)}. Objects still referenced (open and closed editors): {state.retained + (state.active ? 3 : 0)}.
+        </p>
         <p>
           {mode === "retain"
             ? "An external owner keeps references after close."
@@ -709,6 +729,11 @@ export function WebVitalsLab() {
       <div className="story-insight" role="status">
         <strong>{good} of 3 metrics meet the good thresholds</strong>
         <p>
+          {good === 3
+            ? "All three example targets are met."
+            : "Still outside the good range: " + metrics.filter(({ id }) => gradeVital(id, percentile75(visits[id])) !== "Good").map(({ id }) => id.toUpperCase()).join(", ") + "."}
+        </p>
+        <p>
           Good: LCP ≤ 2500 ms; INP ≤ 200 ms; CLS ≤ 0.1. The field method evaluates a larger real
           sample and separates mobile and desktop.
         </p>
@@ -761,6 +786,11 @@ export function PerformanceBudgetLab() {
               Measured fixture: {row.actual} {row.unit} · Maximum: {row.limit} {row.unit}
             </p>
             <p>{row.passed ? "Within budget" : "Over budget"}</p>
+            <p>
+              {row.passed
+                ? "Remaining budget: " + Number((row.limit - row.actual).toFixed(2)) + " " + row.unit
+                : "Over by: " + Number((row.actual - row.limit).toFixed(2)) + " " + row.unit}
+            </p>
           </div>
         ))}
       </div>

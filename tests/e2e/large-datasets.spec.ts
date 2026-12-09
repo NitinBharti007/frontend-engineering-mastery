@@ -88,6 +88,7 @@ test("large dataset workshops preserve query identity and continuation", async (
   await status(filter, "Transferred records: 8");
   await click(filter, "Filter on server");
   await status(filter, "Transferred records: 3");
+  await status(filter, "5 fewer records transferred");
   await expect(filter.getByRole("listitem")).toHaveCount(3);
   await expect(filter.getByRole("listitem").first()).toContainText("8 · Design search");
   await click(filter, "Done tasks");
@@ -150,6 +151,7 @@ test("large dataset workshops preserve query identity and continuation", async (
   await status(retention, "600 KiB");
   await click(retention, "Keep latest 150 records");
   await status(retention, "150 KiB");
+  await status(retention, "450 KiB estimated payload avoided");
   await expect(
     retention.getByText("Retained task IDs: 451–600 · Evicted: 450", { exact: true }),
   ).toBeVisible();
@@ -174,6 +176,7 @@ test("real virtual list bounds mounted rows, supports native scrolling and handl
     el.scrollTop = 4000;
   });
   await expect(summary).toContainText("Visible tasks: 101–106");
+  await expect(summary).toContainText("9990 logical rows are not mounted");
   await expect(rows).toHaveCount(10);
   await expect(rows.first()).toHaveAttribute("aria-posinset", "99");
   await expect(rows.first()).toHaveAttribute("aria-setsize", "10000");

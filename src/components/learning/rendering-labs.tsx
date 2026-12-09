@@ -124,6 +124,19 @@ function TraceWorkshop<T extends string>({
         <strong>{frame.status}</strong>
         <p>{frame.detail}</p>
       </div>
+      {step > 0 && (
+        <div className="architecture-provider-node">
+          <strong>Other strategies at this step</strong>
+          {choices.filter(([id]) => id !== policy).map(([id, name]) => {
+            const alternative = build(id)[step];
+            return (
+              <p key={id}>
+                {name}: {alternative.status}. {alternative.browser.join(" · ")}
+              </p>
+            );
+          })}
+        </div>
+      )}
       <div className="story-action-row">
         <button
           type="button"
@@ -255,7 +268,11 @@ export function HydrationLab() {
         <p>
           {mismatch
             ? "The model refuses activation so you can inspect the problem. Actual React recovery depends on the mismatch."
-            : "The local count is not a remote task mutation."}
+            : ready
+              ? "Matching markup allowed the counter to activate. The local count is not a remote task mutation."
+              : state.phase === "html"
+                ? "The server content is readable, but the custom counter is disabled until behavior attaches."
+                : "Deliver the HTML first; the count is not visible yet."}
         </p>
       </div>
       <div className="story-action-row">
@@ -439,6 +456,17 @@ export function NavigationHistoryLab() {
         <strong>{state.status}</strong>
         <p>
           History entry {state.index + 1} of {state.entries.length} · Position {state.scroll}px
+        </p>
+        <p>
+          {state.status === "History position restored"
+            ? "Back or Forward reused the saved position for this history entry."
+            : state.status === "History visited · Reset to top"
+              ? "This policy discarded the saved display position when visiting the entry."
+              : state.status === "Current history entry replaced"
+                ? "Replace changed the current address without adding a new history entry."
+                : state.status === "New history entry pushed"
+                  ? "Push added a new entry; Back can return to the previous address."
+                  : "The shareable URL and the entry's scroll position are separate."}
         </p>
       </div>
     </section>

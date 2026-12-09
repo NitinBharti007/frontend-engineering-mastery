@@ -181,6 +181,9 @@ export function DatasetFilterLab() {
           {plan.matches} matching tasks; {plan.rows.length} shown. Equal creation values use task ID
           as a tie-breaker.
         </p>
+        <p>
+          Compared with client filtering: {filterPlan(query, "client").transferred - plan.transferred} fewer records transferred.
+        </p>
       </Result>
       <Reset
         onReset={() => {
@@ -538,6 +541,10 @@ export function FixedVirtualListLab() {
           Visible tasks: {visibleStart + 1}–{visibleEnd} · Mounted task range: {start + 1}–{end}
         </p>
         <p>
+          {total - (end - start)} logical rows are not mounted.{" "}
+          {mode === "all" ? "Every logical row has a DOM row." : "The other records can remain in data without needing a DOM row."}
+        </p>
+        <p>
           {paged
             ? "Page size: six records."
             : "Logical scroll height: " +
@@ -711,6 +718,13 @@ export function VariableHeightLab() {
           </p>
         ) : (
           <p>Predict the new anchor offset, then run.</p>
+        )}
+        {result && (
+          <p>
+            {result.first === 4
+              ? "The reader kept Task 4 in view."
+              : "The earlier row expanded and displaced the reader's original anchor."}
+          </p>
         )}
       </Result>
       <div className="story-action-row">
@@ -967,6 +981,7 @@ export function ChartAggregationLab() {
         }
       >
         <p>
+          Displayed groups: {values.length} of {readings.length} original samples.
           Original maximum: 30 ms.{" "}
           {mode === "mean"
             ? "The first average is 11.25 ms; it hides the 30 ms sample."
@@ -1030,6 +1045,9 @@ export function DatasetRetentionLab() {
         </p>
       </div>
       <Result title={"Estimated retained payload: " + plan.payloadKiB + " KiB"}>
+        <p>
+          Compared with retaining all loaded records: {retentionPlan("retain", pages).payloadKiB - plan.payloadKiB} KiB estimated payload avoided.
+        </p>
         <p>
           {plan.evicted
             ? "Older cached rows need a reload or lookup to revisit. Eviction does not delete authoritative records. Preserve drafts and selected IDs separately."

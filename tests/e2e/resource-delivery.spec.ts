@@ -137,6 +137,7 @@ test("resource delivery workshops compare successes, failures and recovery", asy
   await compression.getByRole("button", { name: "Gzip", exact: true }).click();
   await advance(compression, 1);
   await expect(compression.getByRole("status")).toContainText("360 ms");
+  await expect(compression.getByText("Compare modeled strategies", { exact: true })).toBeVisible();
   await advance(compression, 1);
   await expect(compression.getByRole("status")).toContainText("Original content recovered");
 
