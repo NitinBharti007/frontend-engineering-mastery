@@ -115,7 +115,9 @@ test("mutation workshops reproduce and repair every failure path", async ({ page
   await advance(feedback, 1);
   await expect(feedback.getByRole("status")).toContainText("Confirmed state restored");
   await expect(feedback.getByText("Compare final outcomes", { exact: true })).toBeVisible();
-  await expect(feedback.getByText("Lost response: Confirmed state restored (selected)", { exact: true })).toBeVisible();
+  await expect(
+    feedback.getByText("Lost response: Confirmed state restored (selected)", { exact: true }),
+  ).toBeVisible();
 
   for (const scenario of scenarios) {
     const lab = page.getByRole("region", { name: scenario.lab, exact: true });

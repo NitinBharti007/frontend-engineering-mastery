@@ -83,7 +83,9 @@ for (const width of [320, 360, 390, 480, 768, 1024, 1280, 1920, 2560]) {
     await expect(next).toHaveCSS("outline-style", "solid");
     for (let step = 0; step < 4; step++) await next.press("Enter");
     await expect(refresh.getByRole("status")).toContainText("Expired · Reload required");
-    await expect(refresh.getByRole("status")).toContainText("Time since last successful read: 46 seconds");
+    await expect(refresh.getByRole("status")).toContainText(
+      "Time since last successful read: 46 seconds",
+    );
     await expectControlsFit(refresh);
 
     const keys = page.getByRole("region", { name: "Cache key lab" });

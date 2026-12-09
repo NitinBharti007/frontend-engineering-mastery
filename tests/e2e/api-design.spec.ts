@@ -27,7 +27,9 @@ for (const width of [320, 360, 390, 768, 1280]) {
     await workspace.getByLabel("Simulated identity").selectOption("viewer");
     await send.click();
     await expect(workspace.getByRole("status")).toContainText("HTTP 403");
-    await expect(workspace.getByRole("status")).toContainText("Changing JSON will not grant permission");
+    await expect(workspace.getByRole("status")).toContainText(
+      "Changing JSON will not grant permission",
+    );
     await workspace.getByRole("button", { name: "Reset workshop" }).click();
     await workspace.getByLabel("Operation").selectOption("POST /tasks/t-1/move");
     await workspace.getByLabel("JSON request body").fill("{");

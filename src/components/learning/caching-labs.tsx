@@ -403,7 +403,9 @@ export function CacheKeyLab() {
         </p>
         <p>
           {mismatch && state.workspace
-            ? "Expected task: " + workspaceTask(state.workspace) + ". The reused key returned another workspace's record."
+            ? "Expected task: " +
+              workspaceTask(state.workspace) +
+              ". The reused key returned another workspace's record."
             : state.workspace
               ? state.hit
                 ? "This lookup reused the stored entry instead of reading the origin."
