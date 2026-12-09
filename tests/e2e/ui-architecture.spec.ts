@@ -108,6 +108,7 @@ test("headless disclosure preserves independent semantic relationships and keybo
   await help.focus();
   await help.press("Space");
   await status(lab, "Task details: open · Filter help: open");
+  await status(lab, "2 of 2 panels are open");
   await help.press("Space");
   await expect(help).toHaveAttribute("aria-expanded", "false");
   await expect(lab.getByText("Choose Open tasks to hide completed tasks.")).toBeHidden();
