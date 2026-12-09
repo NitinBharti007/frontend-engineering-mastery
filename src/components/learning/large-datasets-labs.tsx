@@ -182,7 +182,8 @@ export function DatasetFilterLab() {
           as a tie-breaker.
         </p>
         <p>
-          Compared with client filtering: {filterPlan(query, "client").transferred - plan.transferred} fewer records transferred.
+          Compared with client filtering:{" "}
+          {filterPlan(query, "client").transferred - plan.transferred} fewer records transferred.
         </p>
       </Result>
       <Reset
@@ -542,7 +543,9 @@ export function FixedVirtualListLab() {
         </p>
         <p>
           {total - (end - start)} logical rows are not mounted.{" "}
-          {mode === "all" ? "Every logical row has a DOM row." : "The other records can remain in data without needing a DOM row."}
+          {mode === "all"
+            ? "Every logical row has a DOM row."
+            : "The other records can remain in data without needing a DOM row."}
         </p>
         <p>
           {paged
@@ -981,8 +984,8 @@ export function ChartAggregationLab() {
         }
       >
         <p>
-          Displayed groups: {values.length} of {readings.length} original samples.
-          Original maximum: 30 ms.{" "}
+          Displayed groups: {values.length} of {readings.length} original samples. Original maximum:
+          30 ms.{" "}
           {mode === "mean"
             ? "The first average is 11.25 ms; it hides the 30 ms sample."
             : mode === "range"
@@ -1046,7 +1049,9 @@ export function DatasetRetentionLab() {
       </div>
       <Result title={"Estimated retained payload: " + plan.payloadKiB + " KiB"}>
         <p>
-          Compared with retaining all loaded records: {retentionPlan("retain", pages).payloadKiB - plan.payloadKiB} KiB estimated payload avoided.
+          Compared with retaining all loaded records:{" "}
+          {retentionPlan("retain", pages).payloadKiB - plan.payloadKiB} KiB estimated payload
+          avoided.
         </p>
         <p>
           {plan.evicted

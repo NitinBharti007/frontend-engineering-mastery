@@ -127,14 +127,16 @@ function TraceWorkshop<T extends string>({
       {step > 0 && (
         <div className="architecture-provider-node">
           <strong>Other strategies at this step</strong>
-          {choices.filter(([id]) => id !== policy).map(([id, name]) => {
-            const alternative = build(id)[step];
-            return (
-              <p key={id}>
-                {name}: {alternative.status}. {alternative.browser.join(" · ")}
-              </p>
-            );
-          })}
+          {choices
+            .filter(([id]) => id !== policy)
+            .map(([id, name]) => {
+              const alternative = build(id)[step];
+              return (
+                <p key={id}>
+                  {name}: {alternative.status}. {alternative.browser.join(" · ")}
+                </p>
+              );
+            })}
         </div>
       )}
       <div className="story-action-row">

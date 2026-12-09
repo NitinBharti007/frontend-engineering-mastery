@@ -108,7 +108,9 @@ test("browser performance workshops demonstrate each repair", async ({ page }) =
   await thread.getByRole("button", { name: "120 Hz" }).click();
   await thread.getByRole("button", { name: "Reveal timeline" }).click();
   await expect(thread.getByRole("status")).toContainText("10 ms");
-  await expect(thread.getByRole("status")).toContainText("60 ms less modeled click-to-display delay");
+  await expect(thread.getByRole("status")).toContainText(
+    "60 ms less modeled click-to-display delay",
+  );
   await expect(
     thread.getByText("Display refresh interval: 8.33 ms", { exact: true }),
   ).toBeVisible();

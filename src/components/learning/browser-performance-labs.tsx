@@ -423,7 +423,9 @@ export function LayoutReadWriteLab() {
         </p>
         {result && (
           <p>
-            Compared with alternating writes and reads: {readAfterWriteGroups(layoutOperations("alternating")) - result.groups} fewer read-after-write groups.
+            Compared with alternating writes and reads:{" "}
+            {readAfterWriteGroups(layoutOperations("alternating")) - result.groups} fewer
+            read-after-write groups.
           </p>
         )}
       </div>
@@ -561,8 +563,9 @@ export function MainThreadLab() {
         </p>
         {shown && (
           <p>
-            Compared with one long task: {workSchedule("blocking").latency - schedule.latency} ms less modeled click-to-display delay.
-            The longest work chunk spans approximately {(schedule.longest / interval).toFixed(1)} refresh intervals.
+            Compared with one long task: {workSchedule("blocking").latency - schedule.latency} ms
+            less modeled click-to-display delay. The longest work chunk spans approximately{" "}
+            {(schedule.longest / interval).toFixed(1)} refresh intervals.
           </p>
         )}
       </div>
@@ -639,7 +642,8 @@ export function MemoryLifecycleLab() {
       <div className="story-insight" role="status">
         <strong>Retained closed-editor objects: {state.retained}</strong>
         <p>
-          Closed sessions: {state.visits - (state.active ? 1 : 0)}. Objects still referenced (open and closed editors): {state.retained + (state.active ? 3 : 0)}.
+          Closed sessions: {state.visits - (state.active ? 1 : 0)}. Objects still referenced (open
+          and closed editors): {state.retained + (state.active ? 3 : 0)}.
         </p>
         <p>
           {mode === "retain"
@@ -731,7 +735,12 @@ export function WebVitalsLab() {
         <p>
           {good === 3
             ? "All three example targets are met."
-            : "Still outside the good range: " + metrics.filter(({ id }) => gradeVital(id, percentile75(visits[id])) !== "Good").map(({ id }) => id.toUpperCase()).join(", ") + "."}
+            : "Still outside the good range: " +
+              metrics
+                .filter(({ id }) => gradeVital(id, percentile75(visits[id])) !== "Good")
+                .map(({ id }) => id.toUpperCase())
+                .join(", ") +
+              "."}
         </p>
         <p>
           Good: LCP ≤ 2500 ms; INP ≤ 200 ms; CLS ≤ 0.1. The field method evaluates a larger real
@@ -788,7 +797,10 @@ export function PerformanceBudgetLab() {
             <p>{row.passed ? "Within budget" : "Over budget"}</p>
             <p>
               {row.passed
-                ? "Remaining budget: " + Number((row.limit - row.actual).toFixed(2)) + " " + row.unit
+                ? "Remaining budget: " +
+                  Number((row.limit - row.actual).toFixed(2)) +
+                  " " +
+                  row.unit
                 : "Over by: " + Number((row.actual - row.limit).toFixed(2)) + " " + row.unit}
             </p>
           </div>

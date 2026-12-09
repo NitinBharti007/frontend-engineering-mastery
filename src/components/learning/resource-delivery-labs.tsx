@@ -149,7 +149,8 @@ function DeliveryWorkshop<T extends string>({
           <strong>Compare modeled strategies</strong>
           {choices.map(([id, name]) => (
             <p key={id}>
-              {name}: {compare(id)}{id === policy ? " (selected)" : ""}
+              {name}: {compare(id)}
+              {id === policy ? " (selected)" : ""}
             </p>
           ))}
         </div>
@@ -250,7 +251,13 @@ export function BundleGraphLab() {
       build={bundleTrace}
       compare={(policy) => {
         const plan = bundlePlan(policy);
-        return plan.initial + " KiB initial · " + plan.later + " KiB deferred · " + (plan.styled ? "Theme retained" : "Theme missing");
+        return (
+          plan.initial +
+          " KiB initial · " +
+          plan.later +
+          " KiB deferred · " +
+          (plan.styled ? "Theme retained" : "Theme missing")
+        );
       }}
       person="ravi"
     />
@@ -271,7 +278,13 @@ export function ResourcePriorityLab() {
       build={priorityTrace}
       compare={(policy) => {
         const plan = resourceSchedule(policy);
-        return "Main image ready at " + plan.heroReady + " ms · " + plan.unused + " KiB optional next-page transfer";
+        return (
+          "Main image ready at " +
+          plan.heroReady +
+          " ms · " +
+          plan.unused +
+          " KiB optional next-page transfer"
+        );
       }}
       person="asha"
     />
@@ -331,7 +344,12 @@ export function DeliveryScaleLab() {
       build={scaleTrace}
       compare={(policy) => {
         const plan = scalePlan(policy);
-        return plan.originRequests.toLocaleString("en-US") + " origin requests · " + plan.browserGB.toFixed(2) + " GB to browsers";
+        return (
+          plan.originRequests.toLocaleString("en-US") +
+          " origin requests · " +
+          plan.browserGB.toFixed(2) +
+          " GB to browsers"
+        );
       }}
       person="ravi"
     />
