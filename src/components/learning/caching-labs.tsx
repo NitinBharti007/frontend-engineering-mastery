@@ -302,6 +302,13 @@ export function StaleRefreshLab() {
           Simulated time: {state.time} seconds · Reads started: {state.reads}
         </p>
         <p>
+          {step === 0
+            ? "Nothing has been cached yet."
+            : "Time since last successful read: " +
+              (state.time - (step >= 3 && outcome === "success" ? 21 : 0)) +
+              " seconds. Fresh for 10 seconds; maximum display age 45 seconds."}
+        </p>
+        <p>
           {step === 4
             ? "This final snapshot is before the next network attempt."
             : step === 2
@@ -393,6 +400,17 @@ export function CacheKeyLab() {
         <p>
           {state.title ? (state.hit ? "Cache hit" : "Cache miss") : "No lookup"} · Origin reads:{" "}
           {state.reads}
+        </p>
+        <p>
+          {mismatch && state.workspace
+            ? "Expected task: " +
+              workspaceTask(state.workspace) +
+              ". The reused key returned another workspace's record."
+            : state.workspace
+              ? state.hit
+                ? "This lookup reused the stored entry instead of reading the origin."
+                : "This lookup stored a new entry under the selected key."
+              : "Open a task to compare the requested record with the cached record."}
         </p>
         <p>Workspace scoping is necessary here, but never replaces server authorization.</p>
       </div>
@@ -538,6 +556,15 @@ export function CacheEvictionLab() {
           Hits: {state.hits} · Misses: {state.misses}
         </p>
         <p>{state.evicted ? "Evicted task " + state.evicted : "No entry evicted"}</p>
+        <p>
+          {state.evicted
+            ? "Task " + state.evicted + " was least recently used before the new entry arrived."
+            : state.hit
+              ? "Task " + state.last + " moved to the most recently used position."
+              : state.last
+                ? "The new preview fits in an empty slot."
+                : "Open a preview to fill the first slot."}
+        </p>
       </div>
       <div className="story-action-row">
         <button type="button" className={secondary} onClick={() => setState(initialLru())}>

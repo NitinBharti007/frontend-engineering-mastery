@@ -34,9 +34,41 @@ Existing browser tests are extended to cover the new feedback, including the alr
 narrow widths. Formatting preflight, normal CI, dark mode and manual learner acceptance
 are pending for the candidate. No new video is approved in this batch.
 
+## Batch B: Chapters 19.06–19.09
+
+Source reviewed all 22 registered activities. Seventeen receive targeted changes; five retain their existing guided outcomes. No new dependencies or activity IDs.
+
+| Chapter | Activity              | Source review decision                                                 |
+| ------- | --------------------- | ---------------------------------------------------------------------- |
+| 19.06   | API exchange          | Retain the stepped request and missing-task explanation.               |
+| 19.06   | API workspace         | Explain the next action for each HTTP response.                        |
+| 19.06   | API payload           | Compare body bytes and request counts with the screen-shaped baseline. |
+| 19.06   | API integration       | Explain partial service recovery versus a complete board.              |
+| 19.06   | API contract          | Describe why each sample is accepted or rejected.                      |
+| 19.07   | Request scheduling    | Quantify time saved and concurrency budget.                            |
+| 19.07   | Search race           | Retain request identity, cancellation and stale-result feedback.       |
+| 19.07   | Input rate            | Quantify requests avoided and compare final input and send times.      |
+| 19.07   | Retry policy          | Show attempts used, next start time and terminal decision.             |
+| 19.07   | Partial board         | Retain per-section request counts and recovery explanation.            |
+| 19.08   | HTTP cache            | Retain Phase 1 feedback and cache counters.                            |
+| 19.08   | Stale refresh         | Explain current data age against both thresholds.                      |
+| 19.08   | Cache key             | Compare requested task with the mismatched cached record.              |
+| 19.08   | Cache invalidation    | Retain stale query counts, per-view results and refetch scope.         |
+| 19.08   | Cache eviction        | Explain the current hit, miss and eviction reason.                     |
+| 19.09   | Mutation feedback     | Compare final outcomes of all save policies.                           |
+| 19.09   | Concurrent rollback   | Compare final outcomes of both rollback strategies.                    |
+| 19.09   | Acknowledgement order | Compare final outcomes of both response strategies.                    |
+| 19.09   | Temporary task        | Compare final outcomes of both identity strategies.                    |
+| 19.09   | Version conflict      | Compare final outcomes of both conflict strategies.                    |
+| 19.09   | Duplicate submission  | Compare final outcomes of both submission strategies.                  |
+| 19.09   | Read-your-writes      | Compare final outcomes of both read strategies.                        |
+
+The shared mutation comparison appears only after the selected trace finishes. Existing browser
+tests are extended; exact candidate formatting preflight and CI are required before merge.
+Manual visual acceptance remains pending.
+
 ## Remaining review
 
-- Chapters 19.06–19.09: data exchange, concurrency, caching and mutations.
 - Chapters 19.10–19.13: rendering, performance, delivery and large datasets.
 - Chapters 19.14–19.16: design systems, accessibility and localization.
 - Revisit the eight Web Fundamentals activities separately if needed; Module 01 expansion

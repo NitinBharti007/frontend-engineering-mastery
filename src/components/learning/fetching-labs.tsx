@@ -147,6 +147,10 @@ export function RequestScheduleLab() {
               : "All three start at zero; the slowest request sets the completion time."}{" "}
           These are simulated durations, not measurements of a real network.
         </p>
+        <p>
+          Compared with sequential loading: {boardSchedule("sequential").total - total} ms saved.
+          Maximum concurrent requests: {mode === "sequential" ? 1 : mode === "limited" ? 2 : 3}.
+        </p>
       </div>
       <div className="story-action-row">
         <button type="button" className={secondary} onClick={() => setMode("sequential")}>
@@ -302,6 +306,10 @@ export function InputRateLab() {
       <div className="story-insight" role="status">
         <strong>{sends.length} requests from 5 inputs</strong>
         <p>
+          Requests avoided: {events.length - sends.length}. Last request starts at{" "}
+          {sends[sends.length - 1]} ms; the final input occurs at {events[events.length - 1]} ms.
+        </p>
+        <p>
           {policy === "every"
             ? "Every event sends immediately."
             : policy === "debounce"
@@ -377,6 +385,14 @@ export function RetryPolicyLab() {
               : "Retry scheduled"}
         </strong>
         <p>{current.note}</p>
+        <p>
+          Attempts used: {attempts.length} of 3.{" "}
+          {current.outcome === "200"
+            ? "Recovery complete; no further request is needed."
+            : step === trace.length - 1
+              ? "No automatic retry remains for this outcome."
+              : "Next attempt starts at " + trace[step + 1].start + " ms."}
+        </p>
       </div>
       <StepControls step={step} last={trace.length - 1} onChange={setStep} />
     </section>

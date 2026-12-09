@@ -18,6 +18,7 @@ for (const width of [320, 360, 390, 768, 1280]) {
       await expect(schedule.getByRole("status")).toContainText("1300 ms");
       await schedule.getByRole("button", { name: "All at once" }).click();
       await expect(schedule.getByRole("status")).toContainText("600 ms");
+      await expect(schedule.getByRole("status")).toContainText("700 ms saved");
       await schedule.getByRole("button", { name: "At most two at once" }).click();
       await expect(schedule.getByRole("status")).toContainText("700 ms");
 
@@ -47,6 +48,7 @@ for (const width of [320, 360, 390, 768, 1280]) {
       await expect(rate.getByRole("status")).toContainText("5 requests from 5 inputs");
       await rate.getByRole("button", { name: "Debounce 250 ms" }).click();
       await expect(rate.getByRole("status")).toContainText("2 requests from 5 inputs");
+      await expect(rate.getByRole("status")).toContainText("Requests avoided: 3");
       await expect(rate.getByText("900 ms", { exact: true })).toBeVisible();
       await rate.getByRole("button", { name: "Leading throttle 250 ms" }).click();
       await expect(rate.getByText("900 ms", { exact: true })).toHaveCount(0);
@@ -55,6 +57,7 @@ for (const width of [320, 360, 390, 768, 1280]) {
       await retry.getByRole("button", { name: "Next step" }).click();
       await retry.getByRole("button", { name: "Next step" }).click();
       await expect(retry.getByRole("status")).toContainText("Recovered");
+      await expect(retry.getByRole("status")).toContainText("Attempts used: 3 of 3");
       await retry.getByRole("button", { name: "Uncertain write" }).click();
       await expect(retry.getByRole("status")).toContainText("Stop retrying");
       await expect(retry.getByRole("button", { name: "Next step" })).toBeDisabled();

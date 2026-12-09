@@ -114,6 +114,10 @@ test("mutation workshops reproduce and repair every failure path", async ({ page
   await expect(feedback.getByRole("status")).toContainText("Outcome unknown");
   await advance(feedback, 1);
   await expect(feedback.getByRole("status")).toContainText("Confirmed state restored");
+  await expect(feedback.getByText("Compare final outcomes", { exact: true })).toBeVisible();
+  await expect(
+    feedback.getByText("Lost response: Confirmed state restored (selected)", { exact: true }),
+  ).toBeVisible();
 
   for (const scenario of scenarios) {
     const lab = page.getByRole("region", { name: scenario.lab, exact: true });
@@ -126,6 +130,7 @@ test("mutation workshops reproduce and repair every failure path", async ({ page
     await expect(lab.getByRole("button", { name: "Next step" })).toBeEnabled();
     await lab.getByRole("button", { name: "Reset", exact: true }).click();
     await expect(lab.getByRole("button", { name: "Previous step" })).toBeDisabled();
+    await expect(lab.getByText("Compare final outcomes", { exact: true })).toHaveCount(0);
   }
   const experiment = page.getByRole("region", { name: "JavaScript experiment" });
   await experiment.getByRole("button", { name: "Run code" }).click();

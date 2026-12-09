@@ -23,9 +23,13 @@ for (const width of [320, 360, 390, 768, 1280]) {
     await expect(workspace.getByRole("status")).toContainText('"revision": 2');
     await send.click();
     await expect(workspace.getByRole("status")).toContainText("HTTP 409");
+    await expect(workspace.getByRole("status")).toContainText("Read the latest task revision");
     await workspace.getByLabel("Simulated identity").selectOption("viewer");
     await send.click();
     await expect(workspace.getByRole("status")).toContainText("HTTP 403");
+    await expect(workspace.getByRole("status")).toContainText(
+      "Changing JSON will not grant permission",
+    );
     await workspace.getByRole("button", { name: "Reset workshop" }).click();
     await workspace.getByLabel("Operation").selectOption("POST /tasks/t-1/move");
     await workspace.getByLabel("JSON request body").fill("{");
@@ -36,11 +40,13 @@ for (const width of [320, 360, 390, 768, 1280]) {
     await contract.getByRole("button", { name: "Wrong revision type" }).click();
     await contract.getByRole("button", { name: "Validate task" }).click();
     await expect(contract.getByRole("status")).toContainText("Rejected");
+    await expect(contract.getByRole("status")).toContainText("revision must be a number");
 
     const payload = page.getByRole("region", { name: "API payload lab" });
     await payload.getByRole("button", { name: "Too little data" }).click();
     await payload.getByRole("button", { name: "Load product card" }).click();
     await expect(payload.getByRole("status")).toContainText("2 response(s)");
+    await expect(payload.getByRole("status")).toContainText("Extra request: 1");
 
     const integration = page.getByRole("region", { name: "API integration lab" });
     await integration.getByRole("button", { name: "Backend for Frontend" }).click();
@@ -48,6 +54,7 @@ for (const width of [320, 360, 390, 768, 1280]) {
     await integration.getByRole("button", { name: "Load board" }).click();
     await expect(integration.getByRole("status")).toContainText("Member data unavailable");
     await expect(integration.getByRole("status")).toContainText("Browser · 1 request(s)");
+    await expect(integration.getByRole("status")).toContainText("Keep the task list visible");
 
     for (const lab of [exchange, workspace, contract, payload, integration]) {
       expect(await lab.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
