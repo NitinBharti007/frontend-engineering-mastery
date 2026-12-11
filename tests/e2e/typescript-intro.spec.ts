@@ -20,7 +20,9 @@ for (const width of [320, 768, 1440]) {
     await editor.getByRole("button", { name: "Run code" }).click();
     await expect(editor.locator(".core-console")).toContainText("50050");
     await expect(editor.locator(".core-console")).toContainText("string");
-    await editor.getByRole("textbox").fill("console.log(500 + 50); console.log(typeof (500 + 50));");
+    await editor
+      .getByRole("textbox")
+      .fill("console.log(500 + 50); console.log(typeof (500 + 50));");
     await editor.getByRole("button", { name: "Run code" }).click();
     await expect(editor.locator(".core-console")).toContainText("550");
     await expect(editor.locator(".core-console")).toContainText("number");

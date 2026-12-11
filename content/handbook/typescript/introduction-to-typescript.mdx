@@ -34,7 +34,9 @@ Predict the output before pressing Run code. Inspect both the amount and its typ
 
 <CodePlayground
   title="ShopHub checkout experiment"
-  initialCode={'const price = 500;\nconst deliveryFee = "50";\nconst total = price + deliveryFee;\nconsole.log(total);\nconsole.log(typeof total);'}
+  initialCode={
+    'const price = 500;\nconst deliveryFee = "50";\nconst total = price + deliveryFee;\nconsole.log(total);\nconsole.log(typeof total);'
+  }
 />
 
 The original output is 50050 and string. Without quotes the output is 550 and number. The word free produces 500free and string. The operator is behaving as designed; the input does not match our business expectation. JavaScript can prevent this with explicit runtime checks, but we also want tools to catch mistakes while writing code.
@@ -82,27 +84,42 @@ Choose each step below as a separate example. Predict whether the checker accept
   steps={[
     {
       title: "Declare a number",
-      description: "The annotation defines the expected type. The initial value 2 is a number, so this declaration is accepted.",
+      description:
+        "The annotation defines the expected type. The initial value 2 is a number, so this declaration is accepted.",
       code: "let quantity: number = 2;",
-      state: [{ label: "Expected type", value: "number" }, { label: "Check", value: "Accepted" }],
+      state: [
+        { label: "Expected type", value: "number" },
+        { label: "Check", value: "Accepted" },
+      ],
     },
     {
       title: "Assign another number",
       description: "The new value 3 matches the contract. The checker accepts it.",
       code: "quantity = 3;",
-      state: [{ label: "Assigned value", value: "3" }, { label: "Check", value: "Accepted" }],
+      state: [
+        { label: "Assigned value", value: "3" },
+        { label: "Check", value: "Accepted" },
+      ],
     },
     {
       title: "Assign text",
-      description: "The string three is not assignable to number. This is a type error, not an automatic conversion.",
+      description:
+        "The string three is not assignable to number. This is a type error, not an automatic conversion.",
       code: 'quantity = "three";',
-      state: [{ label: "Assigned type", value: "string" }, { label: "Check", value: "Type error" }],
+      state: [
+        { label: "Assigned type", value: "string" },
+        { label: "Check", value: "Type error" },
+      ],
     },
     {
       title: "Assign a boolean",
-      description: "The boolean true is also incompatible. Choose a number or change the contract only if the business requirement really changed.",
+      description:
+        "The boolean true is also incompatible. Choose a number or change the contract only if the business requirement really changed.",
       code: "quantity = true;",
-      state: [{ label: "Assigned type", value: "boolean" }, { label: "Check", value: "Type error" }],
+      state: [
+        { label: "Assigned type", value: "boolean" },
+        { label: "Check", value: "Type error" },
+      ],
     },
   ]}
 />
@@ -121,12 +138,12 @@ The type of the value changes at runtime. Put the same code in a TypeScript file
 
 The terms strong and weak typing have no single universally agreed definition. JavaScript permits implicit conversions such as 500 + "50"; TypeScript constrains many operations statically but does not remove JavaScript's runtime coercion. Do not confuse static versus dynamic checking with implicit versus explicit conversion.
 
-| Question | JavaScript | TypeScript |
-| --- | --- | --- |
-| When do types matter? | During execution | During static checking and through JavaScript at runtime |
-| Explicit type annotations? | No TypeScript annotation syntax | Supported |
-| Can invalid external data arrive? | Yes | Yes |
-| Does the language guarantee correct business logic? | No | No |
+| Question                                            | JavaScript                      | TypeScript                                               |
+| --------------------------------------------------- | ------------------------------- | -------------------------------------------------------- |
+| When do types matter?                               | During execution                | During static checking and through JavaScript at runtime |
+| Explicit type annotations?                          | No TypeScript annotation syntax | Supported                                                |
+| Can invalid external data arrive?                   | Yes                             | Yes                                                      |
+| Does the language guarantee correct business logic? | No                              | No                                                       |
 
 ## 06. What happens before and during execution?
 
@@ -156,11 +173,38 @@ This is a conceptual walkthrough of the classic compiler pipeline, not a guarant
 <StepVisualizer
   title="Compiler pipeline simulation"
   steps={[
-    { title: "Scan", description: "Read the characters and recognize tokens.", code: "let quantity: number = 2;", state: [{ label: "Tokens (simplified)", value: "let, quantity, :, number, =, 2, ;" }] },
-    { title: "Parse", description: "Build a tree for the declaration, with its annotation and initializer.", state: [{ label: "AST node", value: "VariableDeclaration" }, { label: "Initializer", value: "2" }] },
-    { title: "Bind", description: "Associate the name quantity with its declaration in the current scope.", state: [{ label: "Symbol name", value: "quantity" }] },
-    { title: "Check", description: "Compare the numeric initializer with the declared number type. It is compatible.", state: [{ label: "Diagnostic", value: "No type error in this declaration" }] },
-    { title: "Emit", description: "For a modern JavaScript target, remove the annotation and preserve the variable declaration.", code: "let quantity = 2;", state: [{ label: "Output language", value: "JavaScript" }] },
+    {
+      title: "Scan",
+      description: "Read the characters and recognize tokens.",
+      code: "let quantity: number = 2;",
+      state: [{ label: "Tokens (simplified)", value: "let, quantity, :, number, =, 2, ;" }],
+    },
+    {
+      title: "Parse",
+      description: "Build a tree for the declaration, with its annotation and initializer.",
+      state: [
+        { label: "AST node", value: "VariableDeclaration" },
+        { label: "Initializer", value: "2" },
+      ],
+    },
+    {
+      title: "Bind",
+      description: "Associate the name quantity with its declaration in the current scope.",
+      state: [{ label: "Symbol name", value: "quantity" }],
+    },
+    {
+      title: "Check",
+      description:
+        "Compare the numeric initializer with the declared number type. It is compatible.",
+      state: [{ label: "Diagnostic", value: "No type error in this declaration" }],
+    },
+    {
+      title: "Emit",
+      description:
+        "For a modern JavaScript target, remove the annotation and preserve the variable declaration.",
+      code: "let quantity = 2;",
+      state: [{ label: "Output language", value: "JavaScript" }],
+    },
   ]}
 />
 
@@ -173,9 +217,22 @@ A type annotation is removed when TypeScript produces JavaScript. This is called
 <StepVisualizer
   title="Type erasure simulation"
   steps={[
-    { title: "TypeScript input", description: "The annotation describes the value to the checker.", code: "const price: number = 500;" },
-    { title: "JavaScript output", description: "The annotation is gone. The runtime still receives the actual number 500.", code: "const price = 500;" },
-    { title: "Runtime inspection", description: "JavaScript typeof examines the actual value, not the erased annotation.", code: "console.log(typeof price);", state: [{ label: "Output", value: "number" }] },
+    {
+      title: "TypeScript input",
+      description: "The annotation describes the value to the checker.",
+      code: "const price: number = 500;",
+    },
+    {
+      title: "JavaScript output",
+      description: "The annotation is gone. The runtime still receives the actual number 500.",
+      code: "const price = 500;",
+    },
+    {
+      title: "Runtime inspection",
+      description: "JavaScript typeof examines the actual value, not the erased annotation.",
+      code: "console.log(typeof price);",
+      state: [{ label: "Output", value: "number" }],
+    },
   ]}
 />
 
