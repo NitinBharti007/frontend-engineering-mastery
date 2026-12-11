@@ -1,0 +1,302 @@
+---
+title: Introduction to TypeScript and Why It Exists
+description: Learn why TypeScript exists, how types catch JavaScript mistakes, how the compiler works, and why runtime validation still matters.
+---
+
+## 01. Learning objectives
+
+You already know basic JavaScript variables, functions and the addition operator. You do not need any TypeScript experience or a local installation. Use the interactive JavaScript editor below and the official TypeScript Playground for the typed examples.
+
+By the end, you will be able to:
+
+- Explain why TypeScript exists using a real shopping cart bug.
+- Distinguish values, types, annotations and inference.
+- Explain static checking, JavaScript runtime behavior and type erasure.
+- Trace the major compiler stages and distinguish checking from emitting JavaScript.
+- Recognize the boundary between static types and runtime validation.
+
+## 02. Why JavaScript alone can allow mistakes
+
+Imagine Nitin is building ShopHub. A product costs ₹500 and delivery costs ₹50. The checkout must display ₹550. A delivery fee arrives as text instead of a number.
+
+```js
+const price = 500;
+const deliveryFee = "50";
+const total = price + deliveryFee;
+console.log(total); // "50050"
+```
+
+The first line stores a number. The second stores a string (text enclosed in quotes). JavaScript's addition operator converts the number to text when the other operand is a string in this example. This automatic conversion is called coercion. The third line joins the two strings, and the final line prints the wrong total. No exception is required for this bug to happen.
+
+### Experiment 1: Fix the checkout
+
+Predict the output before pressing Run code. Inspect both the amount and its type. Remove the quotes from the delivery fee, run again, and compare. Finally, try changing the fee to "free". This is a real JavaScript experiment, not a TypeScript compiler.
+
+<CodePlayground
+  title="ShopHub checkout experiment"
+  initialCode={'const price = 500;\nconst deliveryFee = "50";\nconst total = price + deliveryFee;\nconsole.log(total);\nconsole.log(typeof total);'}
+/>
+
+The original output is 50050 and string. Without quotes the output is 550 and number. The word free produces 500free and string. The operator is behaving as designed; the input does not match our business expectation. JavaScript can prevent this with explicit runtime checks, but we also want tools to catch mistakes while writing code.
+
+## 03. What TypeScript is
+
+TypeScript extends JavaScript with syntax for describing types and a checker that analyzes those types before execution. Most JavaScript code can be used in TypeScript, although the checker may report errors. TypeScript normally emits JavaScript for a JavaScript engine to execute.
+
+Think of a type as a contract about what a value may be and what operations make sense on it. A delivery form that asks for a numeric fee helps catch a mistake before checkout. The analogy is limited: a TypeScript annotation is not a runtime form validator.
+
+```ts
+function calculateTotal(price: number, deliveryFee: number): number {
+  return price + deliveryFee;
+}
+
+calculateTotal(500, 50); // 550
+calculateTotal(500, "50"); // Type error
+```
+
+The colon after each parameter introduces a type annotation. Both parameters must be numbers. The colon after the closing parenthesis describes the returned value. The return statement adds the inputs. The first call matches the contract. The second passes text to a numeric parameter, so the checker reports a diagnostic (a message describing a problem).
+
+TypeScript does not automatically convert "50" into 50. You must decide how to handle the input. If emitted JavaScript containing the invalid call is executed, the JavaScript behavior remains the same.
+
+## 04. Values, annotations and inference
+
+A value is actual data, such as 500, "Nitin" or true. A type describes allowed values and their operations. The primitive types number, string and boolean describe numbers, text and true/false values respectively.
+
+```ts
+let quantity: number = 2;
+let customer = "Nitin";
+let paid = false;
+
+quantity = 3;
+quantity = "three"; // Type error
+```
+
+The first line explicitly annotates the variable. In the next two lines, TypeScript infers (works out) the types from their initial values: string and boolean. Assigning another number to quantity works. Assigning a string violates the number contract.
+
+### Experiment 2: Explore assignment compatibility
+
+Choose each step below as a separate example. Predict whether the checker accepts the assignment, then inspect the displayed diagnostic. This is a guided simulation of checking, not a live compiler; use the Playground assignment to verify the actual diagnostics.
+
+<StepVisualizer
+  title="Assignment compatibility simulation"
+  steps={[
+    {
+      title: "Declare a number",
+      description: "The annotation defines the expected type. The initial value 2 is a number, so this declaration is accepted.",
+      code: "let quantity: number = 2;",
+      state: [{ label: "Expected type", value: "number" }, { label: "Check", value: "Accepted" }],
+    },
+    {
+      title: "Assign another number",
+      description: "The new value 3 matches the contract. The checker accepts it.",
+      code: "quantity = 3;",
+      state: [{ label: "Assigned value", value: "3" }, { label: "Check", value: "Accepted" }],
+    },
+    {
+      title: "Assign text",
+      description: "The string three is not assignable to number. This is a type error, not an automatic conversion.",
+      code: 'quantity = "three";',
+      state: [{ label: "Assigned type", value: "string" }, { label: "Check", value: "Type error" }],
+    },
+    {
+      title: "Assign a boolean",
+      description: "The boolean true is also incompatible. Choose a number or change the contract only if the business requirement really changed.",
+      code: "quantity = true;",
+      state: [{ label: "Assigned type", value: "boolean" }, { label: "Check", value: "Type error" }],
+    },
+  ]}
+/>
+
+## 05. Static typing versus dynamic typing
+
+JavaScript is dynamically typed: values have types at runtime, and a variable can hold values of different types over time. TypeScript has static type checking: its checker reasons about the possible types of expressions without needing to run the program.
+
+```js
+let value = 10;
+value = "ten";
+console.log(typeof value); // "string"
+```
+
+The type of the value changes at runtime. Put the same code in a TypeScript file and the inferred number type of value makes the second assignment a type error. TypeScript can also describe a variable that intentionally allows both numbers and strings; we will learn that union syntax later.
+
+The terms strong and weak typing have no single universally agreed definition. JavaScript permits implicit conversions such as 500 + "50"; TypeScript constrains many operations statically but does not remove JavaScript's runtime coercion. Do not confuse static versus dynamic checking with implicit versus explicit conversion.
+
+| Question | JavaScript | TypeScript |
+| --- | --- | --- |
+| When do types matter? | During execution | During static checking and through JavaScript at runtime |
+| Explicit type annotations? | No TypeScript annotation syntax | Supported |
+| Can invalid external data arrive? | Yes | Yes |
+| Does the language guarantee correct business logic? | No | No |
+
+## 06. What happens before and during execution?
+
+Compile time is when tools analyze or transform source code before running it. Runtime is when the JavaScript engine actually executes code.
+
+<ConceptFlow
+  title="From a TypeScript source file to a running checkout"
+  steps={[
+    { label: "Write source", detail: "calculateTotal(500, 50) in checkout.ts." },
+    { label: "Check types", detail: "Both arguments satisfy the number contract." },
+    { label: "Emit JavaScript", detail: "The annotations disappear; the addition remains." },
+    { label: "Run JavaScript", detail: "The engine adds 500 and 50 and produces 550." },
+  ]}
+  takeaway="The type checker reasons about source code. JavaScript executes the resulting behavior. This flow is a simplified model; tools may check and transform separately."
+/>
+
+### Inside the compiler
+
+This is a conceptual walkthrough of the classic compiler pipeline, not a guarantee that every implementation or tool calls the stages in a fixed sequence.
+
+- Scanner: groups source characters into meaningful tokens such as let, quantity, colon and number.
+- Parser: organizes tokens into an Abstract Syntax Tree (AST), a structured representation of the source. The declaration has a name, type annotation and initializer.
+- Binder: relates declarations and names to symbols, internal records representing named entities. This helps the checker know which declaration an assignment refers to.
+- Checker: determines types and reports incompatible expressions, such as assigning text to quantity.
+- Emitter: produces output, often JavaScript, and optionally declaration files or source maps (files that relate generated code to its original source).
+
+<StepVisualizer
+  title="Compiler pipeline simulation"
+  steps={[
+    { title: "Scan", description: "Read the characters and recognize tokens.", code: "let quantity: number = 2;", state: [{ label: "Tokens (simplified)", value: "let, quantity, :, number, =, 2, ;" }] },
+    { title: "Parse", description: "Build a tree for the declaration, with its annotation and initializer.", state: [{ label: "AST node", value: "VariableDeclaration" }, { label: "Initializer", value: "2" }] },
+    { title: "Bind", description: "Associate the name quantity with its declaration in the current scope.", state: [{ label: "Symbol name", value: "quantity" }] },
+    { title: "Check", description: "Compare the numeric initializer with the declared number type. It is compatible.", state: [{ label: "Diagnostic", value: "No type error in this declaration" }] },
+    { title: "Emit", description: "For a modern JavaScript target, remove the annotation and preserve the variable declaration.", code: "let quantity = 2;", state: [{ label: "Output language", value: "JavaScript" }] },
+  ]}
+/>
+
+Select each stage, then reset and explain the input and output of each stage aloud. A real compiler may perform additional work across many files and on demand.
+
+### Experiment 3: Observe type erasure
+
+A type annotation is removed when TypeScript produces JavaScript. This is called type erasure. The following JavaScript is representative output when targeting modern JavaScript; exact formatting and extra module boilerplate depend on compiler options.
+
+<StepVisualizer
+  title="Type erasure simulation"
+  steps={[
+    { title: "TypeScript input", description: "The annotation describes the value to the checker.", code: "const price: number = 500;" },
+    { title: "JavaScript output", description: "The annotation is gone. The runtime still receives the actual number 500.", code: "const price = 500;" },
+    { title: "Runtime inspection", description: "JavaScript typeof examines the actual value, not the erased annotation.", code: "console.log(typeof price);", state: [{ label: "Output", value: "number" }] },
+  ]}
+/>
+
+Predict which syntax disappears, advance to the output and compare. Reset to repeat. Ordinary type annotations and interfaces do not generate runtime validators. Some TypeScript features, such as traditional enums, can emit runtime code; we will study those later.
+
+## 07. Type checking versus transpilation
+
+Transpilation means transforming source code into another source form, here TypeScript into JavaScript. Checking means analyzing whether the code satisfies its type contracts. These are different jobs.
+
+The TypeScript command-line compiler, tsc, can do both. A project configuration file called tsconfig.json describes options and which files belong to the project. A practical setup lesson will cover this in detail.
+
+- tsc --noEmit checks types without writing JavaScript.
+- tsc --noEmitOnError prevents this compiler invocation from emitting output when errors are reported. Without this option, tsc can emit despite type errors.
+- Some build tools remove TypeScript syntax without performing full type checking; a separate checking step is needed.
+
+In a frontend application, run type checking as part of Continuous Integration (CI), where automated checks evaluate code changes before they are merged. This catches many contract mistakes but does not replace tests or business validation. It also does not delete older JavaScript output merely because emission is blocked.
+
+## 08. Runtime validation and real-world engineering
+
+Imagine a server responds to an Application Programming Interface (API) request with a delivery fee. An API defines how software systems exchange information. Even if you expect a number, a faulty server may return text. TypeScript cannot inspect a future network response before it arrives.
+
+```ts
+function acceptDeliveryFee(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+    throw new Error("Invalid delivery fee");
+  }
+  return value;
+}
+
+console.log(acceptDeliveryFee(50)); // 50
+```
+
+The type unknown means the input has not been established as a particular type. The if condition rejects a non-number, a non-finite number (such as Infinity), or a negative fee. The double vertical bar means logical OR: if any condition is true, throw an error. After those checks, the checker knows the value is a number and the function returns it.
+
+Calling the function with "50", -1 or Infinity rejects the input. In a real checkout, handle this error and show an understandable message rather than displaying a wrong total. If your product contract permits numeric strings, define and validate an explicit conversion policy. This simple training example does not settle currency rounding; production money calculations need an agreed representation, often integer minor units.
+
+Static types improve editor suggestions, refactoring and communication between component owners. They reduce a category of bugs before deployment, but cannot prove that every formula is correct, every request succeeds or an application is secure. The server must still validate and authorize requests. For the architectural connection, read [Data Modeling, Normalization and Contracts](/learn/system-design-architecture/data-modeling-normalization-and-contracts).
+
+## 09. Common mistakes and debugging
+
+- Writing an annotation and expecting a value conversion. Inspect the actual value and perform validated conversion where appropriate.
+- Assuming no type errors means no bugs. Test formulas, failure states and external data.
+- Hiding a mismatch by forcing a type. Investigate which side of the contract is wrong first.
+- Assuming the build checks types. Verify the actual command and its result.
+- Adding excessive annotations. Let inference do simple local work; describe meaningful boundaries explicitly.
+
+## 10. Knowledge checks
+
+Predict first, then select an answer and use Check answer to see the explanation.
+
+<PredictOutput
+  activityId="quiz.09.01.coercion"
+  code={'console.log(500 + "50");'}
+  question="What does JavaScript print?"
+  options={["550", "50050", "A type exception"]}
+  correct={1}
+  explanation="The string operand causes concatenation in this example; TypeScript does not change the JavaScript addition rules."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.09.01.inference"
+  question="What type does TypeScript infer for let paid = false?"
+  options={["string", "number", "boolean"]}
+  correct={2}
+  explanation="The initial value is a boolean, so this mutable variable is inferred as boolean."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.09.01.erasure"
+  question="Does a number annotation automatically validate a network response?"
+  options={["Yes", "No; validate the data at runtime"]}
+  correct={1}
+  explanation="The annotation is erased in emitted JavaScript and cannot inspect external data."
+/>
+
+### Independent practice
+
+Write your own answers before looking up the documentation.
+
+1. Why does JavaScript produce 50050 instead of 550 in the first checkout example?
+2. What is TypeScript, and which category of bugs does it help find?
+3. What is the difference between a type annotation and type inference? Give one example of each.
+4. Contrast static checking and dynamic typing. Can both exist in a TypeScript application?
+5. Describe the purpose of the scanner, parser, binder, checker and emitter in your own words.
+6. Explain why a compiler can report an error yet still emit JavaScript. Which option prevents that?
+7. A server sends a string where your code expects a number. Describe how you would protect the checkout.
+
+## 11. Interview preparation
+
+**Why use TypeScript in a large frontend application?**
+
+It makes contracts between features explicit, finds many incompatible changes before execution, and improves autocomplete and refactoring tools. It adds a checking step and a learning cost, and teams still need runtime validation, tests and review.
+
+**Is TypeScript a runtime?**
+
+No. The usual compilation pipeline produces JavaScript, which is executed by the relevant JavaScript engine. Some tools accept TypeScript source directly by stripping or transforming it, but type annotations are not runtime enforcement.
+
+## 12. Hands-on assignment
+
+Open the [official TypeScript Playground](https://www.typescriptlang.org/play/). This external tool runs the real compiler. Start with the calculateTotal function from section 03, using a modern JavaScript target and strict checking.
+
+1. Paste the valid function and call with numeric arguments. Inspect the JavaScript output and run it with console.log around the call. Expected output: 550.
+2. Change the second argument to "50". Before running, find the type diagnostic. Explain why the checker rejects it.
+3. Inspect how the output differs with the noEmitOnError setting. If the invalid example is emitted and run, expect string concatenation, not automatic validation.
+4. Restore the numeric argument. Add the acceptDeliveryFee function and try 50, "50" and -1 in separate runs. Expect 50 for the first; the others throw the custom error.
+5. Save a short note describing what the compiler catches and what the runtime check catches.
+
+You are ready to continue when you can explain all results without relying on memorized definitions. The next planned chapter covers local project setup, tsc and tsconfig.json.
+
+## 13. Revision checklist
+
+- TypeScript checks types statically and normally emits JavaScript.
+- An annotation describes a contract; inference derives a type from context.
+- JavaScript values still have runtime types and its coercion rules still apply.
+- Checking and emitting are separate responsibilities.
+- Ordinary type annotations are erased, not runtime validators.
+- Runtime validation, tests and clear feature contracts remain necessary.
+
+## Further reading
+
+- [TypeScript handbook: The Basics](https://www.typescriptlang.org/docs/handbook/2/basic-types.html)
+- [TypeScript for the New Programmer](https://www.typescriptlang.org/docs/handbook/typescript-from-scratch.html)
+- [TypeScript compiler architecture overview](https://github.com/microsoft/TypeScript/wiki/Architectural-Overview)
+- [TypeScript Playground](https://www.typescriptlang.org/play/)

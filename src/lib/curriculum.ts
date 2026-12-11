@@ -96,6 +96,13 @@ export const chapters: readonly Chapter[] = [
     minutes: 45,
   },
   {
+    id: "09.01",
+    moduleId: 9,
+    slug: "introduction-to-typescript",
+    title: "Introduction to TypeScript and Why It Exists",
+    minutes: 75,
+  },
+  {
     id: "19.01",
     moduleId: 19,
     slug: "introduction-to-frontend-system-design",
