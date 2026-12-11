@@ -107,9 +107,45 @@ Source reviewed all 30 registered activities; 23 receive targeted changes and se
 Existing browser assertions are extended. No new dependencies, activity IDs or chapter URLs.
 Exact formatting preflight and CI are required; manual learner acceptance remains pending.
 
+## Batch D: Chapters 19.14–19.16
+
+Source reviewed 26 activities; 24 receive targeted changes and two retain existing feedback.
+
+| Chapter | Activity                   | Source review decision                                        |
+| ------- | -------------------------- | ------------------------------------------------------------- |
+| 19.14   | Component contracts        | Explain whether the current action accepts activation.        |
+| 19.14   | Input ownership            | Compare React state and the last explicit browser read.       |
+| 19.14   | Headless disclosure        | Count open independent panels.                                |
+| 19.14   | Design tokens              | Connect resolved colors and spacing to the selected policies. |
+| 19.14   | Container layout           | Explain the requested width against the layout threshold.     |
+| 19.14   | Reusable forms             | Explain the pending draft lock.                               |
+| 19.14   | Accessible reordering      | Show the resulting task order.                                |
+| 19.14   | Design system releases     | Explain when the comparison is ready for a release decision.  |
+| 19.15   | Semantic names             | Retain role, name, description and activation feedback.       |
+| 19.15   | Keyboard tabs              | Explain when focused and selected tabs differ.                |
+| 19.15   | Modal focus                | Explain initial and restored focus.                           |
+| 19.15   | Action menus               | Identify the current active command.                          |
+| 19.15   | Accessible combobox        | Explain input focus and active option relationship.           |
+| 19.15   | Live announcements         | Explain the stable status region.                             |
+| 19.15   | Contrast inspection        | Explain the result for the selected text criterion.           |
+| 19.15   | Reflow and motion          | Explain the current sample settings.                          |
+| 19.15   | Accessible error summaries | Count fields with errors.                                     |
+| 19.16   | Locale negotiation         | Explain the winning preference source.                        |
+| 19.16   | Message catalogs           | Explain fallback without changing the key.                    |
+| 19.16   | Plural rules               | Distinguish quantity and ordinal categories.                  |
+| 19.16   | Number formatting          | Distinguish representation from conversion.                   |
+| 19.16   | Time zones                 | Compare the selected clock with UTC.                          |
+| 19.16   | Direction and layout       | Identify the logical start edge.                              |
+| 19.16   | Locale-aware search        | Retain matching count, results and empty feedback.            |
+| 19.16   | Language switching         | Compare active and saved language and pending requests.       |
+| 19.16   | Localized delivery         | Explain whether the exact key is cached.                      |
+
+All 94 System Design activities have now received a source review (74 enhanced, 20 retained).
+Existing browser assertions are extended. Exact formatting preflight and CI remain required.
+Manual visual and learner acceptance are not yet complete.
+
 ## Remaining review
 
-- Chapters 19.14–19.16: design systems, accessibility and localization.
 - Revisit the eight Web Fundamentals activities separately if needed; Module 01 expansion
   remains paused until Module 19 is complete.
 - Review optional video resources according to CURRICULUM-STANDARD.md.

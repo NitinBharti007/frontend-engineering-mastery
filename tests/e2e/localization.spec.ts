@@ -109,6 +109,7 @@ test("missing translations expose fallback language and interpolation stays lite
   await expect(output).toHaveText("Share workspace");
   await expect(output).toHaveAttribute("lang", "en-US");
   await status(lab, "Missing translation");
+  await status(lab, "The key is unchanged; only the message language falls back.");
   await click(lab, "German");
   await expect(output).toHaveText("Arbeitsbereich teilen");
   await expect(output).toHaveAttribute("lang", "de-DE");
