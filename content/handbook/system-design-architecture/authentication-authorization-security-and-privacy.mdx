@@ -11,6 +11,8 @@ Asha opens a link to Alpha's task. She signs in and can read it. She then opens 
 
 **Prerequisites:** basic JavaScript, browser HyperText Transfer Protocol (HTTP), client-server integration, state ownership and caching. Review [API Design and Client–Server Integration](/learn/system-design-architecture/api-design-and-client-server-integration), [Caching and Invalidation](/learn/system-design-architecture/caching-and-invalidation) and [Mutations and Consistency](/learn/system-design-architecture/mutations-and-consistency).
 
+An Application Programming Interface (API) is an agreed way for software to request data or an operation. HyperText Markup Language (HTML) describes document structure; the user interface (UI) is what the person reads and operates.
+
 By the end of the chapter you can:
 
 - Explain identity, permissions, sessions, cookies and token lifecycles.
@@ -93,7 +95,7 @@ Predict the status before sign-in and after expiry. Confirm the fictional sign-i
 
 ## 05. Authorization policies and tenant isolation
 
-A tenant is an organization or workspace whose data must remain isolated from other tenants. Alpha and Beta may both have a task with ID t-1. The resource identity includes workspace and task, not just task ID.
+A tenant is an organization or workspace whose data must remain isolated from other tenants. Alpha and Beta may both have a task with identifier t-1. The resource identity includes workspace and task, not just the task identifier.
 
 Role-Based Access Control (RBAC) assigns capabilities to roles. In this lesson, a viewer reads and an editor reads and edits. Attribute-Based Access Control (ABAC) uses attributes of the subject, resource, action and environment, such as membership in the target workspace or a task's owner. These approaches can be combined.
 
@@ -177,7 +179,7 @@ OAuth 2.0 is an authorization framework for delegated access. It lets a client o
 
 Imagine TaskSpace lets Asha sign in through a trusted identity provider. The browser navigates to the provider; it does not hand TaskSpace her provider password. After the provider authenticates her and any required consent is handled, the provider returns an authorization code to a preconfigured redirect address. The code is exchanged for a token response through the appropriate client flow.
 
-Proof Key for Code Exchange (PKCE) binds an authorization code exchange to the initiating client transaction. The client generates an unpredictable verifier and sends its derived challenge during the initial request. During the exchange, it presents the original verifier. The provider checks the relationship. Prefer the S256 challenge method, which derives a challenge from the verifier using the 256-bit Secure Hash Algorithm (SHA-256) and URL-safe base64 encoding. Do not send the verifier as the initial challenge. Use validated provider SDKs and transaction-specific values, not the lesson's fictional strings.
+Proof Key for Code Exchange (PKCE) binds an authorization code exchange to the initiating client transaction. The client generates an unpredictable verifier and sends its derived challenge during the initial request. During the exchange, it presents the original verifier. The provider checks the relationship. Prefer the S256 challenge method, which derives a challenge from the verifier using the 256-bit Secure Hash Algorithm (SHA-256) and URL-safe base64 encoding. Do not send the verifier as the initial challenge. Use validated provider software development kits (SDKs) and transaction-specific values, not the lesson's fictional strings.
 
 A transaction-bound state value can protect the callback association; OIDC nonce handling binds an identity token to the expected authentication transaction where used. These fields have separate meanings. Follow the provider and the current protocol security guidance, including exact redirect-address matching, issuer validation and appropriate protection against callback forgery, injection and mix-up.
 
@@ -205,7 +207,7 @@ A transaction-bound state value can protect the callback association; OIDC nonce
   <IdentityFlowLab />
 </div>
 
-Advance the valid flow to the token response. Compare Wrong callback state, which stops before the exchange, with Wrong verifier, which fails at the exchange. The sample's labels flow-1 and C1 are not real state or code values, and it performs no cryptographic operation. In production, OAuth 2.0 Security Best Current Practice (Request for Comments 9700) requires PKCE for public clients and recommends it for confidential clients; use provider-supported authorization code flows rather than legacy implicit flows.
+Advance the valid flow to the token response. Compare Wrong callback state, which stops before the exchange, with Wrong verifier, which fails at the exchange. The sample's labels flow-1 and C1 are not real state or code values, and it performs no cryptographic operation. In production, OAuth 2.0 Security Best Current Practice (Request for Comments (RFC) 9700) requires PKCE for public clients and recommends it for confidential clients; use provider-supported authorization code flows rather than legacy implicit flows.
 
 ## 10. Renewal, logout and concurrent tabs
 
