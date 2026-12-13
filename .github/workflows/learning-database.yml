@@ -6,6 +6,9 @@ on:
     branches: [main]
 permissions:
   contents: read
+concurrency:
+  group: learning-database-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   database:
     runs-on: ubuntu-latest
