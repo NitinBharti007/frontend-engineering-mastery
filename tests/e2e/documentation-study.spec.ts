@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { chapters, chaptersForModule } from "../../src/lib/curriculum";
+import { modules } from "../../src/lib/navigation";
+
+const systemDesignPublished = chaptersForModule(19).length;
+const systemDesignPlanned = 38 - systemDesignPublished;
 
 for (const width of [320, 768, 1440]) {
   test("compact roadmap and progress layout at " + width + "px", async ({ page }, info) => {
@@ -10,10 +15,12 @@ for (const width of [320, 768, 1440]) {
     await expect(roadmap.getByRole("heading", { name: "Learning roadmap" })).toBeVisible();
     await expect(roadmap.locator(".doc-roadmap-phase")).toHaveCount(7);
     await expect(roadmap.locator(".doc-module-row")).toHaveCount(20);
-    await expect(roadmap.locator(".doc-module-chapters a")).toHaveCount(21);
+    await expect(roadmap.locator(".doc-module-chapters a")).toHaveCount(chapters.length);
     await expect(roadmap.locator(".core-panel")).toHaveCount(0);
-    await expect(roadmap.locator("#module-19")).toContainText("17 of 38 chapters published");
-    await expect(roadmap.locator("#module-19")).toContainText("22 planned");
+    await expect(roadmap.locator("#module-19")).toContainText(
+      `${systemDesignPublished} of 38 chapters published`,
+    );
+    await expect(roadmap.locator("#module-19")).toContainText(`${systemDesignPlanned} planned`);
     await expect(roadmap.locator("#module-02")).toContainText("Planned");
     const track = roadmap.getByRole("group", { name: "Study track" });
     await track.getByRole("button", { name: /Standard/ }).click();
@@ -38,13 +45,15 @@ for (const width of [320, 768, 1440]) {
 
     await page.goto("/dashboard");
     const progress = page.locator(".doc-study-page");
-    await expect(progress.getByRole("heading", { name: "1 of 21 complete" })).toBeVisible();
+    await expect(
+      progress.getByRole("heading", { name: `1 of ${modules.length} complete` }),
+    ).toBeVisible();
     await expect(progress.getByText("Standard study plan · 28 weeks")).toBeVisible();
     await expect(
       progress.getByRole("progressbar", { name: "Curriculum modules complete" }),
     ).toHaveAttribute("aria-valuenow", "5");
     const practice = progress.getByRole("region", { name: "Practice progress" });
-    await expect(practice.locator("dd").first()).toHaveText("0/20");
+    await expect(practice.locator("dd").first()).toHaveText(`0/${chapters.length}`);
     await expect(progress.locator(".doc-completed-modules li")).toHaveCount(1);
     await expect(progress.locator(".core-progress-ring")).toHaveCount(0);
     await expect(progress.locator(".doc-progress-columns > .core-panel")).toHaveCount(0);
@@ -86,12 +95,12 @@ test("reset requires confirmation and does not reset the study schedule", async 
   await expect(reset).toBeEnabled();
   page.once("dialog", (dialog) => dialog.dismiss());
   await reset.click();
-  await expect(page.getByRole("heading", { name: "1 of 21 complete" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `1 of ${modules.length} complete` })).toBeVisible();
   page.once("dialog", (dialog) => dialog.accept());
   await reset.click();
-  await expect(page.getByRole("heading", { name: "0 of 21 complete" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `0 of ${modules.length} complete` })).toBeVisible();
   await expect(page.getByText("Standard study plan · 28 weeks")).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("heading", { name: "0 of 21 complete" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `0 of ${modules.length} complete` })).toBeVisible();
   await expect(page.getByText("Standard study plan · 28 weeks")).toBeVisible();
 });
