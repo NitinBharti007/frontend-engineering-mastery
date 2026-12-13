@@ -89,9 +89,14 @@ jobs:
           PRODUCTION_ACCOUNTS_ENABLED: "0"
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:3918
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_fixture
-  browser:
-    name: Browser and accessibility
+  browser-shards:
+    name: Browser shard ${{ matrix.shard }}/2
     needs: validate
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    # Keep one Playwright worker per runner to isolate shared fixture state.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -110,15 +115,25 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - name: Run browser tests
         id: browser-tests
-        run: pnpm test:e2e
+        run: pnpm test:e2e --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@v4
         # Reports are optional; storage quota errors must not fail validation.
         continue-on-error: true
         if: failure() && steps.browser-tests.outcome == 'failure'
         with:
-          name: browser-test-report
+          name: browser-test-report-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
           if-no-files-found: ignore
           retention-days: 1
+  browser:
+    # Preserve the existing required check name and require every shard to pass.
+    name: Browser and accessibility
+    needs: browser-shards
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require successful browser shards
+        run: test "${{ needs.browser-shards.result }}" = success
