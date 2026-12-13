@@ -248,6 +248,9 @@ export function ComponentContractLab() {
           Intent: {intent} · State: {state} · Card action slot:{" "}
           {slot === "one" ? "one action" : "two actions"}. A disabled or pending primary sample
           cannot invoke its callback.
+          {state === "ready"
+            ? " The ready action accepts activation."
+            : " The current action blocks activation."}
         </p>
       </Result>
       <Reset
@@ -302,8 +305,9 @@ export function InputOwnershipLab() {
       </div>
       <Result title={submitted}>
         <p>
-          Changing a default after mount is not a controlled value update. Both approaches can
-          submit a value; choose an ownership model deliberately.
+          React currently stores {controlled || "(empty)"}; the last browser read was{" "}
+          {uncontrolledSnapshot || "(empty)"}. Changing a default after mount is not a controlled
+          value update. Both approaches can submit a value; choose an ownership model deliberately.
         </p>
       </Result>
       <div className="story-action-row">
@@ -403,8 +407,9 @@ export function HeadlessDisclosureLab() {
         }
       >
         <p>
-          The controlled panel exists for the relationship, but its hidden content is not presented
-          or focusable. The button stays mounted when toggled.
+          {Number(first.open) + Number(second.open)} of 2 panels are open. The controlled panel
+          exists for the relationship, but its hidden content is not presented or focusable. The
+          button stays mounted when toggled.
         </p>
       </Result>
       <Reset
@@ -500,8 +505,9 @@ export function DesignTokenLab() {
         }
       >
         <p>
-          Both meet the normal-text 4.5:1 contrast criterion in this fixture. This calculation
-          checks only these opaque color pairs, not the entire interface. Sample actions: {count}.
+          Both meet the normal-text 4.5:1 contrast criterion in this fixture. The selected {brand}{" "}
+          brand uses {theme} colors and {density} spacing. This calculation checks only these opaque
+          color pairs, not the entire interface. Sample actions: {count}.
         </p>
       </Result>
       <Reset
@@ -568,6 +574,9 @@ export function ContainerLayoutLab() {
       </div>
       <Result title={"Requested width: " + width + "px"}>
         <p>
+          {Number(width) >= containerThreshold
+            ? "The requested width can accommodate the wider layout if space is available."
+            : "The requested width calls for the narrow layout."}{" "}
           Actual layout depends on the available container. Threshold: {containerThreshold}px. There
           is no horizontal page overflow in the intended layout. Sample actions: {count}.
         </p>
@@ -686,7 +695,7 @@ export function ReusableFormLab() {
       <Result title={state.message}>
         <p>
           {pending
-            ? "Deliver the local response below."
+            ? "The draft is locked while the request is pending. Deliver the local response below."
             : saved
               ? "Edit a field to start a new draft change."
               : state.phase === "rejected"
@@ -774,7 +783,8 @@ export function AccessibleReorderLab() {
       </div>
       <Result title={message}>
         <p>
-          Order is stored by stable task identifier. Moving a task does not create a different task.
+          Current order: {items.map((item) => item.label).join(" → ")}. Order is stored by stable
+          task identifier. Moving a task does not create a different task.
         </p>
       </Result>
       <Reset
@@ -868,6 +878,9 @@ export function DesignReleaseLab() {
         }
       >
         <p>
+          {checked
+            ? "The comparison is complete; use the listed checks to decide whether to release."
+            : "Run the comparison before approving the candidate."}{" "}
           These are modeled contract checks, not a pixel-diff screenshot runner. Sample callbacks:{" "}
           {count}.
         </p>
