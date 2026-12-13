@@ -69,5 +69,9 @@ test("all published experiment anchors survive removal of the directory", async 
       count++;
     }
   }
-  expect(count).toBe(102);
+  const registeredCount = Object.values(engineeringLabs).reduce(
+    (total, labs) => total + labs.length,
+    0,
+  );
+  expect(count).toBe(registeredCount);
 });

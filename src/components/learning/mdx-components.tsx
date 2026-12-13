@@ -131,6 +131,17 @@ import {
   ProviderSwitchLab,
   SolidWorkshop,
 } from "./architecture-labs";
+import {
+  AccessDecisionLab,
+  BrowserProtectionLab,
+  CookieBoundaryLab,
+  IdentityFlowLab,
+  OutboundBoundaryLab,
+  PrivacyPayloadLab,
+  RequestProtectionLab,
+  SafeRenderingLab,
+  SessionLifecycleLab,
+} from "./security-labs";
 import { HttpExchangeLab, HttpVersionLab, TcpHandshakeLab, TlsHandshakeLab } from "./http-labs";
 import {
   BrowserRequestLab,
@@ -246,6 +257,15 @@ export const handbookComponents: MDXComponents = {
   NumberFormattingLab,
   PluralRulesLab,
   TimeZoneLab,
+  AccessDecisionLab,
+  BrowserProtectionLab,
+  CookieBoundaryLab,
+  IdentityFlowLab,
+  OutboundBoundaryLab,
+  PrivacyPayloadLab,
+  RequestProtectionLab,
+  SafeRenderingLab,
+  SessionLifecycleLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
