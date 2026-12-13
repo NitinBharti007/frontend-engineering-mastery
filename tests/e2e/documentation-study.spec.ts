@@ -95,12 +95,18 @@ test("reset requires confirmation and does not reset the study schedule", async 
   await expect(reset).toBeEnabled();
   page.once("dialog", (dialog) => dialog.dismiss());
   await reset.click();
-  await expect(page.getByRole("heading", { name: `1 of ${modules.length} complete` })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: `1 of ${modules.length} complete` }),
+  ).toBeVisible();
   page.once("dialog", (dialog) => dialog.accept());
   await reset.click();
-  await expect(page.getByRole("heading", { name: `0 of ${modules.length} complete` })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: `0 of ${modules.length} complete` }),
+  ).toBeVisible();
   await expect(page.getByText("Standard study plan · 28 weeks")).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("heading", { name: `0 of ${modules.length} complete` })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: `0 of ${modules.length} complete` }),
+  ).toBeVisible();
   await expect(page.getByText("Standard study plan · 28 weeks")).toBeVisible();
 });
