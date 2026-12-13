@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  accessDecision, cookieDecision, identityTrace, outboundDecision, privacyDecision,
-  protectionDecision, requestDecision, sessionTransition,
+  accessDecision,
+  cookieDecision,
+  identityTrace,
+  outboundDecision,
+  privacyDecision,
+  protectionDecision,
+  requestDecision,
+  sessionTransition,
 } from "../src/lib/security-lab.ts";
 
 test("session expiry, renewal and revocation are distinct transitions", () => {
@@ -21,7 +27,10 @@ test("access decisions enforce subject, tenant, action and entitlement regardles
   assert.equal(accessDecision("viewer", "alpha", "edit", true, true).status, 403);
   assert.equal(accessDecision("editor", "beta", "read", true, true).status, 403);
   assert.equal(accessDecision("editor", "alpha", "edit", false, false).status, 200);
-  assert.deepEqual([true, false].map(flag => accessDecision("editor", "alpha", "export", false, flag).status), [403, 403]);
+  assert.deepEqual(
+    [true, false].map((flag) => accessDecision("editor", "alpha", "export", false, flag).status),
+    [403, 403],
+  );
   const hidden = accessDecision("editor", "alpha", "export", true, false);
   assert.equal(hidden.status, 200);
   assert.equal(hidden.visible, false);

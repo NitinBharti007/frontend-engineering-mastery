@@ -30,11 +30,11 @@ Imagine entering an office. Reception verifies an identity, but a badge only ope
 
 A trust boundary separates areas where different assumptions and checks apply. The browser is not a trusted enforcement boundary. A person can inspect or change local state, hide or reveal controls, and construct requests independently of the application interface.
 
-| Question | Example | Authoritative decision |
-| --- | --- | --- |
-| Who is this? | Ravi has signed in | Identity service or validated session |
-| What can they do? | Edit Alpha task t-1 | Task service checks subject, action and resource |
-| Is this feature displayed? | Export button enabled in a rollout | Client can present the decision, not grant access |
+| Question                     | Example                                                    | Authoritative decision                                   |
+| ---------------------------- | ---------------------------------------------------------- | -------------------------------------------------------- |
+| Who is this?                 | Ravi has signed in                                         | Identity service or validated session                    |
+| What can they do?            | Edit Alpha task t-1                                        | Task service checks subject, action and resource         |
+| Is this feature displayed?   | Export button enabled in a rollout                         | Client can present the decision, not grant access        |
 | Which information is needed? | Task identifier and status, not session value in telemetry | A documented data policy and trusted processing boundary |
 
 A subject is an authenticated person or service asking for access. A resource is the protected record or operation. Least privilege means providing only the access needed for a defined task. Default denial means an unmatched request is rejected, not assumed safe.
@@ -45,7 +45,10 @@ A subject is an authenticated person or service asking for access. A resource is
     { label: "Browser", detail: "Asha requests Alpha task t-1." },
     { label: "Authentication", detail: "Validate the session and establish the subject." },
     { label: "Authorization", detail: "Check current membership, action and target record." },
-    { label: "Service response", detail: "Return only permitted fields, or an appropriate denial." },
+    {
+      label: "Service response",
+      detail: "Return only permitted fields, or an appropriate denial.",
+    },
   ]}
   takeaway="A successful sign-in is only the beginning. The task service must independently enforce access."
 />
@@ -66,17 +69,17 @@ HTTP requests are individually processed. After sign-in the server can create a 
 
 A browser can receive a session cookie in the response:
 
-~~~http
+```http
 Set-Cookie: __Host-session=session-demo; Path=/; Secure; HttpOnly; SameSite=Lax
-~~~
+```
 
-Set-Cookie tells the browser to store a cookie if the attributes and browser policy permit it. The header value includes a cookie name and value followed by attributes. The __Host- prefix requires Secure, Path=/ and no Domain attribute in supporting browsers; it helps restrict cookie scope. The following eligible request may carry the cookie automatically. The server must still look up and validate the session.
+Set-Cookie tells the browser to store a cookie if the attributes and browser policy permit it. The header value includes a cookie name and value followed by attributes. The \_\_Host- prefix requires Secure, Path=/ and no Domain attribute in supporting browsers; it helps restrict cookie scope. The following eligible request may carry the cookie automatically. The server must still look up and validate the session.
 
-~~~http
+```http
 GET /api/workspaces/alpha/tasks/t-1 HTTP/1.1
 Host: taskspace.example
 Cookie: __Host-session=session-demo
-~~~
+```
 
 The request is illustrative. A valid session allows the service to establish an identity. Only a separate access decision permits returning Alpha's record.
 
@@ -98,16 +101,15 @@ An entitlement records a contractual or product capability, for example permissi
 
 Consider the following small JavaScript teaching policy for trusted server inputs:
 
-~~~js
+```js
 function canEdit(subject, task) {
-  return subject.role === "editor" &&
-    subject.workspace === task.workspace;
+  return subject.role === "editor" && subject.workspace === task.workspace;
 }
 
 const subject = { role: "editor", workspace: "alpha" };
 const task = { id: "t-1", workspace: "beta" };
 console.log(canEdit(subject, task)); // false
-~~~
+```
 
 The function receives a subject derived by the service from a verified session, not client-supplied role claims. The first comparison checks editor capability; the second checks tenant membership for the sample's one-workspace policy. The logical AND operator requires both. A real policy must cover operation, memberships, record state, entitlements and denial by default.
 
@@ -123,14 +125,14 @@ The sample uses 401 for missing/invalid authentication, 403 for forbidden access
 
 A cookie is a small name/value item stored and sent by the browser according to rules. It is not inherently a session, and a cookie's value is not automatically trusted.
 
-| Attribute | Purpose | Limit |
-| --- | --- | --- |
-| Secure | Restricts transmission to secure contexts under cookie rules | Does not stop a script on the secure page from acting |
-| HttpOnly | Prevents access through script cookie-reading APIs | Browser may still attach it automatically |
-| SameSite | Limits when cookies accompany cross-site requests | Not a complete cross-site request-forgery defense |
-| Path | Limits request paths that receive a cookie | Not a security isolation boundary against same-origin scripts |
-| Domain | Controls eligible domain scope | Omit for a host-only cookie when appropriate |
-| Max-Age / Expires | Controls cookie persistence | Server-side session expiry and revocation remain essential |
+| Attribute         | Purpose                                                      | Limit                                                         |
+| ----------------- | ------------------------------------------------------------ | ------------------------------------------------------------- |
+| Secure            | Restricts transmission to secure contexts under cookie rules | Does not stop a script on the secure page from acting         |
+| HttpOnly          | Prevents access through script cookie-reading APIs           | Browser may still attach it automatically                     |
+| SameSite          | Limits when cookies accompany cross-site requests            | Not a complete cross-site request-forgery defense             |
+| Path              | Limits request paths that receive a cookie                   | Not a security isolation boundary against same-origin scripts |
+| Domain            | Controls eligible domain scope                               | Omit for a host-only cookie when appropriate                  |
+| Max-Age / Expires | Controls cookie persistence                                  | Server-side session expiry and revocation remain essential    |
 
 SameSite is about sites, not exact origins. Modern schemeful site comparison includes the scheme and registrable domain (or appropriate host); different subdomains can be same-site but different origins. SameSite=Strict restricts cross-site sending. Explicit Lax permits certain safe top-level navigations in addition to same-site requests. None permits cross-site delivery under eligible conditions and requires Secure. Third-party cookie blocking and partitioning can impose additional restrictions. Browser defaults when SameSite is omitted can differ from explicit Lax.
 
@@ -144,12 +146,12 @@ Compare same-site HTTPS with a cross-site POST under Lax. Change to a top-level 
 
 A token is an artifact representing a claim or permission. An opaque access token is typically validated through a trusted authorization service or a suitable introspection mechanism. A structured JSON Web Token (JWT) contains claims as structured data; JavaScript Object Notation (JSON) is the data format. A signed JWT is not necessarily encrypted. An application must not treat readable claims as verified facts before validation.
 
-| Artifact | Consumer and purpose |
-| --- | --- |
-| Session identifier | Application server looks up the current session |
-| Access token | Resource server validates scope, audience, expiry and authority |
-| Refresh token | Authorization server may issue replacement access tokens under its policy |
-| Identity token | OpenID Connect client validates authentication claims for that client |
+| Artifact           | Consumer and purpose                                                      |
+| ------------------ | ------------------------------------------------------------------------- |
+| Session identifier | Application server looks up the current session                           |
+| Access token       | Resource server validates scope, audience, expiry and authority           |
+| Refresh token      | Authorization server may issue replacement access tokens under its policy |
+| Identity token     | OpenID Connect client validates authentication claims for that client     |
 
 Do not use an identity token as a general resource-access token. Validate the signature or appropriate opaque-token mechanism, issuer (the trusted authority), audience (the intended consumer), expiry, relevant claims and permitted algorithm according to the selected protocol/library. A successful signature alone is insufficient. Never infer current authorization solely from a long-lived claim.
 
@@ -161,11 +163,11 @@ A browser-only application can use a provider-supported public-client flow. It c
 
 A Backend for Frontend (BFF) is a server layer specific to the user interface. It can hold provider tokens on the server and issue an application session cookie to the browser. This reduces direct token exposure but introduces server-side session management, anti-forgery controls, deployment complexity and outbound request security.
 
-| Design | Benefit | Trade-off |
-| --- | --- | --- |
-| Server session and cookie | Central server-side validation and revocation | Session storage, cookie and cross-site request protection |
-| Public client with short-lived tokens | Can talk to approved APIs directly | JavaScript exposure, lifecycle and provider constraints |
-| BFF | Provider credentials can stay off the browser | Server runtime, proxy and access-control responsibilities |
+| Design                                | Benefit                                       | Trade-off                                                 |
+| ------------------------------------- | --------------------------------------------- | --------------------------------------------------------- |
+| Server session and cookie             | Central server-side validation and revocation | Session storage, cookie and cross-site request protection |
+| Public client with short-lived tokens | Can talk to approved APIs directly            | JavaScript exposure, lifecycle and provider constraints   |
+| BFF                                   | Provider credentials can stay off the browser | Server runtime, proxy and access-control responsibilities |
 
 Keep private keys, database administration credentials and confidential client secrets in server-only configuration. Do not prefix a secret with a framework's public environment-variable prefix or serialize it into page data. Inspect compiled browser bundles and deployment output for accidental disclosure. Rotate affected secrets if an exposure is discovered; removing a commit does not make a leaked value secret again.
 
@@ -182,10 +184,19 @@ A transaction-bound state value can protect the callback association; OIDC nonce
 <ConceptFlow
   title="Authorization-code identity flow with PKCE"
   steps={[
-    { label: "Application", detail: "Create transaction-bound state and private verifier; send its derived challenge." },
-    { label: "Identity provider", detail: "Authenticate the person and authorize the defined request." },
+    {
+      label: "Application",
+      detail: "Create transaction-bound state and private verifier; send its derived challenge.",
+    },
+    {
+      label: "Identity provider",
+      detail: "Authenticate the person and authorize the defined request.",
+    },
     { label: "Callback", detail: "Receive code; verify transaction and provider context." },
-    { label: "Token endpoint", detail: "Exchange code with original verifier; validate result and establish session." },
+    {
+      label: "Token endpoint",
+      detail: "Exchange code with original verifier; validate result and establish session.",
+    },
   ]}
   takeaway="A code alone is not a valid application session. The exchange and identity checks must succeed."
 />
@@ -232,12 +243,12 @@ Cross-Site Scripting (XSS) occurs when untrusted data is interpreted as executab
 
 A user-provided task title is data. A safe text-rendering operation creates a text node rather than parsing the value as HTML. For example, the following uses only a harmless string:
 
-~~~js
+```js
 const title = "<b>Release checklist</b>";
 const card = document.createElement("p");
 card.textContent = title;
 console.log(card.textContent); // <b>Release checklist</b>
-~~~
+```
 
 The first line stores text including angle brackets. createElement constructs a paragraph. textContent assigns a text node. Reading it returns the original characters. The browser does not construct a bold element from that string.
 
@@ -255,9 +266,9 @@ HttpOnly cookies reduce direct script reading of the cookie but do not stop scri
 
 Content Security Policy (CSP) lets a document declare limits for resource loading and certain execution behaviors. An illustrative response header for a simple site might be:
 
-~~~http
+```http
 Content-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'
-~~~
+```
 
 default-src is a fallback for applicable fetch directives; script-src restricts script loading and execution; object-src restricts object resources; base-uri limits document base URL manipulation; frame-ancestors controls which ancestors may embed the page. Not every directive falls back to default-src. A real application may need transaction-specific nonces or approved hashes for its script strategy; test the exact framework output, third-party needs and policy rather than copying this example blindly.
 
@@ -325,13 +336,13 @@ Use cache keys with the correct identity dimensions (for example, workspace and 
 
 Distinguish unauthenticated, forbidden, missing, temporarily unavailable and uncertain outcomes. An accessible message describes what the user can do next without revealing another tenant's information.
 
-| Situation | View | Engineering action |
-| --- | --- | --- |
-| Invalid session | Sign in or renew, preserving a safe draft if appropriate | Validate current session; stop unsafe automatic retries |
-| Permission denied | Explain that access is unavailable | No private record in response; surface supported access-request process |
-| Request uncertain | Show pending/unknown outcome | Verify confirmed state before repeating a mutation |
-| Logout | Clear private content with understandable feedback | Revoke session and isolate old requests and caches |
-| Service error | Offer safe recovery | Record redacted diagnostic identifier, not credentials |
+| Situation         | View                                                     | Engineering action                                                      |
+| ----------------- | -------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Invalid session   | Sign in or renew, preserving a safe draft if appropriate | Validate current session; stop unsafe automatic retries                 |
+| Permission denied | Explain that access is unavailable                       | No private record in response; surface supported access-request process |
+| Request uncertain | Show pending/unknown outcome                             | Verify confirmed state before repeating a mutation                      |
+| Logout            | Clear private content with understandable feedback       | Revoke session and isolate old requests and caches                      |
+| Service error     | Offer safe recovery                                      | Record redacted diagnostic identifier, not credentials                  |
 
 Do not display raw exception stacks or token payloads to users. Use visible labels, status announcements, keyboard-accessible recovery controls and meaningful focus management. A password field that is hard to use can push people toward unsafe workarounds.
 
@@ -341,14 +352,14 @@ Threat modeling is a structured way to ask what needs protection, who interacts 
 
 Work through the TaskSpace checkpoint 12:
 
-| Asset | Boundary | Example risk | Defensive requirement |
-| --- | --- | --- | --- |
-| Private task | Browser to API | Wrong tenant or stale membership | Identity and resource checks on every protected operation |
-| Session | Browser to identity service | Expiry or unwanted reuse | Secure transport, sensible lifecycle and revocation |
-| User-entered title | Data to rendered view | Interpreted as markup | Safe text rendering and appropriate rich-content boundary |
-| Status mutation | Cross-site browser request | User did not intend action | Anti-forgery and origin checks |
-| Server preview | Application server to remote service | Unintended outbound destination | Narrow approved destination and constrained egress |
-| Learning telemetry | Product to analytics | Excess data collection | Schema minimization, optional consent and redaction |
+| Asset              | Boundary                             | Example risk                     | Defensive requirement                                     |
+| ------------------ | ------------------------------------ | -------------------------------- | --------------------------------------------------------- |
+| Private task       | Browser to API                       | Wrong tenant or stale membership | Identity and resource checks on every protected operation |
+| Session            | Browser to identity service          | Expiry or unwanted reuse         | Secure transport, sensible lifecycle and revocation       |
+| User-entered title | Data to rendered view                | Interpreted as markup            | Safe text rendering and appropriate rich-content boundary |
+| Status mutation    | Cross-site browser request           | User did not intend action       | Anti-forgery and origin checks                            |
+| Server preview     | Application server to remote service | Unintended outbound destination  | Narrow approved destination and constrained egress        |
+| Learning telemetry | Product to analytics                 | Excess data collection           | Schema minimization, optional consent and redaction       |
 
 Use the requirements, architecture, data model, interface and optimization lenses from Chapter 19.01. Requirements: a person can read or edit only the authorized workspace. Architecture: browser view, identity/session boundary, task service and isolated preview layer. Data: subject, membership, task, role, entitlement, expiry and request identity. Interface: request and permitted response fields with explicit denial. Optimization: cached public resources and bounded private requests without compromising identity isolation.
 
@@ -377,7 +388,11 @@ Use isolated test accounts and fictional records. Cover invalid and expired iden
 <KnowledgeCheck
   activityId="quiz.19.17.auth"
   question="A signed-in Alpha viewer requests a Beta task. What must the service do?"
-  options={["Return it because the viewer is authenticated", "Verify target membership and deny if not allowed", "Rely on the hidden navigation link"]}
+  options={[
+    "Return it because the viewer is authenticated",
+    "Verify target membership and deny if not allowed",
+    "Rely on the hidden navigation link",
+  ]}
   correct={1}
   explanation="Authentication establishes identity. Authorization independently checks the requested resource and action."
 />
@@ -385,7 +400,11 @@ Use isolated test accounts and fictional records. Cover invalid and expired iden
 <KnowledgeCheck
   activityId="quiz.19.17.flag"
   question="Does turning on an Export feature flag grant export permission?"
-  options={["Yes, the button can appear", "Yes, if the application is built with React", "No, trusted entitlement and access policies must also permit it"]}
+  options={[
+    "Yes, the button can appear",
+    "Yes, if the application is built with React",
+    "No, trusted entitlement and access policies must also permit it",
+  ]}
   correct={2}
   explanation="Rollout or presentation is separate from authority. A direct request must still be checked."
 />
@@ -393,7 +412,11 @@ Use isolated test accounts and fictional records. Cover invalid and expired iden
 <KnowledgeCheck
   activityId="quiz.19.17.session"
   question="A session expires while a private request is pending. What is a sound recovery?"
-  options={["Validate renewal, guard stale responses and retry only when safe", "Treat every old response as valid", "Retry indefinitely without renewal"]}
+  options={[
+    "Validate renewal, guard stale responses and retry only when safe",
+    "Treat every old response as valid",
+    "Retry indefinitely without renewal",
+  ]}
   correct={0}
   explanation="A verified new session and current request identity prevent obsolete results. Uncertain writes need deliberate recovery."
 />
@@ -401,7 +424,11 @@ Use isolated test accounts and fictional records. Cover invalid and expired iden
 <KnowledgeCheck
   activityId="quiz.19.17.cookie"
   question="Can an eligible HttpOnly session cookie still accompany an HTTP request?"
-  options={["No, HttpOnly blocks all requests", "Yes, HttpOnly restricts script cookie reading, not automatic delivery", "Only when it is stored in localStorage"]}
+  options={[
+    "No, HttpOnly blocks all requests",
+    "Yes, HttpOnly restricts script cookie reading, not automatic delivery",
+    "Only when it is stored in localStorage",
+  ]}
   correct={1}
   explanation="Cookie sending follows request and attribute rules. HttpOnly does not stop authenticated requests."
 />
@@ -409,7 +436,11 @@ Use isolated test accounts and fictional records. Cover invalid and expired iden
 <KnowledgeCheck
   activityId="quiz.19.17.token"
   question="A signed JSON Web Token is readable. Is that evidence that it is encrypted?"
-  options={["Yes", "Only if it contains a role", "No, signature and encryption are different protections"]}
+  options={[
+    "Yes",
+    "Only if it contains a role",
+    "No, signature and encryption are different protections",
+  ]}
   correct={2}
   explanation="Validate cryptographic and protocol requirements; do not store private data in readable claims."
 />
@@ -417,7 +448,11 @@ Use isolated test accounts and fictional records. Cover invalid and expired iden
 <KnowledgeCheck
   activityId="quiz.19.17.pkce"
   question="What does Proof Key for Code Exchange bind?"
-  options={["An authorization-code exchange to the original verifier/challenge transaction", "A browser theme to a route", "Every user to an administrator role"]}
+  options={[
+    "An authorization-code exchange to the original verifier/challenge transaction",
+    "A browser theme to a route",
+    "Every user to an administrator role",
+  ]}
   correct={0}
   explanation="The authorization server checks the verifier against its original challenge during code exchange."
 />
@@ -425,7 +460,11 @@ Use isolated test accounts and fictional records. Cover invalid and expired iden
 <KnowledgeCheck
   activityId="quiz.19.17.cors"
   question="A browser denies reading a cross-origin response. Can a simple request still have reached the server?"
-  options={["No, CORS is the server's authorization policy", "Yes; access to the response is distinct from delivering the request", "Only if the user changes their password"]}
+  options={[
+    "No, CORS is the server's authorization policy",
+    "Yes; access to the response is distinct from delivering the request",
+    "Only if the user changes their password",
+  ]}
   correct={1}
   explanation="Some cross-origin requests are sent without preflight. The service must enforce its own identity, authorization and anti-forgery rules."
 />
@@ -433,7 +472,11 @@ Use isolated test accounts and fictional records. Cover invalid and expired iden
 <KnowledgeCheck
   activityId="quiz.19.17.csrf"
   question="Why protect a cookie-authenticated mutation against cross-site request forgery?"
-  options={["To hide every public URL", "To make cookies readable by JavaScript", "Because a browser may attach cookies to an unintended request"]}
+  options={[
+    "To hide every public URL",
+    "To make cookies readable by JavaScript",
+    "Because a browser may attach cookies to an unintended request",
+  ]}
   correct={2}
   explanation="Verify intended state-changing requests through established server-side anti-forgery and origin policies."
 />
@@ -457,7 +500,11 @@ Use isolated test accounts and fictional records. Cover invalid and expired iden
 <KnowledgeCheck
   activityId="quiz.19.17.frames"
   question="What controls which origins can embed a sensitive document?"
-  options={["The document's task title", "The response's export entitlement", "CSP frame-ancestors"]}
+  options={[
+    "The document's task title",
+    "The response's export entitlement",
+    "CSP frame-ancestors",
+  ]}
   correct={2}
   explanation="frame-ancestors controls the embedding direction. frame-src governs frames loaded by the document."
 />
@@ -465,7 +512,11 @@ Use isolated test accounts and fictional records. Cover invalid and expired iden
 <KnowledgeCheck
   activityId="quiz.19.17.ssrf"
   question="Why check a server preview request's redirect destination?"
-  options={["A redirect can lead outside the approved destination boundary", "A redirect automatically verifies all permissions", "A redirect makes every URL public"]}
+  options={[
+    "A redirect can lead outside the approved destination boundary",
+    "A redirect automatically verifies all permissions",
+    "A redirect makes every URL public",
+  ]}
   correct={0}
   explanation="Validate every relevant destination and constrain egress; do not allow privileged server fetches to follow arbitrary destinations."
 />
@@ -473,7 +524,11 @@ Use isolated test accounts and fictional records. Cover invalid and expired iden
 <KnowledgeCheck
   activityId="quiz.19.17.privacy"
   question="What should an optional task-completion analytics event contain?"
-  options={["The full task plus session secret", "Only the fields necessary for the defined analytics purpose under the selected policy", "Every field available in the browser"]}
+  options={[
+    "The full task plus session secret",
+    "Only the fields necessary for the defined analytics purpose under the selected policy",
+    "Every field available in the browser",
+  ]}
   correct={1}
   explanation="Minimize and separate data flows. Optional consent does not authorize unnecessary collection or secrets."
 />
