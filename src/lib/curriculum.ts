@@ -214,6 +214,13 @@ export const chapters: readonly Chapter[] = [
     title: "Internationalization and Localization",
     minutes: 180,
   },
+  {
+    id: "19.17",
+    moduleId: 19,
+    slug: "authentication-authorization-security-and-privacy",
+    title: "Authentication, Authorization, Security and Privacy",
+    minutes: 180,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {

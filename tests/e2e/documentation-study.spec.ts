@@ -10,9 +10,9 @@ for (const width of [320, 768, 1440]) {
     await expect(roadmap.getByRole("heading", { name: "Learning roadmap" })).toBeVisible();
     await expect(roadmap.locator(".doc-roadmap-phase")).toHaveCount(7);
     await expect(roadmap.locator(".doc-module-row")).toHaveCount(20);
-    await expect(roadmap.locator(".doc-module-chapters a")).toHaveCount(20);
+    await expect(roadmap.locator(".doc-module-chapters a")).toHaveCount(21);
     await expect(roadmap.locator(".core-panel")).toHaveCount(0);
-    await expect(roadmap.locator("#module-19")).toContainText("16 of 38 chapters published");
+    await expect(roadmap.locator("#module-19")).toContainText("17 of 38 chapters published");
     await expect(roadmap.locator("#module-19")).toContainText("22 planned");
     await expect(roadmap.locator("#module-02")).toContainText("Planned");
     const track = roadmap.getByRole("group", { name: "Study track" });
@@ -38,7 +38,7 @@ for (const width of [320, 768, 1440]) {
 
     await page.goto("/dashboard");
     const progress = page.locator(".doc-study-page");
-    await expect(progress.getByRole("heading", { name: "1 of 20 complete" })).toBeVisible();
+    await expect(progress.getByRole("heading", { name: "1 of 21 complete" })).toBeVisible();
     await expect(progress.getByText("Standard study plan · 28 weeks")).toBeVisible();
     await expect(
       progress.getByRole("progressbar", { name: "Curriculum modules complete" }),
@@ -86,12 +86,12 @@ test("reset requires confirmation and does not reset the study schedule", async 
   await expect(reset).toBeEnabled();
   page.once("dialog", (dialog) => dialog.dismiss());
   await reset.click();
-  await expect(page.getByRole("heading", { name: "1 of 20 complete" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "1 of 21 complete" })).toBeVisible();
   page.once("dialog", (dialog) => dialog.accept());
   await reset.click();
-  await expect(page.getByRole("heading", { name: "0 of 20 complete" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "0 of 21 complete" })).toBeVisible();
   await expect(page.getByText("Standard study plan · 28 weeks")).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("heading", { name: "0 of 20 complete" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "0 of 21 complete" })).toBeVisible();
   await expect(page.getByText("Standard study plan · 28 weeks")).toBeVisible();
 });

@@ -142,4 +142,15 @@ export const engineeringLabs: Readonly<Record<string, readonly EngineeringLab[]>
     ["lab-language-switch", "Language switching", "LanguageSwitchLab"],
     ["lab-localized-delivery", "Localized delivery", "LocalizedDeliveryLab"],
   ],
+  "19.17": [
+    ["lab-session-lifecycle", "Session lifecycle", "SessionLifecycleLab"],
+    ["lab-access-decision", "Access decision", "AccessDecisionLab"],
+    ["lab-identity-flow", "Identity flow", "IdentityFlowLab"],
+    ["lab-cookie-boundary", "Cookie boundary", "CookieBoundaryLab"],
+    ["lab-request-protection", "Request protection", "RequestProtectionLab"],
+    ["lab-safe-rendering", "Safe rendering", "SafeRenderingLab"],
+    ["lab-browser-protection", "Browser protections", "BrowserProtectionLab"],
+    ["lab-outbound-boundary", "Outbound boundary", "OutboundBoundaryLab"],
+    ["lab-privacy-payload", "Privacy payload", "PrivacyPayloadLab"],
+  ],
 };
