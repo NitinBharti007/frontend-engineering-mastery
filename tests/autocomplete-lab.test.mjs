@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { acceptResponse, estimateRequests, nextIndex, normalizeQuery, searchState, suggest } from "../src/lib/autocomplete-lab.ts";
+import {
+  acceptResponse,
+  estimateRequests,
+  nextIndex,
+  normalizeQuery,
+  searchState,
+  suggest,
+} from "../src/lib/autocomplete-lab.ts";
 test("search normalizes, limits and matches", () => {
   assert.equal(normalizeQuery("  DESIGN  "), "design");
   assert.equal(suggest(" design ").length, 2);
@@ -23,5 +30,8 @@ test("search states remain distinct", () => {
   assert.equal(searchState({ query: "x", loading: true, error: false, results: [] }), "loading");
   assert.equal(searchState({ query: "x", loading: false, error: true, results: [] }), "error");
   assert.equal(searchState({ query: "x", loading: false, error: false, results: [] }), "empty");
-  assert.equal(searchState({ query: "design", loading: false, error: false, results: suggest("design") }), "results");
+  assert.equal(
+    searchState({ query: "design", loading: false, error: false, results: suggest("design") }),
+    "results",
+  );
 });

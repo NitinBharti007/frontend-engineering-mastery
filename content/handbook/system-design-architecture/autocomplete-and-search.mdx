@@ -154,7 +154,11 @@ Design an autocomplete system for TaskSpace with 5,000 tasks and 1,000 daily act
 <KnowledgeCheck
   activityId="quiz.19.25.race"
   question="Why can a search result be wrong even when both API calls succeed?"
-  options={["Responses can arrive out of order", "The input always loses focus", "Debouncing disables authorization"]}
+  options={[
+    "Responses can arrive out of order",
+    "The input always loses focus",
+    "Debouncing disables authorization",
+  ]}
   correct={0}
   explanation="Network responses can complete in a different order from requests. Ignore results that are no longer current."
 />
@@ -162,7 +166,11 @@ Design an autocomplete system for TaskSpace with 5,000 tasks and 1,000 daily act
 <KnowledgeCheck
   activityId="quiz.19.25.state"
   question="Which state belongs in the query cache?"
-  options={["Currently highlighted suggestion", "Fetched suggestions for a normalized query and tenant", "Whether the user is pressing ArrowDown"]}
+  options={[
+    "Currently highlighted suggestion",
+    "Fetched suggestions for a normalized query and tenant",
+    "Whether the user is pressing ArrowDown",
+  ]}
   correct={1}
   explanation="Fetched results are server state. Focus and active option are local interaction state."
 />
@@ -170,7 +178,11 @@ Design an autocomplete system for TaskSpace with 5,000 tasks and 1,000 daily act
 <KnowledgeCheck
   activityId="quiz.19.25.security"
   question="Where must tenant permissions be enforced?"
-  options={["Only in the client dropdown", "On the server before returning search results", "Only after a result is clicked"]}
+  options={[
+    "Only in the client dropdown",
+    "On the server before returning search results",
+    "Only after a result is clicked",
+  ]}
   correct={1}
   explanation="Client-side filtering is not a security boundary. The server must scope each search to authorized data."
 />

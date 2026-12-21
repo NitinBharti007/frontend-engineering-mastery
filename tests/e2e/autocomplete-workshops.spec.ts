@@ -23,7 +23,9 @@ for (const width of [320, 390, 768, 1440]) {
     const states = lab("Search states lab");
     await states.getByRole("button", { name: "error", exact: true }).click();
     await expect(states.getByRole("status")).toContainText("Search failed");
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+      true,
+    );
   });
 }
 test("autocomplete labs pass mobile axe audit", async ({ page }) => {
