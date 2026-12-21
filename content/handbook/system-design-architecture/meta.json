@@ -21,6 +21,7 @@
     "real-time-systems",
     "offline-first-and-progressive-web-applications",
     "files-media-and-streaming",
-    "testing-and-quality-strategy"
+    "testing-and-quality-strategy",
+    "observability-and-production-diagnostics"
   ]
 }

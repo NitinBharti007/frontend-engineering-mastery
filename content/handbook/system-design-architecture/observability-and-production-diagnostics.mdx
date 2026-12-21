@@ -1,0 +1,207 @@
+---
+title: Observability and Production Diagnostics
+description: Understand logs, metrics, traces, SLI/SLOs, tail latency, alerts, privacy and incident response through TaskSpace examples.
+---
+
+## 01. TaskSpace works locally, but fails for real users
+
+Asha opens TaskSpace during a release. The board loads slowly, and saving a task sometimes fails. Ravi cannot reproduce the issue on his laptop. The question is no longer **“does the code work?”** but **“what happened to this user's request in production?”**
+
+Observability means collecting enough **relevant, safe signals** to understand a system's behavior. Monitoring watches known indicators; observability helps investigate unfamiliar failures.
+
+**Prerequisites:** [Testing and Quality Strategy](/learn/system-design-architecture/testing-and-quality-strategy), [Browser Rendering and Performance](/learn/system-design-architecture/browser-rendering-and-performance), and [Authentication, Authorization, Security and Privacy](/learn/system-design-architecture/authentication-authorization-security-and-privacy).
+
+## 02. Three complementary signals
+
+```text
+Asha clicks Save
+      │
+      ├── METRIC: save failures / minute, p95 duration
+      ├── LOG: structured event + safe error category
+      └── TRACE: browser → API → database spans
+                                     │
+                              slow query / timeout
+```
+
+**Metrics** show aggregate trends. **Logs** record individual events. **Traces** connect the journey across components. Each has blind spots; use them together.
+
+## 03. Instrument the user journey, not every click
+
+Identify important user outcomes: board loads, task saves, login succeeds and payment completes. Define success and failure consistently. Avoid logging arbitrary UI events just because they are easy to capture.
+
+```ts
+type SafeEvent = {
+  name: "task.save";
+  traceId: string;
+  outcome: "success" | "failure";
+  durationMs: number;
+  errorCode?: "TIMEOUT" | "FORBIDDEN" | "SERVER_ERROR";
+};
+```
+
+Do not put access tokens, email addresses, message bodies, passwords or raw uploaded files in telemetry. Treat trace IDs as diagnostic correlation keys, not authorization tokens.
+
+## 04. SLI, SLO and error budget
+
+An **SLI** is a measured indicator, such as successful task-save requests divided by eligible task-save attempts. An **SLO** is a target for that indicator over a defined time window. An **SLA** is a separate contractual commitment that may specify consequences.
+
+For example, a 99.9% success SLO over 1,000 eligible requests permits at most one failed request. Real services should use longer windows and clearly specify what counts as an eligible request.
+
+<div id="lab-observe-slo" className="engineering-lab-anchor">
+  <SloBudgetLab />
+</div>
+
+**Try it:** Choose 0, 1, 4 and 12 failures. The target holds only while failures remain within the illustrative budget.
+
+## 05. RED and USE: choose signals by system type
+
+For request-driven services, RED means **Rate, Errors and Duration**. For infrastructure resources, USE means **Utilization, Saturation and Errors**. On the frontend, pair these with real-user experience: page loading, interaction responsiveness and layout stability.
+
+Avoid vanity metrics. “We have one million events” does not tell Ravi whether Asha can save a task.
+
+## 06. Percentiles and the slow tail
+
+An average can hide users waiting much longer than everyone else. p50 is the median-like midpoint; p95 and p99 show the slower tail. A percentile needs a specified time window, traffic segment and enough observations.
+
+<div id="lab-observe-latency" className="engineering-lab-anchor">
+  <LatencyTailLab />
+</div>
+
+**Try it:** Inject one 2,800 ms request. Watch the mean and p99 move differently. This small dataset is a teaching example, not a statistically reliable production percentile.
+
+## 07. Browser real-user monitoring
+
+Measure LCP, INP and CLS with real-user monitoring where consent and policy allow. Include route, device class, coarse network type, app version and anonymized error category when justified. Do not store URLs with secret query parameters.
+
+Correlate poor INP with the user interaction and long main-thread tasks; correlate slow LCP with delivery, rendering and resource prioritization. Synthetic Lighthouse results complement but cannot replace real-user data.
+
+## 08. Structured logging
+
+Use machine-readable events with stable fields and severity levels:
+
+```ts
+logger.error({
+  event: "task.save.failed",
+  traceId,
+  errorCode: "SERVER_ERROR",
+  durationMs: 920,
+});
+```
+
+Avoid unbounded log volume and high-cardinality labels. A raw user ID, file name or random trace ID should not become a metric dimension. Logs need retention, access controls and redaction.
+
+## 09. Distributed traces and correlation
+
+A trace follows a request through browser, API and downstream services. Each span describes one operation. Propagate context only to trusted destinations and respect sampling policy.
+
+<div id="lab-observe-trace" className="engineering-lab-anchor">
+  <TraceJourneyLab />
+</div>
+
+**Try it:** Compare a fast and a slow request. The slow trace highlights a database span. In production, inspect timing, query plans and dependency health before claiming the database is the root cause.
+
+## 10. Next.js App Router instrumentation boundaries
+
+In a Next.js application, client-side telemetry and server-side telemetry have different privacy and runtime constraints. Instrument route handlers and server operations at stable boundaries. Use supported OpenTelemetry integrations where appropriate, and avoid shipping private server metadata to the browser.
+
+```text
+Browser interaction → safe RUM event
+                  └→ request correlation → route handler span
+                                          └→ database dependency span
+```
+
+Never rely on client-provided telemetry for security decisions. A malicious client can forge event payloads.
+
+## 11. Source maps and error grouping
+
+Source maps help translate minified stack traces into readable code locations. Upload them securely to an authorized error-monitoring service if used, and avoid exposing private source maps publicly without a deliberate policy.
+
+Group errors by stable fingerprint and release version, not only by message text. Separate expected validation failures from crashes.
+
+## 12. Alert design: actionability over noise
+
+A useful alert has a user-impact signal, threshold, evaluation window, minimum traffic and responsible responder. Alert fatigue grows when every transient spike pages the team.
+
+<div id="lab-observe-alert" className="engineering-lab-anchor">
+  <AlertPrivacyLab />
+</div>
+
+**Try it:** Generate 10 errors in 100 requests; the simulated threshold alerts. Switch to only 10 requests and the lab reports insufficient traffic. The safe log redacts an example email and token.
+
+## 13. Dashboards that answer questions
+
+A TaskSpace operational dashboard should show task-save success rate, p95/p99 latency, browser error rate, route-level Core Web Vitals, deployment version, active incidents and dependencies.
+
+Segment by app version and broad device/network category to find regressions. Protect against misleading aggregates: a healthy global average can hide failures affecting one route or region.
+
+## 14. Incident response workflow
+
+```text
+Alert → acknowledge → assess user impact → mitigate
+                                   │
+                             inspect telemetry
+                                   │
+                        rollback / disable feature
+                                   │
+                      verify recovery → retrospective
+```
+
+Use an incident owner and communication channel. Record timeline, impact, mitigation and follow-up actions. Avoid blaming individuals. The fastest safe mitigation may be rolling back rather than debugging live for hours.
+
+## 15. Release correlation and safe rollout
+
+Tag telemetry with deployment version. Compare before and after releases, ideally by canary cohort when the system supports it. A release is not healthy merely because CI passed: verify production smoke tests and key SLIs after deployment.
+
+Feature flags can limit blast radius, but flag evaluation itself must be reliable. Document kill switches and rollback prerequisites.
+
+## 16. Cost, sampling and privacy trade-offs
+
+Full-fidelity traces and logs can become expensive. Sample routine successful traces, retain enough errors to investigate incidents and enforce per-service budgets. High-cardinality dimensions can explode metric storage.
+
+Define data minimization, consent where required, access restrictions and retention periods. Scrub sensitive fields at collection time rather than relying only on later deletion.
+
+## 17. TaskSpace checkpoint 17
+
+Design production diagnostics for TaskSpace's task-save flow:
+
+1. Define the user-facing SLI, SLO, time window and eligible requests.
+2. Sketch a metric, structured log and trace for one failed save.
+3. Identify useful p95/p99 latency and real-user performance indicators.
+4. Set a low-noise alert with an owner, threshold and minimum traffic.
+5. Explain safe logging, source-map access, sampling and retention.
+6. Describe a release regression response and rollback verification.
+
+**Completion criteria:** Ravi can determine whether users are affected, narrow the failure to a component and choose a safe mitigation using evidence. Next: Chapter 19.23 — Feature Flags, Rollouts and Experimentation.
+
+<KnowledgeCheck
+  activityId="quiz.19.22.slo"
+  question="What is the difference between an SLI and an SLO?"
+  options={["SLI measures behavior; SLO defines a target", "SLI is a legal contract; SLO is a log", "They are identical"]}
+  correct={0}
+  explanation="An SLI is an observed indicator, while an SLO is the objective for that indicator over a defined window."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.22.trace"
+  question="Which signal helps connect a slow browser request to a database operation?"
+  options={["A screenshot alone", "A correlated distributed trace", "The number of commits"]}
+  correct={1}
+  explanation="Trace context links operations across service boundaries so engineers can investigate timing."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.22.privacy"
+  question="Should a production error log include the user's access token?"
+  options={["Yes, for easier debugging", "No, redact secrets at collection", "Only for slow requests"]}
+  correct={1}
+  explanation="Secrets should never be stored in routine observability data."
+/>
+
+## Further reading
+
+- [OpenTelemetry: Observability primer](https://opentelemetry.io/docs/concepts/observability-primer/)
+- [Google SRE: Service Level Objectives](https://sre.google/sre-book/service-level-objectives/)
+- [web.dev: Web Vitals](https://web.dev/articles/vitals)
+- [Next.js: Instrumentation](https://nextjs.org/docs/app/guides/instrumentation)
+
+The experiments are local educational simulations. No external monitoring service is installed.

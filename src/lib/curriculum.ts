@@ -249,6 +249,13 @@ export const chapters: readonly Chapter[] = [
     title: "Testing and Quality Strategy",
     minutes: 180,
   },
+  {
+    id: "19.22",
+    moduleId: 19,
+    slug: "observability-and-production-diagnostics",
+    title: "Observability and Production Diagnostics",
+    minutes: 180,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {
