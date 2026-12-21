@@ -270,6 +270,13 @@ export const chapters: readonly Chapter[] = [
     title: "Shipping and Evolving Systems",
     minutes: 180,
   },
+  {
+    id: "19.25",
+    moduleId: 19,
+    slug: "autocomplete-and-search",
+    title: "Autocomplete and Search",
+    minutes: 180,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {

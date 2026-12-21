@@ -1,0 +1,184 @@
+---
+title: Autocomplete and Search
+description: Design a production-ready search suggestion system with accessible keyboard navigation, debouncing, stale-response protection, caching and failure states.
+---
+
+## 01. Asha cannot find her task
+
+TaskSpace has thousands of tasks. Asha types **des** in the header search box and wants matching tasks quickly. Ravi must design an experience that works on slow networks, narrow screens and keyboards without overwhelming the backend.
+
+This is our first complete system-design case study. We will move from requirements through architecture, state ownership, contracts, performance, accessibility and testing.
+
+## 02. Functional and non-functional requirements
+
+**Functional:** type a query, see ranked suggestions, navigate with keyboard, select a result, open its task and recover from empty/error states.
+
+**Non-functional:** responsive, accessible, low latency, privacy-conscious, scalable and robust against out-of-order responses. Define measurable SLOs with the backend team instead of promising zero latency.
+
+**Constraints:** thousands of tasks, multi-tenant authorization, mobile users and network jitter.
+
+## 03. End-to-end architecture
+
+```text
+Asha types "design"
+       │
+       ▼
+Search input → debounce → query key → API /api/search?q=design
+       │                                 │
+       │                          auth + tenant scope
+       │                                 │
+       │                          search index / database
+       │                                 │
+       └──── render accessible suggestions ◀── ranked results
+```
+
+Client handles presentation and interaction; server enforces permissions and searches only records the user may access.
+
+## 04. Low-level component boundaries
+
+```text
+SearchBox
+ ├─ SearchInput (controlled query + keyboard events)
+ ├─ SuggestionList (active option + empty/loading/error)
+ ├─ useSearchSuggestions (debounce + cache + cancellation)
+ └─ SearchAPI (validation + auth + ranking + limits)
+```
+
+Keep transient keyboard selection local. Put shareable search query and filters in the URL when navigating to the full search results page.
+
+## 05. A working keyboard interaction
+
+<div id="lab-autocomplete-keyboard" className="engineering-lab-anchor">
+  <AutocompleteKeyboardLab />
+</div>
+
+**Try it:** Type **design**, press ArrowDown, then Enter. Repeat with a mouse. Observe how results change and how the active item is announced. The lab demonstrates key interactions; a production widget needs full WAI-ARIA combobox testing, focus/blur handling and IME support.
+
+## 06. Input state versus server state
+
+**Local UI state:** current text, focused option, whether the popup is open.
+
+**Server state:** matching suggestions, loading status, error and cache freshness. TanStack Query can own server state with a key such as `["task-suggestions", tenantId, normalizedQuery]`.
+
+**URL state:** submitted search query, filters and pagination for the full results page. Do not force every intermediate keystroke into browser history.
+
+## 07. API contract and validation
+
+```http
+GET /api/search/suggestions?q=design&limit=5
+Authorization: session cookie
+
+200 OK
+{
+  "items": [
+    { "id": "t1", "label": "Design dashboard", "category": "Design" }
+  ],
+  "requestId": "req-42"
+}
+```
+
+Validate query length, normalize whitespace, cap result count and rate-limit abusive traffic. Return only fields needed for suggestions; never expose tasks from another tenant.
+
+## 08. Debouncing and request cost
+
+A request per keystroke is often wasteful. Debounce after a short quiet period; let users type naturally.
+
+<div id="lab-autocomplete-debounce" className="engineering-lab-anchor">
+  <DebounceBudgetLab />
+</div>
+
+**Try it:** Compare fast and slow typing. Fewer requests reduce backend work, but an overly long delay makes the UI feel unresponsive.
+
+## 09. Race conditions and cancellation
+
+A user types **des** and then **design**. The second request might finish first. Without protection, the older response could replace the correct suggestions.
+
+<div id="lab-autocomplete-race" className="engineering-lab-anchor">
+  <SearchRaceLabCase />
+</div>
+
+**Try it:** Let the old response arrive. The latest-request guard rejects it. In real code, combine cancellation with a query-keyed cache so only current results render.
+
+## 10. Caching and query keys
+
+Cache suggestions by tenant and normalized query, not by a generic `"search"` key. Use a short stale time for rapidly changing task lists. Invalidate relevant caches after task creation, renaming or deletion.
+
+Do not share authenticated search caches across users. Clear sensitive caches when the session changes.
+
+## 11. Ranking and search strategy
+
+For a small catalogue, indexed prefix matching can work. For larger data, consider full-text search with relevance ranking and typo tolerance. Ranking signals may include prefix match, recency and permitted task metadata.
+
+Never assume the frontend can search the entire private dataset locally. Measure index freshness and document how recently updated tasks become searchable.
+
+## 12. All five UI states
+
+<div id="lab-autocomplete-states" className="engineering-lab-anchor">
+  <SearchStatesLab />
+</div>
+
+**Try it:** Switch between idle, loading, results, empty and error. Each state communicates a different next step. A skeleton or loading message should not make the page jump around.
+
+## 13. Accessibility contract
+
+Use a properly labelled combobox with a listbox and stable option IDs. Support ArrowUp/Down, Enter, Escape, pointer selection and visible focus. Announce status changes without flooding screen readers.
+
+Ensure 320px layouts do not overflow. Keep touch targets usable and do not rely on color alone to indicate the active result.
+
+## 14. Performance and capacity estimate
+
+Suppose 1,000 daily active users each run 20 searches with 3 network requests after debouncing: about 60,000 requests per day, averaging **0.69 requests/second**. Real traffic is bursty, so design for measured peaks rather than average load.
+
+Track input-to-suggestion latency, API p95, cache hit rate, request errors and result-selection rate. A slow backend cannot be fixed by adding animations.
+
+## 15. Failure and security design
+
+Handle timeouts, offline mode, expired sessions, empty results, slow indexes and rate limits. Keep previous results only when clearly labelled as stale; never misrepresent them as current matches.
+
+Server-side authorization and tenant scoping are mandatory. Sanitize and safely render suggestion text; do not insert server strings as HTML.
+
+## 16. Test plan
+
+**Unit:** normalization, result limits, keyboard index wraparound, request freshness and empty/error states.
+
+**Integration:** search hook and API contract, query keys, cancellation and cache invalidation.
+
+**E2E:** keyboard and pointer interaction, screen reader semantics, mobile viewport overflow, delayed responses, zero results, retry, authentication and cross-tenant isolation.
+
+## 17. TaskSpace design interview checkpoint
+
+Design an autocomplete system for TaskSpace with 5,000 tasks and 1,000 daily active users. Explain requirements, API, state ownership, data flow, debounce, cancellation, caching, ranking, accessibility, security, performance and tests.
+
+**Interview-ready summary:** “I keep input and focus state locally, query-keyed suggestions in a server-state cache, tenant authorization on the API, debounce to reduce traffic and stale-response guards to preserve correctness. I test keyboard navigation, errors and mobile behavior.”
+
+<KnowledgeCheck
+  activityId="quiz.19.25.race"
+  question="Why can a search result be wrong even when both API calls succeed?"
+  options={["Responses can arrive out of order", "The input always loses focus", "Debouncing disables authorization"]}
+  correct={0}
+  explanation="Network responses can complete in a different order from requests. Ignore results that are no longer current."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.25.state"
+  question="Which state belongs in the query cache?"
+  options={["Currently highlighted suggestion", "Fetched suggestions for a normalized query and tenant", "Whether the user is pressing ArrowDown"]}
+  correct={1}
+  explanation="Fetched results are server state. Focus and active option are local interaction state."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.25.security"
+  question="Where must tenant permissions be enforced?"
+  options={["Only in the client dropdown", "On the server before returning search results", "Only after a result is clicked"]}
+  correct={1}
+  explanation="Client-side filtering is not a security boundary. The server must scope each search to authorized data."
+/>
+
+## Further reading
+
+- [WAI-ARIA APG: Combobox Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)
+- [TanStack Query: Query Keys](https://tanstack.com/query/latest/docs/framework/react/guides/query-keys)
+- [MDN: AbortController](https://developer.mozilla.org/en-US/docs/Web/API/AbortController)
+
+All labs are local teaching simulations. No real search service is contacted.
