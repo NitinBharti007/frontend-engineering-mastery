@@ -25,7 +25,10 @@ A product requirement might say: “While connected, 95% of task status updates 
   title="One accepted write, multiple live views"
   steps={[
     { label: "Ravi", detail: "Moves Alpha task t-1 to Doing." },
-    { label: "Task service", detail: "Checks identity, membership and version; commits the change." },
+    {
+      label: "Task service",
+      detail: "Checks identity, membership and version; commits the change.",
+    },
     { label: "Event channel", detail: "Publishes event e5 with task ID and version 5." },
     { label: "Asha", detail: "Checks event identity, applies it, or requests a fresh snapshot." },
   ]}
@@ -94,12 +97,12 @@ A WebSocket connection is not a database transaction. A successful `send()` mean
 
 ## 07. Choosing a transport deliberately
 
-| Need | Reasonable starting choice | What to verify |
-| --- | --- | --- |
-| Status changes every few minutes | Polling | Interval, cache, visibility, server load |
-| Occasional updates with faster delivery | Long polling or SSE | Timeouts, buffering, reconnection |
-| One-way notifications and progress | SSE | Stream support, replay, auth and connection limits |
-| Frequent two-way collaboration | WebSocket | Message protocol, fan-out, reconnect and backpressure |
+| Need                                    | Reasonable starting choice | What to verify                                        |
+| --------------------------------------- | -------------------------- | ----------------------------------------------------- |
+| Status changes every few minutes        | Polling                    | Interval, cache, visibility, server load              |
+| Occasional updates with faster delivery | Long polling or SSE        | Timeouts, buffering, reconnection                     |
+| One-way notifications and progress      | SSE                        | Stream support, replay, auth and connection limits    |
+| Frequent two-way collaboration          | WebSocket                  | Message protocol, fan-out, reconnect and backpressure |
 
 A product can mix transports. Task edits may use ordinary authenticated POST requests while an SSE channel delivers confirmed changes. Avoid introducing persistent connections when a modest polling interval meets the measured requirement.
 
@@ -221,16 +224,16 @@ Track connection success rate, event delivery latency, replay success, duplicate
 
 ## 18. Failure matrix
 
-| Failure | User experience | Recovery |
-| --- | --- | --- |
-| Network disappears | Show reconnecting and stale indicator | Backoff with jitter, then resume |
-| Duplicate event | No duplicate toast or mutation | Event ID deduplication |
-| Out-of-order version | Do not silently regress state | Buffer with limit or snapshot resync |
-| Cursor expired | Show synchronizing | Fetch authorized snapshot |
-| Session expired | Stop private updates | Reauthenticate and reauthorize |
-| Permission revoked | Hide private board | Close subscription and clear scoped data |
-| Slow client | Keep controls responsive | Bound work, coalesce safe updates, resync |
-| Server restart | Temporary disconnect | Retry with backoff and replay |
+| Failure              | User experience                       | Recovery                                  |
+| -------------------- | ------------------------------------- | ----------------------------------------- |
+| Network disappears   | Show reconnecting and stale indicator | Backoff with jitter, then resume          |
+| Duplicate event      | No duplicate toast or mutation        | Event ID deduplication                    |
+| Out-of-order version | Do not silently regress state         | Buffer with limit or snapshot resync      |
+| Cursor expired       | Show synchronizing                    | Fetch authorized snapshot                 |
+| Session expired      | Stop private updates                  | Reauthenticate and reauthorize            |
+| Permission revoked   | Hide private board                    | Close subscription and clear scoped data  |
+| Slow client          | Keep controls responsive              | Bound work, coalesce safe updates, resync |
+| Server restart       | Temporary disconnect                  | Retry with backoff and replay             |
 
 Do not hide failures behind an endless spinner. A live system should communicate whether its data is current, stale or recovering.
 
@@ -253,7 +256,11 @@ A local interactive model proves only its own logic. It does not prove that a re
 <KnowledgeCheck
   activityId="quiz.19.18.delivery"
   question="The same event arrives twice after reconnect. What should the client do?"
-  options={["Apply both as separate changes", "Deduplicate using a stable event identity", "Disable authentication"]}
+  options={[
+    "Apply both as separate changes",
+    "Deduplicate using a stable event identity",
+    "Disable authentication",
+  ]}
   correct={1}
   explanation="At-least-once delivery can replay events. Idempotent application prevents duplicate effects."
 />
@@ -261,7 +268,11 @@ A local interactive model proves only its own logic. It does not prove that a re
 <KnowledgeCheck
   activityId="quiz.19.18.gap"
   question="A task at version 5 receives version 7 when version 6 is required. What next?"
-  options={["Assume version 6 succeeded", "Discard all local data forever", "Resync from an authorized snapshot"]}
+  options={[
+    "Assume version 6 succeeded",
+    "Discard all local data forever",
+    "Resync from an authorized snapshot",
+  ]}
   correct={2}
   explanation="A version gap means this sequential reducer cannot reconstruct the missing transition safely."
 />
@@ -269,7 +280,11 @@ A local interactive model proves only its own logic. It does not prove that a re
 <KnowledgeCheck
   activityId="quiz.19.18.ack"
   question="Does a WebSocket send call prove the task was committed?"
-  options={["No, a server acknowledgement or confirmed state is needed", "Yes, always", "Only when the button is blue"]}
+  options={[
+    "No, a server acknowledgement or confirmed state is needed",
+    "Yes, always",
+    "Only when the button is blue",
+  ]}
   correct={0}
   explanation="Transport enqueueing is different from authoritative business success."
 />
@@ -277,7 +292,11 @@ A local interactive model proves only its own logic. It does not prove that a re
 <KnowledgeCheck
   activityId="quiz.19.18.auth"
   question="What happens when workspace membership is revoked during a live connection?"
-  options={["Keep streaming until browser refresh", "Stop delivery and enforce current authorization", "Trust the old client-side role"]}
+  options={[
+    "Keep streaming until browser refresh",
+    "Stop delivery and enforce current authorization",
+    "Trust the old client-side role",
+  ]}
   correct={1}
   explanation="The service must enforce current permissions, not only authorization at initial connection."
 />
@@ -285,7 +304,11 @@ A local interactive model proves only its own logic. It does not prove that a re
 <KnowledgeCheck
   activityId="quiz.19.18.presence"
   question="What does a recent heartbeat establish?"
-  options={["A person is guaranteed to be online", "The browser can never sleep", "The system recently observed a signal"]}
+  options={[
+    "A person is guaranteed to be online",
+    "The browser can never sleep",
+    "The system recently observed a signal",
+  ]}
   correct={2}
   explanation="Presence is approximate because networks, background tabs and devices can pause."
 />
@@ -293,7 +316,11 @@ A local interactive model proves only its own logic. It does not prove that a re
 <KnowledgeCheck
   activityId="quiz.19.18.backpressure"
   question="Which response is appropriate for a coalescible status feed that overwhelms the browser?"
-  options={["Bound work and resync current state", "Queue forever without limits", "Drop required ordered financial commands"]}
+  options={[
+    "Bound work and resync current state",
+    "Queue forever without limits",
+    "Drop required ordered financial commands",
+  ]}
   correct={0}
   explanation="Coalescing superseded status updates is acceptable only under an explicit state-recovery contract."
 />

@@ -142,7 +142,13 @@ import {
   SafeRenderingLab,
   SessionLifecycleLab,
 } from "./security-labs";
-import { BackpressureLab, EventOrderingLab, PresenceLab, ReconnectLab, TransportLab } from "./realtime-labs";
+import {
+  BackpressureLab,
+  EventOrderingLab,
+  PresenceLab,
+  ReconnectLab,
+  TransportLab,
+} from "./realtime-labs";
 import { HttpExchangeLab, HttpVersionLab, TcpHandshakeLab, TlsHandshakeLab } from "./http-labs";
 import {
   BrowserRequestLab,
