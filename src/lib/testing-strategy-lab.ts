@@ -7,7 +7,11 @@ export const scenarios: readonly Scenario[] = [
 ];
 export function coverage(suite: readonly string[]) {
   const selected = scenarios.filter((s) => suite.includes(s.id));
-  return { riskCount: selected.length, cost: selected.reduce((n, s) => n + s.cost, 0), missing: scenarios.filter((s) => !suite.includes(s.id)).map((s) => s.id) };
+  return {
+    riskCount: selected.length,
+    cost: selected.reduce((n, s) => n + s.cost, 0),
+    missing: scenarios.filter((s) => !suite.includes(s.id)).map((s) => s.id),
+  };
 }
 export type Request = { status: number; latency: number; payload: string };
 export function contractCheck(response: Request) {
@@ -17,7 +21,14 @@ export function flakyOutcome(seed: number, useStableWait: boolean) {
   const arrival = seed % 2 === 0 ? 250 : 750;
   return { arrival, passed: useStableWait || arrival <= 500 };
 }
-export function releaseGate(checks: { critical: boolean; accessibility: boolean; performance: boolean; flaky: boolean }) {
-  const failures = Object.entries(checks).filter(([, passed]) => !passed).map(([key]) => key);
+export function releaseGate(checks: {
+  critical: boolean;
+  accessibility: boolean;
+  performance: boolean;
+  flaky: boolean;
+}) {
+  const failures = Object.entries(checks)
+    .filter(([, passed]) => !passed)
+    .map(([key]) => key);
   return { allowed: failures.length === 0, failures };
 }

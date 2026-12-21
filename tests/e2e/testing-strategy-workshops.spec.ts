@@ -20,7 +20,10 @@ for (const width of [320, 390, 768, 1440]) {
     const gate = lab("Release quality gate lab");
     await gate.getByRole("button", { name: "accessibility: pass" }).click();
     await expect(gate.getByRole("status")).toContainText("BLOCK");
-    await expect(page.locator("body")).toHaveJSProperty("scrollWidth", await page.locator("body").evaluate((el) => el.clientWidth));
+    await expect(page.locator("body")).toHaveJSProperty(
+      "scrollWidth",
+      await page.locator("body").evaluate((el) => el.clientWidth),
+    );
   });
 }
 test("testing labs pass mobile axe audit", async ({ page }) => {

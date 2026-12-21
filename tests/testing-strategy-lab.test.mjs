@@ -1,9 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { contractCheck, coverage, flakyOutcome, releaseGate } from "../src/lib/testing-strategy-lab.ts";
+import {
+  contractCheck,
+  coverage,
+  flakyOutcome,
+  releaseGate,
+} from "../src/lib/testing-strategy-lab.ts";
 test("portfolio computes selected risks and cost", () => {
   assert.deepEqual(coverage(["price"]), { riskCount: 1, cost: 1, missing: ["retry", "checkout"] });
-  assert.deepEqual(coverage(["price", "retry", "checkout"]), { riskCount: 3, cost: 12, missing: [] });
+  assert.deepEqual(coverage(["price", "retry", "checkout"]), {
+    riskCount: 3,
+    cost: 12,
+    missing: [],
+  });
 });
 test("contract rejects wrong payload or status", () => {
   assert.equal(contractCheck({ status: 200, latency: 100, payload: "task:ready" }), true);

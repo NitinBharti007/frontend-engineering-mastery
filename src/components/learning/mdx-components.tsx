@@ -156,7 +156,12 @@ import {
   ResumableChunkLab,
   UploadProgressLab,
 } from "./media-transfer-labs";
-import { ContractFailureLab, FlakyWaitLab, ReleaseGateLab, TestPortfolioLab } from "./testing-strategy-labs";
+import {
+  ContractFailureLab,
+  FlakyWaitLab,
+  ReleaseGateLab,
+  TestPortfolioLab,
+} from "./testing-strategy-labs";
 import { HttpExchangeLab, HttpVersionLab, TcpHandshakeLab, TlsHandshakeLab } from "./http-labs";
 import {
   BrowserRequestLab,

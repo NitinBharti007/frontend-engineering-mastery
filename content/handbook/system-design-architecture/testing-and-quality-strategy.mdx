@@ -179,7 +179,11 @@ Then define CI stages, a maximum test-time budget, deterministic fixtures, owner
 <KnowledgeCheck
   activityId="quiz.19.21.flaky"
   question="A card sometimes appears after 750 ms. What is better than sleeping 500 ms?"
-  options={["Ignore the failure", "Wait for the visible card with a bounded timeout", "Increase every sleep to 10 seconds"]}
+  options={[
+    "Ignore the failure",
+    "Wait for the visible card with a bounded timeout",
+    "Increase every sleep to 10 seconds",
+  ]}
   correct={1}
   explanation="Condition-based waiting follows readiness instead of guessing timing."
 />
@@ -187,7 +191,11 @@ Then define CI stages, a maximum test-time budget, deterministic fixtures, owner
 <KnowledgeCheck
   activityId="quiz.19.21.accessibility"
   question="Does a passing automated axe scan guarantee full accessibility?"
-  options={["Yes", "No, keyboard and human assistive-technology testing are also important", "Only on desktop"]}
+  options={[
+    "Yes",
+    "No, keyboard and human assistive-technology testing are also important",
+    "Only on desktop",
+  ]}
   correct={1}
   explanation="Automated scanners cannot detect every usability or accessibility issue."
 />
