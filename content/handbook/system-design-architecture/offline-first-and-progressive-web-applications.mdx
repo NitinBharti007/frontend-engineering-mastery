@@ -19,7 +19,9 @@ By the end you should explain offline reads, service worker boundaries, safe que
 
 For TaskSpace, choose a modest first release: show the last saved board with a visible timestamp, allow task status drafts, and queue writes until connectivity returns. Do not allow offline payment confirmation or destructive permission changes.
 
-<OfflineReadLab />
+<div id="lab-offline-read" className="engineering-lab-anchor">
+  <OfflineReadLab />
+</div>
 
 Asha sees a cached version when offline. The label must say **offline / possibly stale**, because Ravi may have made newer changes.
 
@@ -59,7 +61,9 @@ register → install → waiting → activate → control
 
 Do not call `skipWaiting()` blindly when unsynced edits or open forms could be disrupted. Coordinate an update prompt, persist local work, and use a deliberate refresh.
 
-<WorkerUpdateLab />
+<div id="lab-offline-update" className="engineering-lab-anchor">
+  <WorkerUpdateLab />
+</div>
 
 **Illustrative registration (client-side only):**
 
@@ -122,7 +126,9 @@ Content-Type: application/json
 
 The server authenticates the user, checks workspace authorization, checks the expected version, and deduplicates by an appropriately scoped operation ID. If accepted, it returns the new authoritative task version. If the version changed, return a conflict (for example HTTP 409 or 412) and the information needed to reconcile safely. The client must not silently overwrite Ravi.
 
-<OfflineQueueLab />
+<div id="lab-offline-queue" className="engineering-lab-anchor">
+  <OfflineQueueLab />
+</div>
 
 Try **Queue Asha edit → Reconnect and sync**. It succeeds. Reset, then try **Queue Asha edit → Ravi edits online → Reconnect and sync**. A conflict remains pending for explicit resolution.
 
@@ -156,7 +162,9 @@ The browser's `online` event is only a hint that some network is available; it d
 
 Browser-managed storage is finite and may be evicted. `navigator.storage.estimate()` gives an estimate, not a fixed guaranteed budget. A persistence request may improve durability in supporting browsers, but cannot replace a backup or server acknowledgement.
 
-<StorageSafetyLab />
+<div id="lab-offline-storage" className="engineering-lab-anchor">
+  <StorageSafetyLab />
+</div>
 
 Keep unsynced operations distinct from replaceable cached assets. If storage is full, tell Asha that local saving failed; never show **Saved offline** unless the transaction completed.
 
