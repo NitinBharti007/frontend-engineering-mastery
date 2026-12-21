@@ -22,7 +22,10 @@ for (const width of [320, 390, 768, 1440]) {
     const update = lab("Service worker update lab");
     await update.getByRole("button", { name: "Mark writes synced" }).click();
     await expect(update.getByRole("status")).toContainText("Safe");
-    await expect(page.locator("body")).toHaveJSProperty("scrollWidth", await page.locator("body").evaluate((el) => el.clientWidth));
+    await expect(page.locator("body")).toHaveJSProperty(
+      "scrollWidth",
+      await page.locator("body").evaluate((el) => el.clientWidth),
+    );
   });
 }
 test("offline workshops pass axe at mobile width", async ({ page }) => {

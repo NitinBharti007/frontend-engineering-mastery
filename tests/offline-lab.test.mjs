@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { enqueue, readBoard, storageDecision, syncOperation, updateDecision } from "../src/lib/offline-lab.ts";
+import {
+  enqueue,
+  readBoard,
+  storageDecision,
+  syncOperation,
+  updateDecision,
+} from "../src/lib/offline-lab.ts";
 test("offline reading distinguishes missing and stale cached data", () => {
   assert.match(readBoard("offline", null), /unavailable/);
   assert.match(readBoard("offline", { version: 4, status: "doing", savedAt: 0 }), /possibly stale/);

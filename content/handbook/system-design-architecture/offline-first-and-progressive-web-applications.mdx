@@ -77,13 +77,13 @@ Registration alone does not create `/sw.js`. That worker must be authored, serve
 
 ## 06. Pick a caching policy by resource
 
-| Resource | Strategy | Reason |
-| --- | --- | --- |
-| Fingerprinted CSS/JS assets | Cache-first with versioned names | Content changes when its hash changes. |
-| Public documentation | Stale-while-revalidate when appropriate | Fast cached reading with background freshness. |
-| Authenticated task board | Network-first with explicit offline fallback | Prefer fresh authorized data and label stale copies. |
-| Mutation POST/PATCH | Network attempt or durable local queue | Never pretend a cached write was accepted. |
-| Tokens and secrets | Do not put in shared response caches | Avoid cross-user disclosure and replay. |
+| Resource                    | Strategy                                     | Reason                                               |
+| --------------------------- | -------------------------------------------- | ---------------------------------------------------- |
+| Fingerprinted CSS/JS assets | Cache-first with versioned names             | Content changes when its hash changes.               |
+| Public documentation        | Stale-while-revalidate when appropriate      | Fast cached reading with background freshness.       |
+| Authenticated task board    | Network-first with explicit offline fallback | Prefer fresh authorized data and label stale copies. |
+| Mutation POST/PATCH         | Network attempt or durable local queue       | Never pretend a cached write was accepted.           |
+| Tokens and secrets          | Do not put in shared response caches         | Avoid cross-user disclosure and replay.              |
 
 Cache keys must account for tenant, identity, resource and authorization changes. A shared response cache must not serve Alpha workspace data to Beta workspace users. On logout or account switch, clear or isolate identity-scoped offline data and stop replaying pending writes until authorization is re-established.
 
@@ -195,7 +195,11 @@ A design review must answer: How long can data be stale? Which actions are prohi
 <KnowledgeCheck
   activityId="quiz.19.19.offline"
   question="Asha opens TaskSpace offline with a cached board. What should the interface say?"
-  options={["The cached board is guaranteed current", "Offline: showing saved, possibly stale data", "All edits have already synced"]}
+  options={[
+    "The cached board is guaranteed current",
+    "Offline: showing saved, possibly stale data",
+    "All edits have already synced",
+  ]}
   correct={1}
   explanation="Cached reads are useful, but another user may have updated the authoritative board."
 />
@@ -203,7 +207,11 @@ A design review must answer: How long can data be stale? Which actions are prohi
 <KnowledgeCheck
   activityId="quiz.19.19.conflict"
   question="Asha's queued edit expects version 4 but the server has version 5. What is safe?"
-  options={["Overwrite version 5", "Drop Asha's edit silently", "Keep the edit pending and resolve the version conflict"]}
+  options={[
+    "Overwrite version 5",
+    "Drop Asha's edit silently",
+    "Keep the edit pending and resolve the version conflict",
+  ]}
   correct={2}
   explanation="Optimistic concurrency prevents silent lost updates."
 />
