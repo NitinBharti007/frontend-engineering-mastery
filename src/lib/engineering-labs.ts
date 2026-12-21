@@ -160,4 +160,10 @@ export const engineeringLabs: Readonly<Record<string, readonly EngineeringLab[]>
     ["lab-realtime-presence", "Presence heartbeat", "PresenceLab"],
     ["lab-realtime-backpressure", "Backpressure", "BackpressureLab"],
   ],
+  "19.19": [
+    ["lab-offline-read", "Offline reading", "OfflineReadLab"],
+    ["lab-offline-queue", "Offline mutation queue", "OfflineQueueLab"],
+    ["lab-offline-storage", "Storage pressure", "StorageSafetyLab"],
+    ["lab-offline-update", "Service worker update", "WorkerUpdateLab"],
+  ],
 };

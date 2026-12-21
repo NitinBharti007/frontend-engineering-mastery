@@ -149,6 +149,7 @@ import {
   ReconnectLab,
   TransportLab,
 } from "./realtime-labs";
+import { OfflineReadLab, OfflineQueueLab, StorageSafetyLab, WorkerUpdateLab } from "./offline-labs";
 import { HttpExchangeLab, HttpVersionLab, TcpHandshakeLab, TlsHandshakeLab } from "./http-labs";
 import {
   BrowserRequestLab,
@@ -278,6 +279,10 @@ export const handbookComponents: MDXComponents = {
   PresenceLab,
   ReconnectLab,
   TransportLab,
+  OfflineReadLab,
+  OfflineQueueLab,
+  StorageSafetyLab,
+  WorkerUpdateLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
