@@ -190,4 +190,10 @@ export const engineeringLabs: Readonly<Record<string, readonly EngineeringLab[]>
     ["lab-rollout-guardrail", "Rollout guardrails", "RolloutGuardrailLab"],
     ["lab-rollout-kill", "Kill switch", "KillSwitchLab"],
   ],
+  "19.24": [
+    ["lab-evolution-adr", "Architecture decision", "ArchitectureDecisionLab"],
+    ["lab-evolution-compat", "Compatibility migration", "CompatibilityLab"],
+    ["lab-evolution-release", "Release readiness", "ReleaseReadinessLab"],
+    ["lab-evolution-debt", "Technical debt and risk", "DebtRiskLab"],
+  ],
 };
