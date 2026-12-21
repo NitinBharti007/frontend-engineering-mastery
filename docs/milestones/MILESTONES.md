@@ -10,20 +10,20 @@ implementation details and acceptance checks. Platform completion does not mean 
 All eleven platform milestones are implemented on main. Status refers to the delivered scope, not
 a claim that every historical manual check or production hardening task was independently verified.
 
-| Milestone          | Scope                                                        | Status    | Main commit | Issue / PR | Documentation                     |
-| ------------------ | ------------------------------------------------------------ | --------- | ----------- | ---------- | --------------------------------- |
-| 01                 | Next.js project initialization                               | Completed | `f4ecd0d`   | —          | See below                         |
-| 02                 | Hybrid V2 design system and theme support                    | Completed | `15b9135`   | —          | [Design system](DESIGN-SYSTEM.md) |
-| Tooling checkpoint | Professional development workflow and CI before milestone 03 | Completed | `62fdef8`   | #1 / #10   | [Contributing](CONTRIBUTING.md)   |
-| 03                 | Responsive application shell and navigation                  | Completed | `fc36c10`   | #2 / #13   | [Report](MILESTONE-03.md)         |
-| 04                 | Core learning platform pages                                 | Completed | `d0708d3`   | #3 / #14   | [Report](MILESTONE-04.md)         |
-| 05                 | Fumadocs and MDX content engine                              | Completed | `6413018`   | #4 / #15   | [Report](MILESTONE-05.md)         |
-| 06                 | Interactive learning components                              | Completed | `9082b49`   | #5 / #18   | [Report](MILESTONE-06.md)         |
-| 07                 | Optional Supabase authentication                             | Completed | `4ffb725`   | #6 / #19   | [Report](MILESTONE-07.md)         |
-| 08                 | Learning progress synchronization and RLS                    | Completed | `13d1b43`   | #7 / #20   | [Report](MILESTONE-08.md)         |
-| 09                 | Automated testing and accessibility                          | Completed | `36f820e`   | #8 / #21   | [Report](MILESTONE-09.md)         |
-| 10                 | Performance and security hardening                           | Completed | `6a11ca3`   | #22 / #23  | [Report](MILESTONE-10.md)         |
-| 11                 | Vercel production deployment                                 | Completed | `1821ca3`   | #9 / #24   | [Report](MILESTONE-11.md)         |
+| Milestone          | Scope                                                        | Status    | Main commit | Issue / PR | Documentation                               |
+| ------------------ | ------------------------------------------------------------ | --------- | ----------- | ---------- | ------------------------------------------- |
+| 01                 | Next.js project initialization                               | Completed | `f4ecd0d`   | —          | See below                                   |
+| 02                 | Hybrid V2 design system and theme support                    | Completed | `15b9135`   | —          | [Design system](../design/DESIGN-SYSTEM.md) |
+| Tooling checkpoint | Professional development workflow and CI before milestone 03 | Completed | `62fdef8`   | #1 / #10   | [Contributing](../../CONTRIBUTING.md)       |
+| 03                 | Responsive application shell and navigation                  | Completed | `fc36c10`   | #2 / #13   | [Report](MILESTONE-03.md)                   |
+| 04                 | Core learning platform pages                                 | Completed | `d0708d3`   | #3 / #14   | [Report](MILESTONE-04.md)                   |
+| 05                 | Fumadocs and MDX content engine                              | Completed | `6413018`   | #4 / #15   | [Report](MILESTONE-05.md)                   |
+| 06                 | Interactive learning components                              | Completed | `9082b49`   | #5 / #18   | [Report](MILESTONE-06.md)                   |
+| 07                 | Optional Supabase authentication                             | Completed | `4ffb725`   | #6 / #19   | [Report](MILESTONE-07.md)                   |
+| 08                 | Learning progress synchronization and RLS                    | Completed | `13d1b43`   | #7 / #20   | [Report](MILESTONE-08.md)                   |
+| 09                 | Automated testing and accessibility                          | Completed | `36f820e`   | #8 / #21   | [Report](MILESTONE-09.md)                   |
+| 10                 | Performance and security hardening                           | Completed | `6a11ca3`   | #22 / #23  | [Report](MILESTONE-10.md)                   |
+| 11                 | Vercel production deployment                                 | Completed | `1821ca3`   | #9 / #24   | [Report](MILESTONE-11.md)                   |
 
 ### Milestone 01 — project initialization
 
@@ -38,13 +38,13 @@ No separate milestone report or issue was found in the repository history.
 The next commit introduced semantic design tokens, light/dark/system themes, reusable UI primitives,
 a component gallery at /design-system, and class composition utilities. The design system uses
 custom primitives and shadcn-style semantic tokens, not generated shadcn components. The original
-[DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) contains scope and acceptance checks. Historical commit:
+[DESIGN-SYSTEM.md](../design/DESIGN-SYSTEM.md) contains scope and acceptance checks. Historical commit:
 [`15b9135`](https://github.com/NitinBharti007/frontend-engineering-mastery/commit/15b9135).
 
 ### Development tooling checkpoint
 
 Issue #1 and PR #10 established the professional development workflow before milestone 03. This
-checkpoint is not a separate numbered platform milestone. See [CONTRIBUTING.md](CONTRIBUTING.md).
+checkpoint is not a separate numbered platform milestone. See [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 ### Additional fixes and release evidence
 
@@ -79,7 +79,7 @@ Module 19.
 ### Milestone 12 — web and internet fundamentals
 
 Status: temporarily paused (issue #39 remains open). Resume after Module 19. Follow the
-[chapter authoring standard](CURRICULUM-STANDARD.md) and [coverage map](CURRICULUM-COVERAGE.md).
+[chapter authoring standard](../curriculum/CURRICULUM-STANDARD.md) and [coverage map](../curriculum/CURRICULUM-COVERAGE.md).
 Platform milestones and learning phases are distinct.
 
 | Chapter | Topic                                    | Status    |
@@ -108,7 +108,7 @@ chapters and module acceptance are pending. Resume with Chapter 01.04 after Mile
 
 Status: paused for Milestone 14 (issue #47 remains open). Keep the original volume order, stable
 chapter IDs, study tracks and existing progress intact. The
-[system design curriculum](SYSTEM-DESIGN-CURRICULUM.md) defines 38 chapters and acceptance criteria.
+[system design curriculum](../curriculum/SYSTEM-DESIGN-CURRICULUM.md) defines 38 chapters and acceptance criteria.
 Chapters 19.01–19.06 are published; resume at 19.07 after the redesign. Remaining chapters and the
 final assessment are planned, not published. Close the milestone only after every chapter and
 module acceptance pass.
@@ -118,7 +118,7 @@ module acceptance pass.
 Status: in progress ([issue #56](https://github.com/NitinBharti007/frontend-engineering-mastery/issues/56)).
 Deliver the documentation reader foundation, Fumadocs UI compatibility proof, navigation,
 reusable components, interactive labs, remaining platform pages and production acceptance in
-reviewable batches. See [UI-REDESIGN.md](UI-REDESIGN.md). Preserve all existing content, URLs,
+reviewable batches. See [UI-REDESIGN.md](../design/UI-REDESIGN.md). Preserve all existing content, URLs,
 progress IDs, authentication and security/performance gates.
 
 ## Maintaining this file
