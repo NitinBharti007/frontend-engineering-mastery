@@ -176,7 +176,11 @@ Design production diagnostics for TaskSpace's task-save flow:
 <KnowledgeCheck
   activityId="quiz.19.22.slo"
   question="What is the difference between an SLI and an SLO?"
-  options={["SLI measures behavior; SLO defines a target", "SLI is a legal contract; SLO is a log", "They are identical"]}
+  options={[
+    "SLI measures behavior; SLO defines a target",
+    "SLI is a legal contract; SLO is a log",
+    "They are identical",
+  ]}
   correct={0}
   explanation="An SLI is an observed indicator, while an SLO is the objective for that indicator over a defined window."
 />
@@ -192,7 +196,11 @@ Design production diagnostics for TaskSpace's task-save flow:
 <KnowledgeCheck
   activityId="quiz.19.22.privacy"
   question="Should a production error log include the user's access token?"
-  options={["Yes, for easier debugging", "No, redact secrets at collection", "Only for slow requests"]}
+  options={[
+    "Yes, for easier debugging",
+    "No, redact secrets at collection",
+    "Only for slow requests",
+  ]}
   correct={1}
   explanation="Secrets should never be stored in routine observability data."
 />

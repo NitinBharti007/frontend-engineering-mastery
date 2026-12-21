@@ -19,7 +19,10 @@ for (const width of [320, 390, 768, 1440]) {
     const alert = lab("Alerting and privacy lab");
     await alert.getByRole("button", { name: "10 errors" }).click();
     await expect(alert.getByRole("status")).toContainText("alert");
-    await expect(page.locator("body")).toHaveJSProperty("scrollWidth", await page.locator("body").evaluate((el) => el.clientWidth));
+    await expect(page.locator("body")).toHaveJSProperty(
+      "scrollWidth",
+      await page.locator("body").evaluate((el) => el.clientWidth),
+    );
   });
 }
 test("observability labs pass mobile axe audit", async ({ page }) => {

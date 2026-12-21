@@ -162,7 +162,12 @@ import {
   ReleaseGateLab,
   TestPortfolioLab,
 } from "./testing-strategy-labs";
-import { AlertPrivacyLab, LatencyTailLab, SloBudgetLab, TraceJourneyLab } from "./observability-labs";
+import {
+  AlertPrivacyLab,
+  LatencyTailLab,
+  SloBudgetLab,
+  TraceJourneyLab,
+} from "./observability-labs";
 import { HttpExchangeLab, HttpVersionLab, TcpHandshakeLab, TlsHandshakeLab } from "./http-labs";
 import {
   BrowserRequestLab,
