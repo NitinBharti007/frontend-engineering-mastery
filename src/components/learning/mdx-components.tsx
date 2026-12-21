@@ -168,7 +168,12 @@ import {
   SloBudgetLab,
   TraceJourneyLab,
 } from "./observability-labs";
-import { ExperimentLab, KillSwitchLab, PercentageRolloutLab, RolloutGuardrailLab } from "./rollout-labs";
+import {
+  ExperimentLab,
+  KillSwitchLab,
+  PercentageRolloutLab,
+  RolloutGuardrailLab,
+} from "./rollout-labs";
 import { HttpExchangeLab, HttpVersionLab, TcpHandshakeLab, TlsHandshakeLab } from "./http-labs";
 import {
   BrowserRequestLab,

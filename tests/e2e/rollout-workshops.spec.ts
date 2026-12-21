@@ -19,7 +19,9 @@ for (const width of [320, 390, 768, 1440]) {
     const kill = lab("Kill switch lab");
     await kill.getByRole("button", { name: "Kill switch: OFF" }).click();
     await expect(kill.getByRole("status")).toContainText("old experience");
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+      true,
+    );
   });
 }
 test("rollout labs pass mobile axe audit", async ({ page }) => {

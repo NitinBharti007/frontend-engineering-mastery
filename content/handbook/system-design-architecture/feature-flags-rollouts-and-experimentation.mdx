@@ -7,7 +7,7 @@ description: Ship changes safely with stable cohorts, progressive delivery, A/B 
 
 Asha likes the old task board. Ravi has built a faster version, but a bug could affect every team. Instead of turning it on for everyone immediately, TaskSpace can release it to a small, stable group, observe real outcomes and expand only when it is safe.
 
-**Feature flags** separate *deploying code* from *exposing behavior*. **Progressive rollout** controls how many users see a feature. **Experimentation** measures whether the feature actually helps.
+**Feature flags** separate _deploying code_ from _exposing behavior_. **Progressive rollout** controls how many users see a feature. **Experimentation** measures whether the feature actually helps.
 
 **Prerequisites:** [Testing and Quality Strategy](/learn/system-design-architecture/testing-and-quality-strategy) and [Observability and Production Diagnostics](/learn/system-design-architecture/observability-and-production-diagnostics).
 
@@ -152,7 +152,11 @@ Explain how you would prevent hydration flicker, protect authorization, handle f
 <KnowledgeCheck
   activityId="quiz.19.23.deploy"
   question="What does a feature flag separate?"
-  options={["Deployment from feature exposure", "Authorization from authentication", "CSS from HTML"]}
+  options={[
+    "Deployment from feature exposure",
+    "Authorization from authentication",
+    "CSS from HTML",
+  ]}
   correct={0}
   explanation="A feature flag lets code deploy before the new behavior is exposed."
 />
@@ -160,7 +164,11 @@ Explain how you would prevent hydration flicker, protect authorization, handle f
 <KnowledgeCheck
   activityId="quiz.19.23.experiment"
   question="A 5% rollout is healthy. Does that prove the feature improves conversion?"
-  options={["Yes", "No, improvement needs a properly designed experiment", "Only if the flag is client-side"]}
+  options={[
+    "Yes",
+    "No, improvement needs a properly designed experiment",
+    "Only if the flag is client-side",
+  ]}
   correct={1}
   explanation="A safe rollout and a statistically valid experiment answer different questions."
 />
