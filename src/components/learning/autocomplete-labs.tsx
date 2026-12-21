@@ -256,7 +256,7 @@ export function SearchStatesLab() {
                 : "Search failed. Retry is available in a real app."}
       </Outcome>
       <p>
-        Why: never confuse 'no matches' with 'network failed'. Show a helpful next action, avoid
+        Why: never confuse &apos;no matches&apos; with &apos;network failed&apos;. Show a helpful next action, avoid
         jumping layouts and keep status announcements accessible.
       </p>
     </Workshop>
