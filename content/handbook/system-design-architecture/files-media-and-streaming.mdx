@@ -1,0 +1,245 @@
+---
+title: Files, Media and Streaming
+description: Design secure uploads, validation, progress, direct-to-storage contracts, resumable chunks, previews, responsive media and adaptive playback.
+---
+
+## 01. Asha uploads a TaskSpace release demo
+
+Asha recorded a 100 MB demo of a TaskSpace release. Her manager needs to watch it, but her train connection is unstable. At 75%, the upload stops. She retries. The UI must not silently create a duplicate file or falsely claim that a file is published before the server checks it.
+
+Ravi then watches the demo on a slow mobile connection. He needs a playable version, captions and controls, not a 100 MB download before the first frame.
+
+**Prerequisites:** [Fetching, Concurrency and Resilience](/learn/system-design-architecture/fetching-concurrency-and-resilience), [Authentication, Authorization, Security and Privacy](/learn/system-design-architecture/authentication-authorization-security-and-privacy), and [Offline-First and Progressive Web Applications](/learn/system-design-architecture/offline-first-and-progressive-web-applications).
+
+By the end, you should design the upload lifecycle, validate input, understand resumable transfers, manage previews, and choose a streaming delivery strategy.
+
+## 02. Separate the four jobs
+
+An upload feature is not just an HTML file input. It includes **selection**, **transfer**, **server verification**, and **processing/publication**. A transfer progress bar cannot prove that scanning or transcoding finished.
+
+```text
+Asha's browser
+  │ select + local precheck
+  ▼
+Task API ── authenticate, authorize, create upload session
+  │
+  └── scoped upload URL ──> object storage (bytes)
+                                 │
+                                 ▼
+                          verify + scan + process
+                                 │
+                                 ▼
+                         ready media metadata
+                                 │
+                                 ▼
+                       authorized playback URL
+```
+
+Never expose permanent storage credentials to the browser. Short-lived scoped upload URLs are a capability, not permission to bypass backend authorization.
+
+## 03. Design the file selection experience
+
+The interface should explain accepted types, maximum size, progress, retry, cancel and error states. A file picker can accept multiple files, but set an explicit count and total size budget.
+
+A client can check `file.size`, `file.type` and extension for fast feedback. These are **untrusted hints**. A server must enforce authorization, size, content signatures, malware policy, ownership and safe filenames.
+
+<div id="lab-media-validation" className="engineering-lab-anchor">
+  <FileValidationLab />
+</div>
+
+**Try it:** Select PNG + 3 MB; the client precheck passes. Select an executable; it fails the declared-type rule. Select 25 MB; it exceeds the illustrative 10 MB limit. A passing precheck is never a security clearance.
+
+## 04. The upload state machine
+
+```text
+idle → validating → session ready → uploading ──> verifying → processing → ready
+                                      │
+                              paused / failed
+                                      │
+                                retry or cancel
+```
+
+Represent the state explicitly rather than relying on a single `isLoading` boolean. Keep progress and errors attached to the correct file and upload session.
+
+<div id="lab-media-progress" className="engineering-lab-anchor">
+  <UploadProgressLab />
+</div>
+
+**Try it:** Start, send 25 MB, pause and resume. The progress stays at the last confirmed transferred amount. After 100%, server verification and processing still remain.
+
+## 05. Client-side progress is not server acceptance
+
+For uploads with `XMLHttpRequest`, upload progress events can report transferred bytes. Browser `fetch` does not provide a broadly interoperable equivalent upload-progress event API. A custom stream or upload SDK may offer different progress reporting.
+
+```ts
+type UploadStatus =
+  | { state: "idle" }
+  | { state: "uploading"; sentBytes: number; totalBytes: number }
+  | { state: "verifying"; uploadId: string }
+  | { state: "processing"; mediaId: string }
+  | { state: "ready"; playbackUrl: string }
+  | { state: "failed"; reason: string };
+```
+
+A discriminated union prevents showing a playback URL before the `ready` state.
+
+## 06. Direct-to-storage upload contract
+
+A common design is:
+
+1. The browser asks the Task API to create an upload session for a specific task.
+2. The server authenticates, checks workspace access, limits file size/type, and issues a short-lived scoped URL or multipart credentials.
+3. The browser sends bytes to storage without proxying the whole file through the application server.
+4. The browser requests finalization; the backend independently verifies the stored object, checksum and processing state.
+5. The backend exposes authorized media metadata only after validation.
+
+```http
+POST /api/workspaces/alpha/uploads
+Content-Type: application/json
+
+{"taskId":"t-1","filename":"demo.mp4","size":104857600,"contentType":"video/mp4"}
+```
+
+A response might include an opaque upload ID, expiry and constrained transfer instructions. Do not trust the client's reported size or completion as proof of the stored bytes. Protect against path traversal, cross-tenant object access and arbitrary URL issuance.
+
+## 07. Resumable uploads and chunk identity
+
+Split a large file into chunks with stable indexes and an upload-session ID. On failure, ask the server which chunks were accepted, then send only missing pieces. The server must verify checksums and assemble in the expected order. A repeated chunk must not create a second file or corrupt the first.
+
+<div id="lab-media-chunks" className="engineering-lab-anchor">
+  <ResumableChunkLab />
+</div>
+
+**Try it:** Send chunk 0 twice. The second attempt is identified as already accepted. Then send 1, 2 and 3. Four accepted chunks mean the server can begin integrity verification, not that publication is finished.
+
+**Concurrency:** A few parallel chunks can improve throughput, but unlimited parallel requests can overwhelm a phone, network or storage service. Bound concurrency and use retry backoff with jitter.
+
+## 08. Cancellation and cleanup
+
+`AbortController` can cancel a browser request, but cancellation does not necessarily delete bytes already accepted by storage. The backend needs an explicit abort/expiry policy for incomplete multipart sessions. Revoke temporary upload capabilities when possible and clean up abandoned objects on a retention schedule.
+
+A cancelled upload must not be displayed as published. A late response from a cancelled request should not mutate a newer upload session.
+
+## 09. Safe local previews
+
+For a selected local image or video, `URL.createObjectURL(file)` provides a temporary URL for a preview. Revoke it when the preview is replaced or removed.
+
+```tsx
+useEffect(() => {
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  setPreviewUrl(url);
+  return () => URL.revokeObjectURL(url);
+}, [file]);
+```
+
+In production, avoid unnecessary state updates inside effects when a derived URL or dedicated preview component is simpler. Also avoid leaking the original local filename into logs. A preview is not proof that the backend will accept the file.
+
+## 10. Image delivery and accessibility
+
+Choose responsive image dimensions, `srcset`/`sizes`, modern formats where supported and an appropriate compression-quality budget. Avoid downloading a desktop-sized image for a narrow phone card. Set explicit image dimensions or an aspect ratio to prevent layout shift.
+
+Use meaningful alt text for informative images and empty alt text for decorative ones. A poster image for a video needs a suitable accessible label in its surrounding controls.
+
+## 11. Video playback is not just an MP4 tag
+
+Progressive MP4 delivery can work for short clips, with HTTP range requests enabling seeking where supported. Long videos and varied network conditions may benefit from adaptive streaming formats such as HLS or MPEG-DASH, using segmented media and a manifest.
+
+```text
+Source video → transcode renditions → manifest + segments → CDN
+                                                     │
+                                     player chooses bitrate
+                                                     │
+                                           Ravi's phone
+```
+
+A player estimates bandwidth and buffer health, then chooses an appropriate rendition. Encoding and codec support vary by browser and device; test real playback combinations.
+
+<div id="lab-media-adaptive" className="engineering-lab-anchor">
+  <AdaptiveMediaLab />
+</div>
+
+**Try it:** Switch from fast to slow. The selected bitrate drops to fit an illustrative network budget. A real adaptive player also uses buffer level, device capability and recent throughput.
+
+## 12. Captions, controls and reduced data use
+
+Provide captions for spoken content, a transcript where appropriate, keyboard-operable playback controls, accessible focus indicators and no unexpected autoplay with sound. Honor user preferences such as reduced motion and data saving where feasible.
+
+A user should be able to pause, seek and recover from playback errors. Show a meaningful fallback when media cannot load.
+
+## 13. Authorization and private media
+
+Object storage URLs can leak through logs, browser history or copied links. Choose short-lived authorized access or an authenticated proxy according to product requirements. Do not expose a predictable permanent URL for a private TaskSpace attachment.
+
+At each metadata, upload-finalization and download boundary, validate tenant access. Scan or quarantine untrusted uploads before allowing downloads where policy requires it. Serve user-provided files with safe content disposition and type headers to reduce active-content risks.
+
+## 14. Processing, retries and idempotency
+
+A processing pipeline might perform scanning, metadata extraction, thumbnail generation and transcoding. These are asynchronous operations. Track `pending`, `processing`, `ready` and `failed` with stable media IDs.
+
+Retry processing safely with idempotent jobs. Keep the original object private until checks pass. If a conversion fails, preserve a recoverable error state instead of leaving a spinner forever.
+
+## 15. Capacity and cost trade-offs
+
+Suppose 1,000 uploads per day average 100 MB. That is about **100 GB/day of incoming data** before replicas and derived renditions. At 30 days of original-file retention, that is approximately **3 TB of originals**, excluding processed variants, CDN egress and backups.
+
+Plan for peak simultaneous uploads, average file size, network failure rates, transcoding queue depth, storage growth, CDN cache efficiency and delivery bandwidth. Client performance budgets should include memory used by previews and media decoders.
+
+## 16. Testing the full journey
+
+**Model tests:** validation, progress, retry identity, cancellation and bitrate selection.
+
+**Browser tests:** keyboard operation, screen-reader status, 320/390/768/1440px layouts, long filenames, reduced motion and offline/error states.
+
+**Integration tests:** upload-session authorization, expired URLs, cross-tenant access, checksum mismatch, partial multipart failure, finalization idempotency, scanner failure and processing completion.
+
+**Performance tests:** large-file memory use, constrained network, CDN cache misses and video startup/buffering. Deterministic local labs teach state transitions; they do not substitute for real storage-provider integration tests.
+
+<KnowledgeCheck
+  activityId="quiz.19.20.progress"
+  question="A browser progress bar reaches 100%. What can the UI safely conclude?"
+  options={["The video is public and ready", "Bytes were transferred; server verification may still be pending", "All viewers can play every codec"]}
+  correct={1}
+  explanation="Transfer completion is different from validation, processing and publication."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.20.retry"
+  question="A resumable upload loses connectivity after chunk 2. What is the safest retry?"
+  options={["Create a new file for each retry", "Assume all chunks were accepted", "Query the session and retry missing chunks with stable identities"]}
+  correct={2}
+  explanation="Stable chunk identity plus server verification prevents duplicate or missing parts."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.20.security"
+  question="Can a browser MIME type alone prove that an uploaded file is safe?"
+  options={["Yes", "No, the server must verify actual content and authorization", "Only if the filename ends in .mp4"]}
+  correct={1}
+  explanation="Client metadata can be forged and is not an authorization or content-security boundary."
+/>
+
+## 17. TaskSpace checkpoint 15
+
+Design a release-demo attachment workflow:
+
+1. Draw the browser, upload-session API, object storage, processing worker and playback CDN.
+2. Define client and server validation rules and upload state transitions.
+3. Demonstrate progress, pause, cancel and recovery using the labs.
+4. Explain stable chunk identities, checksums and finalization.
+5. Describe preview cleanup, authorization and cross-tenant isolation.
+6. Choose progressive MP4 or adaptive streaming and justify it with user/network needs.
+7. Write tests for mobile, keyboard, captions, network loss, duplicate retries and security boundaries.
+
+**Completion criteria:** Asha can recover an interrupted upload without duplicate publication, and Ravi can access only authorized playable media with appropriate captions and controls. Chapter 19.21 will cover testing and quality strategy.
+
+## Further reading
+
+- [MDN: File API](https://developer.mozilla.org/en-US/docs/Web/API/File_API)
+- [MDN: XMLHttpRequest upload progress](https://developer.mozilla.org/en-US/docs/Web/API/XMLHttpRequest/upload)
+- [MDN: AbortController](https://developer.mozilla.org/en-US/docs/Web/API/AbortController)
+- [MDN: URL.createObjectURL](https://developer.mozilla.org/en-US/docs/Web/API/URL/createObjectURL_static)
+- [MDN: Responsive images](https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Responsive_images)
+- [MDN: HTML video](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/video)
+
+External videos are not embedded without verified content, captions and playback. All interactive labs run locally without uploads or external services.
