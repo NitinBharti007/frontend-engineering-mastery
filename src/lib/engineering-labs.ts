@@ -184,4 +184,10 @@ export const engineeringLabs: Readonly<Record<string, readonly EngineeringLab[]>
     ["lab-observe-trace", "Trace investigation", "TraceJourneyLab"],
     ["lab-observe-alert", "Alerting and privacy", "AlertPrivacyLab"],
   ],
+  "19.23": [
+    ["lab-rollout-percentage", "Percentage rollout", "PercentageRolloutLab"],
+    ["lab-rollout-experiment", "A/B experiment", "ExperimentLab"],
+    ["lab-rollout-guardrail", "Rollout guardrails", "RolloutGuardrailLab"],
+    ["lab-rollout-kill", "Kill switch", "KillSwitchLab"],
+  ],
 };
