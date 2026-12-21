@@ -153,4 +153,11 @@ export const engineeringLabs: Readonly<Record<string, readonly EngineeringLab[]>
     ["lab-outbound-boundary", "Outbound boundary", "OutboundBoundaryLab"],
     ["lab-privacy-payload", "Privacy payload", "PrivacyPayloadLab"],
   ],
+  "19.18": [
+    ["lab-realtime-transport", "Transport comparison", "TransportLab"],
+    ["lab-realtime-ordering", "Event ordering", "EventOrderingLab"],
+    ["lab-realtime-reconnect", "Reconnect and resume", "ReconnectLab"],
+    ["lab-realtime-presence", "Presence heartbeat", "PresenceLab"],
+    ["lab-realtime-backpressure", "Backpressure", "BackpressureLab"],
+  ],
 };

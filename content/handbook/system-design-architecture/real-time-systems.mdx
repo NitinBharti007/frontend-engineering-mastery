@@ -1,0 +1,364 @@
+---
+title: Real-Time Systems
+description: Design live TaskSpace updates with polling, long polling, Server-Sent Events, WebSockets, event ordering, deduplication, reconnect, presence, backpressure and secure subscriptions.
+---
+
+## 01. Asha and Ravi edit the same task
+
+Asha is reviewing a TaskSpace release board. Ravi moves task t-1 from **To do** to **Doing** on his own laptop. Asha should see the change without reloading. Then her train enters a tunnel. The network disappears for 40 seconds. When it returns, Ravi has already moved the task to **Review**. What should Asha see?
+
+A naive design applies whichever message arrives last. That can show an old status. A robust design treats the server as the authority, gives updates stable identities and versions, and recovers from gaps using a new authorized snapshot.
+
+**Prerequisites:** [Fetching, Concurrency and Resilience](/learn/system-design-architecture/fetching-concurrency-and-resilience), [Mutations and Consistency](/learn/system-design-architecture/mutations-and-consistency), [Caching and Invalidation](/learn/system-design-architecture/caching-and-invalidation), and [Authentication, Authorization, Security and Privacy](/learn/system-design-architecture/authentication-authorization-security-and-privacy).
+
+In this chapter you will select a transport, model event identity and ordering, reconnect without duplicate effects, reconcile your own optimistic writes, handle presence and backpressure, and test failure paths. Every interactive workshop runs locally with fictional data.
+
+## 02. What does real-time mean?
+
+Real-time in a user interface (UI) usually means that updates appear quickly enough for a particular user task. It does not mean that all devices change simultaneously. Networks have latency, servers can fail, and devices can sleep.
+
+A product requirement might say: “While connected, 95% of task status updates should appear within two seconds of server acceptance.” That is a measurable service objective, not a guarantee of instant delivery. Measure the time from authoritative acceptance to visible update, including client rendering. Define behavior when offline separately.
+
+**Publish/subscribe (pub/sub)** separates a producer of changes from subscribers that receive them. A task service publishes an event after a successful write; authorized clients subscribe to the relevant workspace. A broker can fan out events, but it does not replace the database or access checks.
+
+<ConceptFlow
+  title="One accepted write, multiple live views"
+  steps={[
+    { label: "Ravi", detail: "Moves Alpha task t-1 to Doing." },
+    {
+      label: "Task service",
+      detail: "Checks identity, membership and version; commits the change.",
+    },
+    { label: "Event channel", detail: "Publishes event e5 with task ID and version 5." },
+    { label: "Asha", detail: "Checks event identity, applies it, or requests a fresh snapshot." },
+  ]}
+  takeaway="A live event announces committed state. It is not the source of truth."
+/>
+
+## 03. Polling: ask repeatedly
+
+Polling sends a normal HyperText Transfer Protocol (HTTP) request on an interval:
+
+```text
+10:00:00  Browser GET /tasks?since=4 → no changes
+10:00:05  Browser GET /tasks?since=4 → version 5
+10:00:10  Browser GET /tasks?since=5 → no changes
+```
+
+The client asks, the server responds, and the connection can end. A five-second interval may delay a change by nearly five seconds even on a fast network. With 1,000 connected browsers polling every five seconds, the average request rate is about 200 requests per second before retries and synchronization effects. Polling is often appropriate for infrequently changing information or a safe fallback.
+
+Avoid overlapping requests: if a poll takes longer than its interval, a new request can overtake the old one. Prefer a scheduled request after the previous request settles, with cancellation on unmount and a visibility-aware policy. Do not poll private data after logout.
+
+## 04. Long polling: wait for news
+
+Long polling still uses HTTP requests. The browser asks for updates, and the server holds the request until an update arrives or a timeout occurs. When the response finishes, the browser starts the next request.
+
+This reduces repeated empty responses but consumes server-side resources while requests wait. A timeout is normal and not automatically an error. Set sensible timeouts, cancellation and reconnect behavior. Multiple browser tabs can multiply open requests.
+
+## 05. Server-Sent Events: one-way event stream
+
+Server-Sent Events (SSE) use an HTTP response with the `text/event-stream` content type. The browser's `EventSource` interface receives messages from the server. The channel is server-to-client; writes still use separate HTTP requests.
+
+```text
+id: e5
+event: task.updated
+data: {"taskId":"t-1","version":5,"status":"doing"}
+
+```
+
+The blank line terminates the event. The `id` field identifies the stream event for reconnection; the `event` field names its type; the `data` field carries the payload. Native EventSource reconnects automatically and can send the last event ID when reconnecting, but the service must support replay or recovery. A browser's last event ID is a cursor, not proof of permission.
+
+SSE works well for notifications, progress and read-heavy live dashboards. Streaming behavior depends on proxies, buffering, connection limits and deployment configuration. Heartbeat comments can help keep intermediaries from considering an idle stream abandoned.
+
+## 06. WebSockets: two-way communication
+
+A WebSocket begins with a protocol handshake and then exchanges application messages over a persistent connection. Both sides can send messages. It fits interactive collaboration, typing signals and frequent bidirectional traffic, but the application must define message schemas, authentication, heartbeats, flow control, error handling and reconnect.
+
+```json
+{
+  "type": "task.updated",
+  "eventId": "e5",
+  "workspaceId": "alpha",
+  "taskId": "t-1",
+  "version": 5,
+  "status": "doing"
+}
+```
+
+This is a fictional event contract. The event ID supports deduplication. The version orders changes to this task. The workspace identifies the authorization scope. The server must not trust a workspace claim supplied by the browser without validating membership.
+
+A WebSocket connection is not a database transaction. A successful `send()` means the client queued data for transport, not that the server committed the change.
+
+<div id="lab-realtime-transport" className="engineering-lab-anchor">
+  <TransportLab />
+</div>
+
+**Try it:** Choose Polling and identify the empty requests. Choose Long polling and find the held request. Choose Server-Sent Events and notice that writes need a second channel. Choose WebSocket and explain the additional responsibilities. The best transport depends on the product, not fashion.
+
+## 07. Choosing a transport deliberately
+
+| Need                                    | Reasonable starting choice | What to verify                                        |
+| --------------------------------------- | -------------------------- | ----------------------------------------------------- |
+| Status changes every few minutes        | Polling                    | Interval, cache, visibility, server load              |
+| Occasional updates with faster delivery | Long polling or SSE        | Timeouts, buffering, reconnection                     |
+| One-way notifications and progress      | SSE                        | Stream support, replay, auth and connection limits    |
+| Frequent two-way collaboration          | WebSocket                  | Message protocol, fan-out, reconnect and backpressure |
+
+A product can mix transports. Task edits may use ordinary authenticated POST requests while an SSE channel delivers confirmed changes. Avoid introducing persistent connections when a modest polling interval meets the measured requirement.
+
+## 08. Event identity, ordering and versions
+
+Messages can be delivered twice, delayed or out of order. Distinguish a unique event ID from a resource version. An event ID identifies a particular delivery record; a resource version identifies the state transition for a particular resource.
+
+Start with task t-1 at version 4. Receive event e5 with version 5 and status Doing. The next state is version 5. If e5 is replayed, ignore the duplicate. If version 7 arrives before version 6, **do not blindly apply it** when your reducer requires every transition. Request a snapshot and reconcile. Some domains can safely replace the whole record with a higher-version snapshot; that is a different contract.
+
+```ts
+type TaskEvent = {
+  eventId: string;
+  taskId: string;
+  version: number;
+  status: "todo" | "doing" | "review" | "done";
+};
+
+function isNextVersion(currentVersion: number, event: TaskEvent) {
+  return event.version === currentVersion + 1;
+}
+```
+
+The function checks a contiguous transition. It does not authorize a message, persist state or deduplicate an event by itself. For multi-resource streams, a single task version is not a global ordering cursor. Use a server-defined stream offset or event ID for resuming a subscription.
+
+<div id="lab-realtime-ordering" className="engineering-lab-anchor">
+  <EventOrderingLab />
+</div>
+
+**Try it:** Apply e5, replay e5, then request e7. The board should not jump from version 5 to 7 under this sequential contract. Apply e6 and explain why a replay can be harmless. A production client needs a bounded deduplication strategy and an authorized snapshot when history is incomplete.
+
+## 09. Delivery semantics are not magic
+
+**At-most-once** delivery can lose a message but avoids retrying it. **At-least-once** delivery retries and can duplicate a message. Exactly-once effects require carefully defined durable processing, identity and transactional boundaries; a browser receiving a WebSocket event does not automatically provide exactly-once behavior.
+
+For TaskSpace, a stable event ID plus idempotent application makes replay safe. A write should use an idempotency key or a version precondition when appropriate. Do not equate transport acknowledgement with a committed business action.
+
+## 10. Optimistic updates and server echoes
+
+Asha drags task t-1 to Doing. The UI immediately shows Doing as a **pending** optimistic state. The server accepts the write at version 5 and broadcasts e5. Asha's browser receives its own echo.
+
+Without reconciliation, the echo can cause a second animation, duplicate toast or overwritten later edit. Associate the pending mutation with a client-generated operation ID and reconcile the authoritative response or event against it. If the server rejects the edit, roll back only the affected optimistic operation, not unrelated later changes. Chapter 19.09 covers the full rollback model.
+
+A safe timeline:
+
+1. Browser sends a write with expected version 4 and operation ID op-1.
+2. Server validates session, membership and expected version, then commits version 5.
+3. Server responds or publishes e5 referencing op-1.
+4. Browser marks op-1 confirmed, applies the authoritative version and avoids a duplicate effect.
+
+If the network drops after the server commits but before the response, the outcome is uncertain. Query confirmed state or retry with a stable idempotency key; do not create a new logical operation accidentally.
+
+## 11. Reconnection and exponential backoff
+
+A broken connection is normal on mobile devices. Reconnecting immediately in a tight loop can overload a recovering service. Exponential backoff increases the delay between attempts; add random jitter in production so many clients do not reconnect simultaneously.
+
+```ts
+function retryDelay(attempt: number) {
+  return Math.min(8000, 500 * 2 ** (attempt - 1));
+}
+```
+
+For attempts 1 through 5 the deterministic delays are 500, 1,000, 2,000, 4,000 and 8,000 milliseconds. The cap prevents unbounded growth. A real policy also respects server retry hints, connectivity, tab visibility, cancellation and a maximum retry budget.
+
+<div id="lab-realtime-reconnect" className="engineering-lab-anchor">
+  <ReconnectLab />
+</div>
+
+**Try it:** Advance to attempt 5. Expire the session and explain why automatic resubscription must stop. Restore the session, then expire the cursor: the client must fetch a fresh authorized snapshot, not invent missing events.
+
+## 12. Resume cursors and snapshot recovery
+
+A resume cursor identifies where a subscriber last safely processed the stream. A client can request events after cursor e5, but the server may have deleted old history. When a cursor is expired, the server should communicate a resync requirement and return an authorized snapshot endpoint or recovery contract.
+
+A reliable recovery sequence is: disconnect → mark live data stale → validate identity and workspace membership → request replay from acknowledged cursor → if unavailable, fetch a fresh snapshot → reconcile pending writes → resume stream. Do not silently claim the board is current while the gap is unresolved.
+
+## 13. Presence and heartbeats
+
+Presence means “we recently observed activity,” not “we know a person is physically online.” A heartbeat is a periodic signal that a connection or session may still be alive. A missing heartbeat can mean network loss, a sleeping device, throttled background timers or server overload.
+
+Show language such as “Recently active,” “Connecting,” or “Possibly offline” instead of making absolute promises. Expire presence after a policy-defined interval, and do not expose private presence information to unauthorized subscribers.
+
+<div id="lab-realtime-presence" className="engineering-lab-anchor">
+  <PresenceLab />
+</div>
+
+**Try it:** Advance time to 40 seconds without a heartbeat. The display becomes uncertain. Receive a heartbeat and observe the recovery. The demonstration uses a fixed 30-second threshold; a real threshold follows network and product requirements.
+
+## 14. Backpressure: when producers outrun consumers
+
+Backpressure is the problem of events arriving faster than the receiver can process or display them. Imagine 1,000 task status updates arrive while a slow device can render only a few per frame. An unbounded queue grows in memory, delays relevant updates and can freeze the page.
+
+Possible strategies include bounded queues, batching, coalescing superseded state updates, reducing publish frequency and requesting a fresh snapshot. Do **not** drop commands that must be processed in order, such as payment operations, just because a status-feed policy permits coalescing.
+
+<div id="lab-realtime-backpressure" className="engineering-lab-anchor">
+  <BackpressureLab />
+</div>
+
+**Try it:** Add events until the queue exceeds eight. Compare bounded and unbounded policies. Explain why “we ignored the intermediate task statuses and fetched current state” is different from “we guaranteed every event was delivered.”
+
+## 15. Security, privacy and workspace isolation
+
+The stream is another protected API. Authenticate the connection and authorize each subscription, workspace, topic and write. Membership can change while a connection is open: the service must revoke or recheck subscriptions and stop delivering events when permission is removed.
+
+Browser WebSocket connections do not provide arbitrary custom request headers through the native constructor. Avoid credentials in URL query strings; they leak into logs and history. Design a supported session or short-lived connection-ticket flow with origin validation, expiry and scope. For cookie-based connections, validate the Origin and protect against cross-site WebSocket hijacking. For SSE, verify cookie and cross-origin behavior under the chosen deployment.
+
+Keep event payloads minimal. A workspace event should not contain another tenant's task or personal information. Clear private caches and close connections on logout or account switch. Do not let an old connection callback populate a newly signed-in user's board.
+
+## 16. Multi-tab, visibility and lifecycle
+
+Two tabs can each open a stream, multiplying connections and updates. Start with independent streams if the expected load is modest. For higher scale, consider a shared connection strategy or cross-tab coordination using BroadcastChannel, with explicit ownership and failure recovery. BroadcastChannel messages are not an authorization boundary.
+
+When the page becomes hidden, reduce unnecessary work if product semantics allow it. Clean up EventSource, WebSocket, timers and listeners when a component unmounts or changes workspace. A reconnect timer from Alpha must not reopen an Alpha subscription after the user switches to Beta.
+
+## 17. Capacity and reliability estimates
+
+Suppose TaskSpace has 1,000 concurrently active users and each receives an average of two relevant updates per minute. That is about 33 delivered updates per second across clients, but fan-out changes the server's work: a single change sent to 100 subscribers means 100 deliveries. Include connection counts, heartbeats, payload bytes, reconnection spikes and regional distribution in estimates.
+
+Track connection success rate, event delivery latency, replay success, duplicate rate, cursor expiration, subscription denials, queue depth and time spent stale. Measure from server commit to visible UI update. Correlate diagnostics with redacted identifiers; never log session tokens or private event bodies.
+
+## 18. Failure matrix
+
+| Failure              | User experience                       | Recovery                                  |
+| -------------------- | ------------------------------------- | ----------------------------------------- |
+| Network disappears   | Show reconnecting and stale indicator | Backoff with jitter, then resume          |
+| Duplicate event      | No duplicate toast or mutation        | Event ID deduplication                    |
+| Out-of-order version | Do not silently regress state         | Buffer with limit or snapshot resync      |
+| Cursor expired       | Show synchronizing                    | Fetch authorized snapshot                 |
+| Session expired      | Stop private updates                  | Reauthenticate and reauthorize            |
+| Permission revoked   | Hide private board                    | Close subscription and clear scoped data  |
+| Slow client          | Keep controls responsive              | Bound work, coalesce safe updates, resync |
+| Server restart       | Temporary disconnect                  | Retry with backoff and replay             |
+
+Do not hide failures behind an endless spinner. A live system should communicate whether its data is current, stale or recovering.
+
+## 19. Testing the complete flow
+
+Use deterministic fake event streams in unit and component tests, then a controlled integration server for actual protocol behavior. Test initial subscription, two consumers, ordered update, replay, version gap, reconnect, cursor expiration, logout, permission revocation, tab switch, reduced motion and keyboard access. Test at 320, 390, 768 and 1440 pixels. Confirm no horizontal overflow or clipped controls. In production, inspect actual headers, proxy buffering, connection limits and server resource use.
+
+A local interactive model proves only its own logic. It does not prove that a real WebSocket service, authentication policy or load balancer is correct.
+
+## 20. Knowledge checks
+
+<KnowledgeCheck
+  activityId="quiz.19.18.transport"
+  question="Which browser transport offers a built-in one-way server event stream?"
+  options={["Server-Sent Events", "Repeated POST mutations", "localStorage"]}
+  correct={0}
+  explanation="EventSource receives a server-to-browser HTTP event stream; writes need a separate channel."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.18.delivery"
+  question="The same event arrives twice after reconnect. What should the client do?"
+  options={[
+    "Apply both as separate changes",
+    "Deduplicate using a stable event identity",
+    "Disable authentication",
+  ]}
+  correct={1}
+  explanation="At-least-once delivery can replay events. Idempotent application prevents duplicate effects."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.18.gap"
+  question="A task at version 5 receives version 7 when version 6 is required. What next?"
+  options={[
+    "Assume version 6 succeeded",
+    "Discard all local data forever",
+    "Resync from an authorized snapshot",
+  ]}
+  correct={2}
+  explanation="A version gap means this sequential reducer cannot reconstruct the missing transition safely."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.18.ack"
+  question="Does a WebSocket send call prove the task was committed?"
+  options={[
+    "No, a server acknowledgement or confirmed state is needed",
+    "Yes, always",
+    "Only when the button is blue",
+  ]}
+  correct={0}
+  explanation="Transport enqueueing is different from authoritative business success."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.18.auth"
+  question="What happens when workspace membership is revoked during a live connection?"
+  options={[
+    "Keep streaming until browser refresh",
+    "Stop delivery and enforce current authorization",
+    "Trust the old client-side role",
+  ]}
+  correct={1}
+  explanation="The service must enforce current permissions, not only authorization at initial connection."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.18.presence"
+  question="What does a recent heartbeat establish?"
+  options={[
+    "A person is guaranteed to be online",
+    "The browser can never sleep",
+    "The system recently observed a signal",
+  ]}
+  correct={2}
+  explanation="Presence is approximate because networks, background tabs and devices can pause."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.18.backpressure"
+  question="Which response is appropriate for a coalescible status feed that overwhelms the browser?"
+  options={[
+    "Bound work and resync current state",
+    "Queue forever without limits",
+    "Drop required ordered financial commands",
+  ]}
+  correct={0}
+  explanation="Coalescing superseded status updates is acceptable only under an explicit state-recovery contract."
+/>
+
+## 21. Interview reasoning
+
+**Polling or WebSocket for a live board?** Start from freshness targets, direction, concurrent connections, operations and deployment constraints. A board with rare updates may be simpler with polling or SSE. Choose WebSocket for genuine bidirectional needs.
+
+**Why is a stream cursor different from a task version?** The cursor locates a position in event history; a task version orders changes to one resource. They may not be interchangeable.
+
+**How do you prevent duplicate optimistic updates?** Associate a client operation ID with the server response or event echo, reconcile it against the pending operation, and preserve later edits.
+
+**What happens after a 40-second outage?** Show stale state, reauthenticate if necessary, replay from the last acknowledged cursor, and fetch a snapshot if history is unavailable.
+
+**How do you test real-time behavior?** Use controlled event sequences for deterministic model tests, then protocol integration, multi-tab and production-like proxy/load testing. Observe freshness and error states, not only connection status.
+
+## 22. TaskSpace checkpoint 13
+
+Design the real-time update slice for Alpha task t-1:
+
+1. Draw the browser, task API, database, event publisher and subscription boundary.
+2. Pick polling, long polling, SSE or WebSocket with a measurable reason.
+3. Define the event schema: event ID, workspace ID, task ID, version, type and operation ID.
+4. Demonstrate normal delivery, duplicate, out-of-order and gap handling in the labs.
+5. Show optimistic echo reconciliation and an uncertain write recovery.
+6. Demonstrate reconnect with an expired cursor and expired session.
+7. Explain presence wording, queue bounds, multi-tab behavior and logout cleanup.
+8. Write acceptance tests for keyboard use, mobile widths, reduced motion, tenant isolation and reconnect.
+
+**Completion criteria:** Asha sees confirmed updates when connected, never mistakes stale data for current data, does not apply duplicate effects, and never receives Beta workspace events without permission. Chapter 19.19 will extend this design to offline-first operation and queued writes.
+
+## Further reading
+
+- [MDN: Server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events)
+- [MDN: WebSocket API](https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API)
+- [MDN: EventSource](https://developer.mozilla.org/en-US/docs/Web/API/EventSource)
+- [MDN: WebSocket](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket)
+- [MDN: BroadcastChannel](https://developer.mozilla.org/en-US/docs/Web/API/Broadcast_Channel_API)
+- [WHATWG: Server-sent events specification](https://html.spec.whatwg.org/multipage/server-sent-events.html)
+
+No video is embedded in this chapter until a specific video's content, captions, creator and playback have been verified. The diagrams and local simulations remain available without an external service.

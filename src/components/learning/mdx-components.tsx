@@ -142,6 +142,13 @@ import {
   SafeRenderingLab,
   SessionLifecycleLab,
 } from "./security-labs";
+import {
+  BackpressureLab,
+  EventOrderingLab,
+  PresenceLab,
+  ReconnectLab,
+  TransportLab,
+} from "./realtime-labs";
 import { HttpExchangeLab, HttpVersionLab, TcpHandshakeLab, TlsHandshakeLab } from "./http-labs";
 import {
   BrowserRequestLab,
@@ -266,6 +273,11 @@ export const handbookComponents: MDXComponents = {
   RequestProtectionLab,
   SafeRenderingLab,
   SessionLifecycleLab,
+  BackpressureLab,
+  EventOrderingLab,
+  PresenceLab,
+  ReconnectLab,
+  TransportLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
