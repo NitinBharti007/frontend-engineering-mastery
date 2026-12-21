@@ -242,6 +242,13 @@ export const chapters: readonly Chapter[] = [
     title: "Files, Media and Streaming",
     minutes: 180,
   },
+  {
+    id: "19.21",
+    moduleId: 19,
+    slug: "testing-and-quality-strategy",
+    title: "Testing and Quality Strategy",
+    minutes: 180,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {

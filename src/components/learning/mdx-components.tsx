@@ -156,6 +156,7 @@ import {
   ResumableChunkLab,
   UploadProgressLab,
 } from "./media-transfer-labs";
+import { ContractFailureLab, FlakyWaitLab, ReleaseGateLab, TestPortfolioLab } from "./testing-strategy-labs";
 import { HttpExchangeLab, HttpVersionLab, TcpHandshakeLab, TlsHandshakeLab } from "./http-labs";
 import {
   BrowserRequestLab,
@@ -293,6 +294,10 @@ export const handbookComponents: MDXComponents = {
   FileValidationLab,
   ResumableChunkLab,
   UploadProgressLab,
+  ContractFailureLab,
+  FlakyWaitLab,
+  ReleaseGateLab,
+  TestPortfolioLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
