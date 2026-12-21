@@ -180,6 +180,12 @@ import {
   DebtRiskLab,
   ReleaseReadinessLab,
 } from "./evolution-labs";
+import {
+  AutocompleteKeyboardLab,
+  DebounceBudgetLab,
+  SearchRaceLabCase,
+  SearchStatesLab,
+} from "./autocomplete-labs";
 import { HttpExchangeLab, HttpVersionLab, TcpHandshakeLab, TlsHandshakeLab } from "./http-labs";
 import {
   BrowserRequestLab,
@@ -333,6 +339,10 @@ export const handbookComponents: MDXComponents = {
   CompatibilityLab,
   DebtRiskLab,
   ReleaseReadinessLab,
+  AutocompleteKeyboardLab,
+  DebounceBudgetLab,
+  SearchRaceLabCase,
+  SearchStatesLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,

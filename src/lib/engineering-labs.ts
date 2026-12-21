@@ -196,4 +196,10 @@ export const engineeringLabs: Readonly<Record<string, readonly EngineeringLab[]>
     ["lab-evolution-release", "Release readiness", "ReleaseReadinessLab"],
     ["lab-evolution-debt", "Technical debt and risk", "DebtRiskLab"],
   ],
+  "19.25": [
+    ["lab-autocomplete-keyboard", "Autocomplete keyboard", "AutocompleteKeyboardLab"],
+    ["lab-autocomplete-debounce", "Debounce request budget", "DebounceBudgetLab"],
+    ["lab-autocomplete-race", "Search race", "SearchRaceLabCase"],
+    ["lab-autocomplete-states", "Search states", "SearchStatesLab"],
+  ],
 };
