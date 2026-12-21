@@ -82,4 +82,4 @@ remains the authoritative lab comparison. No changes to budgets, security audit 
 
 Local `pnpm test:performance` defaults to full mode. For quick runs set `FEM_PERF_MODE=quick`
 and `FEM_PERF_ROUTES` to a JSON array of representative route paths before running the existing
-performance runner and summarizer. See [MILESTONE-10.md](MILESTONE-10.md) for the local setup.
+performance runner and summarizer. See [docs/milestones/MILESTONE-10.md](docs/milestones/MILESTONE-10.md) for the local setup.
