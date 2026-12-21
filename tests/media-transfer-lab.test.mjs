@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { advance, progress, retryChunk, selectMedia, validateFile } from "../src/lib/media-transfer-lab.ts";
+import {
+  advance,
+  progress,
+  retryChunk,
+  selectMedia,
+  validateFile,
+} from "../src/lib/media-transfer-lab.ts";
 test("progress advances only while uploading and caps at completion", () => {
   const idle = { uploaded: 0, total: 100, state: "idle" };
   assert.deepEqual(advance(idle, 25), idle);
@@ -10,7 +16,10 @@ test("progress advances only while uploading and caps at completion", () => {
 });
 test("invalid file types and sizes are rejected", () => {
   assert.match(validateFile({ name: "x", size: 11, type: "image/png" }, 10), /size/);
-  assert.match(validateFile({ name: "x", size: 5, type: "application/x-msdownload" }, 10), /Unsupported/);
+  assert.match(
+    validateFile({ name: "x", size: 5, type: "application/x-msdownload" }, 10),
+    /Unsupported/,
+  );
   assert.match(validateFile({ name: "x", size: 5, type: "image/png" }, 10), /precheck passed/);
 });
 test("chunk retries use stable identity", () => {

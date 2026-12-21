@@ -198,7 +198,11 @@ Plan for peak simultaneous uploads, average file size, network failure rates, tr
 <KnowledgeCheck
   activityId="quiz.19.20.progress"
   question="A browser progress bar reaches 100%. What can the UI safely conclude?"
-  options={["The video is public and ready", "Bytes were transferred; server verification may still be pending", "All viewers can play every codec"]}
+  options={[
+    "The video is public and ready",
+    "Bytes were transferred; server verification may still be pending",
+    "All viewers can play every codec",
+  ]}
   correct={1}
   explanation="Transfer completion is different from validation, processing and publication."
 />
@@ -206,7 +210,11 @@ Plan for peak simultaneous uploads, average file size, network failure rates, tr
 <KnowledgeCheck
   activityId="quiz.19.20.retry"
   question="A resumable upload loses connectivity after chunk 2. What is the safest retry?"
-  options={["Create a new file for each retry", "Assume all chunks were accepted", "Query the session and retry missing chunks with stable identities"]}
+  options={[
+    "Create a new file for each retry",
+    "Assume all chunks were accepted",
+    "Query the session and retry missing chunks with stable identities",
+  ]}
   correct={2}
   explanation="Stable chunk identity plus server verification prevents duplicate or missing parts."
 />
@@ -214,7 +222,11 @@ Plan for peak simultaneous uploads, average file size, network failure rates, tr
 <KnowledgeCheck
   activityId="quiz.19.20.security"
   question="Can a browser MIME type alone prove that an uploaded file is safe?"
-  options={["Yes", "No, the server must verify actual content and authorization", "Only if the filename ends in .mp4"]}
+  options={[
+    "Yes",
+    "No, the server must verify actual content and authorization",
+    "Only if the filename ends in .mp4",
+  ]}
   correct={1}
   explanation="Client metadata can be forged and is not an authorization or content-security boundary."
 />

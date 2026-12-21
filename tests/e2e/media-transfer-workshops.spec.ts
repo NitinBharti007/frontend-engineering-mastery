@@ -21,7 +21,10 @@ for (const width of [320, 390, 768, 1440]) {
     const adaptive = lab("Adaptive playback lab");
     await adaptive.getByRole("button", { name: "Slow: 0.8 Mbps" }).click();
     await expect(adaptive.getByRole("status")).toContainText("0.4 Mbps");
-    await expect(page.locator("body")).toHaveJSProperty("scrollWidth", await page.locator("body").evaluate((el) => el.clientWidth));
+    await expect(page.locator("body")).toHaveJSProperty(
+      "scrollWidth",
+      await page.locator("body").evaluate((el) => el.clientWidth),
+    );
   });
 }
 test("media labs have no axe violations on mobile", async ({ page }) => {
