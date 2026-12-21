@@ -178,4 +178,10 @@ export const engineeringLabs: Readonly<Record<string, readonly EngineeringLab[]>
     ["lab-testing-flaky", "Flaky waits", "FlakyWaitLab"],
     ["lab-testing-gate", "Release quality gate", "ReleaseGateLab"],
   ],
+  "19.22": [
+    ["lab-observe-slo", "SLO and error budget", "SloBudgetLab"],
+    ["lab-observe-latency", "Latency percentiles", "LatencyTailLab"],
+    ["lab-observe-trace", "Trace investigation", "TraceJourneyLab"],
+    ["lab-observe-alert", "Alerting and privacy", "AlertPrivacyLab"],
+  ],
 };

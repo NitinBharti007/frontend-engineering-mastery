@@ -162,6 +162,12 @@ import {
   ReleaseGateLab,
   TestPortfolioLab,
 } from "./testing-strategy-labs";
+import {
+  AlertPrivacyLab,
+  LatencyTailLab,
+  SloBudgetLab,
+  TraceJourneyLab,
+} from "./observability-labs";
 import { HttpExchangeLab, HttpVersionLab, TcpHandshakeLab, TlsHandshakeLab } from "./http-labs";
 import {
   BrowserRequestLab,
@@ -303,6 +309,10 @@ export const handbookComponents: MDXComponents = {
   FlakyWaitLab,
   ReleaseGateLab,
   TestPortfolioLab,
+  AlertPrivacyLab,
+  LatencyTailLab,
+  SloBudgetLab,
+  TraceJourneyLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
