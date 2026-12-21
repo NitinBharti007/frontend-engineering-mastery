@@ -21,7 +21,9 @@ for (const width of [320, 390, 768, 1440]) {
     const debt = lab("Technical debt and risk lab");
     await debt.getByRole("button", { name: "Add contract tests and owner" }).click();
     await expect(debt.getByRole("status")).toContainText("Risk reduced");
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+      true,
+    );
   });
 }
 test("evolution labs pass mobile axe audit", async ({ page }) => {

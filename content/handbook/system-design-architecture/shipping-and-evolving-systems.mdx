@@ -27,7 +27,7 @@ A good architecture is not frozen. It makes safe changes possible without surpri
 
 ## 03. Architecture Decision Records (ADRs)
 
-An ADR captures **context**, **decision**, **alternatives**, **consequences**, **owner** and **date**. It records *why* a choice was made, not just what library was installed.
+An ADR captures **context**, **decision**, **alternatives**, **consequences**, **owner** and **date**. It records _why_ a choice was made, not just what library was installed.
 
 Example: “Keep TaskSpace as a modular monolith because three developers share one release cycle; reconsider when independent deployment becomes a demonstrated bottleneck.”
 
@@ -178,7 +178,11 @@ Design a safe evolution plan for TaskSpace's task-board API and database. Your a
 <KnowledgeCheck
   activityId="quiz.19.24.adr"
   question="What is the most important reason to keep an ADR?"
-  options={["Record the context and trade-offs behind a decision", "Replace automated tests", "Avoid discussing alternatives"]}
+  options={[
+    "Record the context and trade-offs behind a decision",
+    "Replace automated tests",
+    "Avoid discussing alternatives",
+  ]}
   correct={0}
   explanation="An ADR preserves why a choice was made and its consequences so future changes have context."
 />
@@ -186,7 +190,11 @@ Design a safe evolution plan for TaskSpace's task-board API and database. Your a
 <KnowledgeCheck
   activityId="quiz.19.24.migration"
   question="When can the old database field be removed?"
-  options={["Immediately after adding a new field", "After backfill, verification and retirement of old readers", "Whenever the frontend build passes"]}
+  options={[
+    "Immediately after adding a new field",
+    "After backfill, verification and retirement of old readers",
+    "Whenever the frontend build passes",
+  ]}
   correct={1}
   explanation="Expand-and-contract protects old clients until the new data path is fully adopted and verified."
 />
@@ -194,7 +202,11 @@ Design a safe evolution plan for TaskSpace's task-board API and database. Your a
 <KnowledgeCheck
   activityId="quiz.19.24.release"
   question="A canary shows rising errors after deployment. What should the release owner do?"
-  options={["Expand to 100% to gather more data", "Pause rollout and investigate or roll back", "Ignore the errors if unit tests passed"]}
+  options={[
+    "Expand to 100% to gather more data",
+    "Pause rollout and investigate or roll back",
+    "Ignore the errors if unit tests passed",
+  ]}
   correct={1}
   explanation="Guardrail breaches require a pause and mitigation, not wider exposure."
 />

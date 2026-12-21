@@ -174,7 +174,12 @@ import {
   PercentageRolloutLab,
   RolloutGuardrailLab,
 } from "./rollout-labs";
-import { ArchitectureDecisionLab, CompatibilityLab, DebtRiskLab, ReleaseReadinessLab } from "./evolution-labs";
+import {
+  ArchitectureDecisionLab,
+  CompatibilityLab,
+  DebtRiskLab,
+  ReleaseReadinessLab,
+} from "./evolution-labs";
 import { HttpExchangeLab, HttpVersionLab, TcpHandshakeLab, TlsHandshakeLab } from "./http-labs";
 import {
   BrowserRequestLab,
