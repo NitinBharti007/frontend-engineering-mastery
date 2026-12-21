@@ -256,6 +256,13 @@ export const chapters: readonly Chapter[] = [
     title: "Observability and Production Diagnostics",
     minutes: 180,
   },
+  {
+    id: "19.23",
+    moduleId: 19,
+    slug: "feature-flags-rollouts-and-experimentation",
+    title: "Feature Flags, Rollouts and Experimentation",
+    minutes: 180,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {

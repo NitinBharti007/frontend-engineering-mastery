@@ -1,0 +1,182 @@
+---
+title: Feature Flags, Rollouts and Experimentation
+description: Ship changes safely with stable cohorts, progressive delivery, A/B tests, guardrails, kill switches and flag lifecycle management.
+---
+
+## 01. Ravi wants to ship a new TaskSpace board
+
+Asha likes the old task board. Ravi has built a faster version, but a bug could affect every team. Instead of turning it on for everyone immediately, TaskSpace can release it to a small, stable group, observe real outcomes and expand only when it is safe.
+
+**Feature flags** separate *deploying code* from *exposing behavior*. **Progressive rollout** controls how many users see a feature. **Experimentation** measures whether the feature actually helps.
+
+**Prerequisites:** [Testing and Quality Strategy](/learn/system-design-architecture/testing-and-quality-strategy) and [Observability and Production Diagnostics](/learn/system-design-architecture/observability-and-production-diagnostics).
+
+## 02. Deployment is not release
+
+```text
+Deploy new code → Feature flag OFF → Internal team → 10% users
+                                                   │
+                                            observe guardrails
+                                                   │
+                                      25% → 50% → 100% → cleanup
+                                                   │
+                                        regression? → disable
+```
+
+A deployment places code in production; a release exposes it. They can happen at different times. Flags reduce blast radius, but they do not make broken migrations or insecure authorization safe.
+
+## 03. Types of feature flags
+
+**Release flags** temporarily hide unfinished features. **Operational flags** disable risky dependencies during incidents. **Experiment flags** split users into comparison groups. **Permission flags** are not authorization; the backend must independently enforce access control.
+
+Document owner, purpose, creation date, default, expiry and removal criteria for every flag.
+
+## 04. Stable percentage rollout
+
+A rollout needs deterministic bucketing: the same user should normally get the same decision on every request. In a real system, use a well-defined hashing scheme and stable identifiers, not a fresh random number on every render.
+
+<div id="lab-rollout-percentage" className="engineering-lab-anchor">
+  <PercentageRolloutLab />
+</div>
+
+**Try it:** Switch from 10% to 50% and compare users 7, 8 and 9. Notice the assignment stays stable for a fixed percentage and salt. The teaching hash is deliberately simplified and is not suitable for security-sensitive decisions.
+
+## 05. Client flags versus server flags
+
+Client flags can control presentation, but their values are visible and modifiable in the browser. Server flags can protect access to expensive operations or decide which API path to use. **Neither replaces authorization checks.**
+
+```ts
+type BoardFlag = { enabled: boolean; rolloutPercent: number };
+
+function canSeeNewBoard(flag: BoardFlag, bucket: number) {
+  return flag.enabled && bucket < flag.rolloutPercent;
+}
+```
+
+Use a safe default when the flag service is unreachable. For critical operations, fail closed or fall back according to a documented threat model.
+
+## 06. Targeting rules and precedence
+
+Flags can target internal staff, beta tenants, regions or app versions before applying a percentage rollout. Define which rule wins if multiple rules match, and test those boundaries.
+
+For multi-tenant apps, decide whether rollout is per user or per organization. Mixing cohorts inside one shared workflow can create inconsistent experiences.
+
+## 07. Flag evaluation and caching
+
+Evaluating flags on every render may cause flicker or inconsistent server/client HTML. Resolve flags at a stable boundary, pass an initial snapshot to the client and handle hydration consistently.
+
+Cache decisions with a bounded lifetime and define what happens when an urgent kill switch must bypass stale caches. Treat remote configuration as a dependency with failure modes.
+
+## 08. A/B testing asks a different question
+
+Rollout asks **“can we ship safely?”** Experimentation asks **“does this improve a user outcome?”** Define a hypothesis and primary metric before running an experiment.
+
+For TaskSpace: “The new board increases successful task saves without worsening error rate or interaction latency.”
+
+<div id="lab-rollout-experiment" className="engineering-lab-anchor">
+  <ExperimentLab />
+</div>
+
+**Try it:** Compare 18 and 30 successful saves in the treatment group against 20 in control. The percentage-point difference is descriptive, not proof of statistical significance.
+
+## 09. Experiment validity and common mistakes
+
+Randomize by the correct unit (user or tenant), maintain stable assignment and avoid sample-ratio mismatch. Decide sample size and duration in advance. Account for seasonality, repeated users and multiple comparisons.
+
+Do not repeatedly peek at results and declare a winner after the first favorable hour. Statistical confidence requires a pre-specified analysis method; a toy simulator cannot supply it.
+
+## 10. Guardrail metrics and rollout stages
+
+Before increasing exposure, monitor error rate, p95/p99 latency, task-save success, accessibility regressions and customer support signals. Define stop conditions and who can pause a rollout.
+
+<div id="lab-rollout-guardrail" className="engineering-lab-anchor">
+  <RolloutGuardrailLab />
+</div>
+
+**Try it:** Inject an error spike or slow p95. The simulated gate pauses rollout. In production, evaluate thresholds over defined windows with enough traffic to avoid noisy decisions.
+
+## 11. Kill switches and safe fallback
+
+A kill switch disables the risky behavior without waiting for a new build. It should be fast, access-controlled, observable and regularly tested.
+
+<div id="lab-rollout-kill" className="engineering-lab-anchor">
+  <KillSwitchLab />
+</div>
+
+**Try it:** Disable the new board or simulate a dependency outage. The local fallback returns to the old board. Real migrations may make rollback harder: preserve backward compatibility until the rollout is complete.
+
+## 12. Next.js App Router integration
+
+Resolve a flag on the server when it affects the initial page, then pass the decision as a prop to client components. Avoid hydration mismatch by evaluating the same snapshot on both sides.
+
+```tsx
+// Server-side example: flag evaluation is illustrative.
+export default async function BoardPage() {
+  const flags = await getFlagsForCurrentUser();
+  return <BoardShell initialNewBoardEnabled={flags.newBoard} />;
+}
+```
+
+Authenticate the user before retrieving tenant-scoped flags. Never expose server secrets or sensitive targeting rules in client bundles.
+
+## 13. Release orchestration and ownership
+
+A rollout plan should specify: initial cohort, schedule, checkpoints, guardrails, on-call owner, communications and rollback procedure. Pause if monitoring is unavailable; lack of evidence is not evidence of safety.
+
+Track exposure events by release version so diagnostics can compare affected and unaffected cohorts without storing unnecessary personal data.
+
+## 14. Database and API compatibility
+
+Flags cannot undo destructive schema changes. Prefer expand-and-contract migrations: add new fields, deploy compatible readers/writers, migrate data, verify, then remove old fields after rollback is no longer needed.
+
+Version APIs carefully when older clients remain active. A kill switch is useful only when the old code path still works.
+
+## 15. Flag debt and cleanup
+
+Temporary flags create extra branches in code, tests and documentation. Once rollout finishes, remove obsolete flags and dead code. Keep permanent operational controls only when justified and owned.
+
+Test both flag states while both remain supported. After cleanup, simplify the test matrix rather than maintaining combinations nobody can reach.
+
+## 16. Security, privacy and fairness
+
+Protect flag management with role-based access and audit logs. Avoid leaking private beta membership or sensitive user attributes through flag payloads. Use privacy-conscious aggregation for experiment analysis.
+
+Accessibility is a release gate for both variants. An experiment that boosts clicks but harms keyboard users is not a successful product change.
+
+## 17. TaskSpace checkpoint 18
+
+Design a rollout plan for TaskSpace's new board. Include flag ownership and expiry, stable cohort targeting, 5% → 25% → 50% → 100% stages, success and guardrail metrics, A/B hypothesis, rollback conditions and a post-launch flag cleanup plan.
+
+Explain how you would prevent hydration flicker, protect authorization, handle flag-service outages and preserve database compatibility. A teammate should be able to follow your plan during a real release.
+
+<KnowledgeCheck
+  activityId="quiz.19.23.deploy"
+  question="What does a feature flag separate?"
+  options={["Deployment from feature exposure", "Authorization from authentication", "CSS from HTML"]}
+  correct={0}
+  explanation="A feature flag lets code deploy before the new behavior is exposed."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.23.experiment"
+  question="A 5% rollout is healthy. Does that prove the feature improves conversion?"
+  options={["Yes", "No, improvement needs a properly designed experiment", "Only if the flag is client-side"]}
+  correct={1}
+  explanation="A safe rollout and a statistically valid experiment answer different questions."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.23.security"
+  question="Can a client-side feature flag replace backend permission checks?"
+  options={["Yes", "No, the backend must enforce authorization", "Only at 100% rollout"]}
+  correct={1}
+  explanation="Client flags are visible and modifiable, so authorization must remain server-enforced."
+/>
+
+## Further reading
+
+- [Martin Fowler: Feature Toggles](https://martinfowler.com/articles/feature-toggles.html)
+- [Google SRE: Release Engineering](https://sre.google/sre-book/release-engineering/)
+- [Next.js: App Router](https://nextjs.org/docs/app)
+
+All labs are local teaching simulations; no real flag provider, deployment or experiment is connected.
