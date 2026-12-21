@@ -13,7 +13,7 @@ export function errorBudget(total: number, target: number) {
     target > 100
   )
     return 0;
-  return Math.floor(total * (1 - target / 100));
+  return Math.floor((total * (100 - target)) / 100 + 1e-9);
 }
 export function percentile(values: readonly number[], percent: number) {
   if (!values.length || percent < 0 || percent > 100 || values.some((v) => !Number.isFinite(v)))
