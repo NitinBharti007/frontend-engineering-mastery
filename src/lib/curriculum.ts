@@ -221,6 +221,13 @@ export const chapters: readonly Chapter[] = [
     title: "Authentication, Authorization, Security and Privacy",
     minutes: 180,
   },
+  {
+    id: "19.18",
+    moduleId: 19,
+    slug: "real-time-systems",
+    title: "Real-Time Systems",
+    minutes: 180,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {
