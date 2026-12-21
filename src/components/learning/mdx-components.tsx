@@ -174,6 +174,12 @@ import {
   PercentageRolloutLab,
   RolloutGuardrailLab,
 } from "./rollout-labs";
+import {
+  ArchitectureDecisionLab,
+  CompatibilityLab,
+  DebtRiskLab,
+  ReleaseReadinessLab,
+} from "./evolution-labs";
 import { HttpExchangeLab, HttpVersionLab, TcpHandshakeLab, TlsHandshakeLab } from "./http-labs";
 import {
   BrowserRequestLab,
@@ -323,6 +329,10 @@ export const handbookComponents: MDXComponents = {
   KillSwitchLab,
   PercentageRolloutLab,
   RolloutGuardrailLab,
+  ArchitectureDecisionLab,
+  CompatibilityLab,
+  DebtRiskLab,
+  ReleaseReadinessLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,

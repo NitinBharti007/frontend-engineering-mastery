@@ -1,0 +1,220 @@
+---
+title: Shipping and Evolving Systems
+description: Learn architecture decision records, design reviews, migration safety, compatibility, release gates, ownership and technical debt through TaskSpace.
+---
+
+## 01. A new release, an old client, and one deadline
+
+TaskSpace has grown. Asha uses an older mobile app while Ravi is deploying a new board. The team also wants to rename a database field. A feature that works on the developer's laptop can still break production when **clients, services and teams evolve at different speeds**.
+
+This chapter connects architecture to actual delivery: decide, document, migrate, validate, release, observe and clean up.
+
+**Prerequisites:** [Testing and Quality Strategy](/learn/system-design-architecture/testing-and-quality-strategy), [Observability and Production Diagnostics](/learn/system-design-architecture/observability-and-production-diagnostics), and [Feature Flags, Rollouts and Experimentation](/learn/system-design-architecture/feature-flags-rollouts-and-experimentation).
+
+## 02. The system keeps changing after launch
+
+```text
+Requirement → design review → ADR → implementation
+                                   │
+                      migration + compatibility plan
+                                   │
+                     tests → preview → canary → release
+                                   │
+                      telemetry → learn → cleanup
+```
+
+A good architecture is not frozen. It makes safe changes possible without surprising other teams or existing users.
+
+## 03. Architecture Decision Records (ADRs)
+
+An ADR captures **context**, **decision**, **alternatives**, **consequences**, **owner** and **date**. It records _why_ a choice was made, not just what library was installed.
+
+Example: “Keep TaskSpace as a modular monolith because three developers share one release cycle; reconsider when independent deployment becomes a demonstrated bottleneck.”
+
+<div id="lab-evolution-adr" className="engineering-lab-anchor">
+  <ArchitectureDecisionLab />
+</div>
+
+**Try it:** Change the team priority and discuss whether the recommendation or the assumptions should change. This exercise uses invented scores; real choices need evidence.
+
+## 04. Design reviews that find risks early
+
+Invite the owners of the UI, API, database, security and operations boundaries. Review data flows, failure paths, accessibility, privacy, performance, rollout and rollback. Ask: “What breaks if one dependency is slow, unavailable or returns a different schema?”
+
+Write down unresolved questions and assign owners. A design review is not a popularity vote or a substitute for tests.
+
+## 05. Ownership and collaboration
+
+Clear module ownership reduces surprises. Define who approves API contracts, design-system changes, migrations and releases. Shared code should have a maintainer and documented versioning policy.
+
+```text
+Board team ── uses ──> Shared UI library
+     │                       │
+     └── API contract ──> Platform team
+                             │
+                       Database owner
+```
+
+Ownership must enable collaboration, not create a queue where every small change waits on one person.
+
+## 06. Expand-and-contract migrations
+
+Never rename or remove a field in one step if older clients still depend on it.
+
+```text
+1. EXPAND: add new field, keep old field
+2. COMPATIBLE WRITE: support both formats
+3. BACKFILL: migrate existing records
+4. VERIFY: compare values, monitor errors
+5. SWITCH READS: update all supported clients
+6. CONTRACT: remove old field only after safe retirement
+```
+
+<div id="lab-evolution-compat" className="engineering-lab-anchor">
+  <CompatibilityLab />
+</div>
+
+**Try it:** Select client versions, complete the backfill and retire old readers. The example blocks deletion until its simplified prerequisites hold.
+
+## 07. Version compatibility is a product requirement
+
+A web deployment can update quickly; installed apps and cached pages may remain old. Document minimum supported client versions and the compatibility window. A server should fail gracefully with actionable upgrade guidance rather than corrupting data.
+
+```ts
+type SaveTaskRequestV2 = {
+  title: string;
+  dueAt?: string | null;
+};
+
+// Old clients may still send due_date; adapt at the boundary.
+```
+
+Use adapters to translate legacy shapes into the current domain model. Validate inputs and avoid silently guessing the meaning of missing fields.
+
+## 08. Deployment strategy and preview environments
+
+A preview environment should validate the actual changed routes, API contracts and representative data. Keep preview secrets separate from production, and avoid copying sensitive production records into a public preview.
+
+A successful build is necessary but not sufficient. Check authentication, routing, permissions, mobile behavior, telemetry and critical user journeys.
+
+## 09. Progressive rollout and canary verification
+
+Start with internal users or a small cohort, compare key signals, then expand deliberately. A canary should use meaningful traffic and the same production dependencies where feasible.
+
+```text
+Internal → 5% → observe → 25% → observe → 50% → 100%
+               │                  │
+         guardrail breach? ───────┴──> pause / rollback
+```
+
+Do not increase exposure if metrics are missing. Link each rollout step to an owner and an explicit decision.
+
+## 10. Release gates are evidence, not a checkbox ritual
+
+Release readiness combines tests, migration safety, rollback preparedness and live SLO health.
+
+<div id="lab-evolution-release" className="engineering-lab-anchor">
+  <ReleaseReadinessLab />
+</div>
+
+**Try it:** Make all four gates green. Then deliberately fail one and explain why the release should pause.
+
+## 11. Rollback versus roll-forward
+
+Rollback restores a previous known-good version. Roll-forward ships a corrective change. Choose based on blast radius, compatibility, data integrity and time to recover.
+
+A destructive schema change can make code rollback unsafe. Rehearse recovery steps before release, including how to disable a feature without reverting a database migration.
+
+## 12. Incident communication and release ownership
+
+Assign an incident commander or release owner. Communicate impact, mitigation, next update and recovery verification without speculation. After an incident, write a blameless retrospective with concrete follow-up actions.
+
+```text
+Detect → acknowledge → stabilize → verify → communicate → learn
+```
+
+A deployment is not “done” until production health and key user flows are checked.
+
+## 13. Technical debt is a trade-off
+
+Technical debt includes shortcuts that increase future change cost: tightly coupled modules, untested contracts, obsolete flags, fragile migrations and missing ownership. Not all debt is urgent.
+
+<div id="lab-evolution-debt" className="engineering-lab-anchor">
+  <DebtRiskLab />
+</div>
+
+**Try it:** Add contract tests and an owner. Observe the reduced illustrative risk score, then discuss what evidence would justify prioritizing this work.
+
+## 14. Maintainability and change budgets
+
+Measure how long safe changes take, how often deployments fail and how quickly the team recovers. Avoid optimizing a metric in isolation: shipping more frequently is not useful if users experience more failures.
+
+Reserve capacity for upgrades, accessibility fixes, dependency security updates and removal of stale feature flags.
+
+## 15. Document the evolution path
+
+Keep architecture diagrams, ADRs, runbooks, API contracts and migration checklists close to the code. Link a pull request to its decision and rollout plan. Update documentation when assumptions change.
+
+Document how to reproduce failure modes and where to find production signals. A future teammate should not need to ask Ravi why the system works this way.
+
+## 16. Avoid architecture overengineering
+
+A three-person TaskSpace team probably does not need independently deployed micro-frontends. Introduce complexity when it solves a measured problem: release coordination, ownership boundaries or scaling constraints.
+
+Prefer reversible decisions and narrow interfaces. When a decision is hard to reverse, invest more in review, testing and compatibility planning.
+
+## 17. TaskSpace checkpoint 19
+
+Design a safe evolution plan for TaskSpace's task-board API and database. Your answer must include:
+
+1. An ADR with context, alternatives, decision and consequences.
+2. A compatibility contract for old and new clients.
+3. An expand-and-contract migration sequence and verification criteria.
+4. A preview checklist, staged rollout, production guardrails and rollback plan.
+5. Release ownership, incident communication and a technical-debt follow-up.
+
+**Completion criteria:** another engineer can follow your plan to deploy without breaking existing users, and knows exactly when to stop.
+
+<KnowledgeCheck
+  activityId="quiz.19.24.adr"
+  question="What is the most important reason to keep an ADR?"
+  options={[
+    "Record the context and trade-offs behind a decision",
+    "Replace automated tests",
+    "Avoid discussing alternatives",
+  ]}
+  correct={0}
+  explanation="An ADR preserves why a choice was made and its consequences so future changes have context."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.24.migration"
+  question="When can the old database field be removed?"
+  options={[
+    "Immediately after adding a new field",
+    "After backfill, verification and retirement of old readers",
+    "Whenever the frontend build passes",
+  ]}
+  correct={1}
+  explanation="Expand-and-contract protects old clients until the new data path is fully adopted and verified."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.24.release"
+  question="A canary shows rising errors after deployment. What should the release owner do?"
+  options={[
+    "Expand to 100% to gather more data",
+    "Pause rollout and investigate or roll back",
+    "Ignore the errors if unit tests passed",
+  ]}
+  correct={1}
+  explanation="Guardrail breaches require a pause and mitigation, not wider exposure."
+/>
+
+## Further reading
+
+- [Martin Fowler: Architecture Decision Record](https://martinfowler.com/articles/scaling-architecture-conversationally.html)
+- [Google SRE: Release Engineering](https://sre.google/sre-book/release-engineering/)
+- [The Twelve-Factor App](https://12factor.net/)
+
+The labs are educational simulations. No external deployment or database is modified.

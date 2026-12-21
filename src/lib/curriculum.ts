@@ -263,6 +263,13 @@ export const chapters: readonly Chapter[] = [
     title: "Feature Flags, Rollouts and Experimentation",
     minutes: 180,
   },
+  {
+    id: "19.24",
+    moduleId: 19,
+    slug: "shipping-and-evolving-systems",
+    title: "Shipping and Evolving Systems",
+    minutes: 180,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {

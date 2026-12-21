@@ -23,6 +23,7 @@
     "files-media-and-streaming",
     "testing-and-quality-strategy",
     "observability-and-production-diagnostics",
-    "feature-flags-rollouts-and-experimentation"
+    "feature-flags-rollouts-and-experimentation",
+    "shipping-and-evolving-systems"
   ]
 }
