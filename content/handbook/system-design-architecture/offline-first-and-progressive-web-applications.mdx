@@ -1,0 +1,258 @@
+---
+title: Offline-First and Progressive Web Applications
+description: Design TaskSpace for unreliable connections using service workers, IndexedDB, offline queues, safe synchronization, conflict resolution and PWA updates.
+---
+
+## 01. Asha's train enters a tunnel
+
+Asha is reviewing TaskSpace tasks on her phone. She opens the board, marks a task as ready for review, and then loses connectivity. Ravi edits the same task from his office. Asha reconnects after 40 seconds.
+
+A broken design shows an endless spinner, discards Asha's edit or overwrites Ravi's newer work. An **offline-first** design explicitly plans what is available, what is pending, and how conflicts are resolved. It does **not** promise that every action will succeed without the internet.
+
+**Prerequisites:** [Caching and Invalidation](/learn/system-design-architecture/caching-and-invalidation), [Mutations and Consistency](/learn/system-design-architecture/mutations-and-consistency), [Real-Time Systems](/learn/system-design-architecture/real-time-systems), and [Authentication, Authorization, Security and Privacy](/learn/system-design-architecture/authentication-authorization-security-and-privacy).
+
+By the end you should explain offline reads, service worker boundaries, safe queued writes, version conflicts, quotas, installation updates and how to test an unreliable connection.
+
+## 02. Three different offline promises
+
+**Offline shell:** The interface itself loads without the network. **Offline reading:** Previously saved, permitted task data is readable. **Offline writing:** Asha can draft changes locally and later request server acceptance. These are separate product requirements.
+
+For TaskSpace, choose a modest first release: show the last saved board with a visible timestamp, allow task status drafts, and queue writes until connectivity returns. Do not allow offline payment confirmation or destructive permission changes.
+
+<div id="lab-offline-read" className="engineering-lab-anchor">
+  <OfflineReadLab />
+</div>
+
+Asha sees a cached version when offline. The label must say **offline / possibly stale**, because Ravi may have made newer changes.
+
+## 03. Draw the boundaries before writing code
+
+```text
+                 ONLINE
+Asha's browser ── HTTPS ──> Task API ──> authoritative database
+       │                       │
+       ├── UI + state          └── versioned write acknowledgements
+       │
+       ├── Service worker ── cache of versioned app assets
+       │
+       └── IndexedDB ── cached board + pending operation queue
+                 OFFLINE
+```
+
+The service worker is a browser-managed event-driven worker that can intercept eligible requests and provide cached responses. It is not a permanent background server, a React component or a guaranteed always-running process. IndexedDB is asynchronous structured storage suitable for records and queued operations. The Cache API stores request/response pairs, commonly for static assets.
+
+**Rule:** The browser owns a temporary local copy; the backend owns the authoritative shared state.
+
+## 04. Progressive Web App (PWA) fundamentals
+
+A PWA is a web application using progressive capabilities where supported. An installable experience typically includes a web app manifest, suitable icons and secure delivery. A service worker is commonly used for offline behavior but installation requirements vary by browser and platform.
+
+A manifest describes the app name, start URL, display mode and icons. It does not make task data available offline by itself. HTTPS is required for service workers in production; localhost is treated as a secure development context by browsers.
+
+## 05. Service worker lifecycle
+
+A worker is registered by the page, then downloaded, installed, waits if an older worker controls clients, activates and can control eligible future navigations and fetches. An update may wait until older controlled tabs close.
+
+```text
+register → install → waiting → activate → control
+              │         │
+          precache    old tabs may still use previous worker
+```
+
+Do not call `skipWaiting()` blindly when unsynced edits or open forms could be disrupted. Coordinate an update prompt, persist local work, and use a deliberate refresh.
+
+<div id="lab-offline-update" className="engineering-lab-anchor">
+  <WorkerUpdateLab />
+</div>
+
+**Illustrative registration (client-side only):**
+
+```ts
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch((error) => {
+      console.error("Offline support unavailable", error);
+    });
+  });
+}
+```
+
+Registration alone does not create `/sw.js`. That worker must be authored, served, versioned and tested. This chapter's experiments intentionally do not install one.
+
+## 06. Pick a caching policy by resource
+
+| Resource                    | Strategy                                     | Reason                                               |
+| --------------------------- | -------------------------------------------- | ---------------------------------------------------- |
+| Fingerprinted CSS/JS assets | Cache-first with versioned names             | Content changes when its hash changes.               |
+| Public documentation        | Stale-while-revalidate when appropriate      | Fast cached reading with background freshness.       |
+| Authenticated task board    | Network-first with explicit offline fallback | Prefer fresh authorized data and label stale copies. |
+| Mutation POST/PATCH         | Network attempt or durable local queue       | Never pretend a cached write was accepted.           |
+| Tokens and secrets          | Do not put in shared response caches         | Avoid cross-user disclosure and replay.              |
+
+Cache keys must account for tenant, identity, resource and authorization changes. A shared response cache must not serve Alpha workspace data to Beta workspace users. On logout or account switch, clear or isolate identity-scoped offline data and stop replaying pending writes until authorization is re-established.
+
+## 07. IndexedDB is not localStorage
+
+`localStorage` is synchronous and string-oriented; large operations can block the main thread. IndexedDB supports structured objects, indexes and transactions, making it more suitable for a local board and mutation queue.
+
+An illustrative record:
+
+```ts
+type QueuedTaskEdit = {
+  operationId: string;
+  workspaceId: string;
+  taskId: string;
+  baseVersion: number;
+  nextStatus: "todo" | "doing" | "review" | "done";
+  queuedAt: number;
+  state: "pending" | "conflict";
+};
+```
+
+Write the operation durably before telling Asha her edit is saved locally. Storage success is **not** server success. Handle quota errors, private browsing restrictions and failed transactions with honest UI.
+
+## 08. A safe offline mutation contract
+
+Asha changes task t-1 at version 4. The client creates `op-51`, saves it locally, and displays **Pending sync**. After reconnect, it sends:
+
+```http
+PATCH /api/workspaces/alpha/tasks/t-1
+Idempotency-Key: op-51
+If-Match: "4"
+Content-Type: application/json
+
+{"status":"review"}
+```
+
+The server authenticates the user, checks workspace authorization, checks the expected version, and deduplicates by an appropriately scoped operation ID. If accepted, it returns the new authoritative task version. If the version changed, return a conflict (for example HTTP 409 or 412) and the information needed to reconcile safely. The client must not silently overwrite Ravi.
+
+<div id="lab-offline-queue" className="engineering-lab-anchor">
+  <OfflineQueueLab />
+</div>
+
+Try **Queue Asha edit → Reconnect and sync**. It succeeds. Reset, then try **Queue Asha edit → Ravi edits online → Reconnect and sync**. A conflict remains pending for explicit resolution.
+
+## 09. Why an online event is not a sync acknowledgement
+
+A live WebSocket event may arrive before the HTTP mutation response. Both can describe the same operation. Associate the operation ID with the event and acknowledgement, and deduplicate. If a request times out, do not assume failure: retry the **same** operation ID after reauthorization, or query its outcome.
+
+A local queue is **at-least-once attempt**, not exactly-once delivery. Server-side idempotency is necessary for safe replay. Different task fields may merge independently, but two conflicting status edits usually require a product-defined rule or user choice.
+
+## 10. Reconnect is a state machine
+
+```text
+online → connection lost → offline (cached / pending)
+                          │
+                    network returns
+                          ↓
+                   reauthenticate
+                          ↓
+                  fetch fresh snapshot
+                          ↓
+              replay authorized queued edits
+                   ┌──────┴───────┐
+                accepted       conflict
+                   │              │
+             mark synced     preserve + resolve
+```
+
+The browser's `online` event is only a hint that some network is available; it does not prove your API is reachable. Retry with bounded backoff and avoid synchronized request storms. Background Sync is not uniformly supported or guaranteed to run promptly; also synchronize when the app opens or regains focus.
+
+## 11. Storage quota and eviction
+
+Browser-managed storage is finite and may be evicted. `navigator.storage.estimate()` gives an estimate, not a fixed guaranteed budget. A persistence request may improve durability in supporting browsers, but cannot replace a backup or server acknowledgement.
+
+<div id="lab-offline-storage" className="engineering-lab-anchor">
+  <StorageSafetyLab />
+</div>
+
+Keep unsynced operations distinct from replaceable cached assets. If storage is full, tell Asha that local saving failed; never show **Saved offline** unless the transaction completed.
+
+## 12. Security and privacy when offline
+
+Offline copies can remain on shared or lost devices. Minimize sensitive data, partition by account and workspace, apply retention rules, and clear identity-scoped data on logout where feasible. Avoid storing authentication tokens in Cache API responses. Encrypting a local database is not a complete solution if keys remain accessible to the same compromised JavaScript origin.
+
+Queued operations must be reauthorized at replay time. A user who lost workspace access while offline cannot rely on an earlier permission check. Do not trust a client-supplied version or workspace ID without server validation.
+
+## 13. Multi-tab coordination and update safety
+
+Two tabs can queue the same operation or compete to synchronize. Use stable operation IDs, an explicit lease/leader strategy where necessary, and server deduplication. `BroadcastChannel` can notify sibling tabs of sync progress, but it is not durable storage or an authorization mechanism.
+
+A new service worker may change cached assets while an older tab remains open. Version caches deliberately, avoid mixing incompatible asset versions, and provide a safe refresh path after pending edits are persisted.
+
+## 14. Offline experience and accessibility
+
+Show a visible status such as **Offline — last updated 10:42** and per-edit states **Saved locally**, **Syncing**, **Synced**, or **Needs review**. Announce important status changes with an accessible live region, but do not repeatedly announce every retry. All recovery actions must work with keyboard and touch.
+
+At 320px width, avoid horizontally clipped buttons or hidden conflict actions. Respect reduced-motion preferences and keep the primary board usable without animation.
+
+## 15. Capacity and failure budgeting
+
+Suppose 1,000 active users each queue an average of three edits during a 30-minute outage. That is **3,000 operations** to reconcile, not necessarily 3,000 immediate simultaneous requests. Spread reconnect attempts with jitter, bound client concurrency, and monitor replay throughput and conflicts. Track pending age, queue depth, replay success, quota failures and time from reconnect to confirmed sync.
+
+A design review must answer: How long can data be stale? Which actions are prohibited offline? What happens when the queue grows beyond a limit? What if the user logs out or permissions change?
+
+## 16. Practice: predict the result
+
+**Scenario A:** Asha has never opened a board before and goes offline. Should TaskSpace show tasks? No: an app shell alone cannot supply missing private board data.
+
+**Scenario B:** Asha edits version 4, Ravi updates to version 5, and Asha reconnects. Should her edit replace Ravi's? No: detect the version mismatch and request resolution.
+
+**Scenario C:** The browser reports online but the API returns 503. Should pending edits be marked synced? No: preserve pending state and retry safely.
+
+<KnowledgeCheck
+  activityId="quiz.19.19.offline"
+  question="Asha opens TaskSpace offline with a cached board. What should the interface say?"
+  options={[
+    "The cached board is guaranteed current",
+    "Offline: showing saved, possibly stale data",
+    "All edits have already synced",
+  ]}
+  correct={1}
+  explanation="Cached reads are useful, but another user may have updated the authoritative board."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.19.conflict"
+  question="Asha's queued edit expects version 4 but the server has version 5. What is safe?"
+  options={[
+    "Overwrite version 5",
+    "Drop Asha's edit silently",
+    "Keep the edit pending and resolve the version conflict",
+  ]}
+  correct={2}
+  explanation="Optimistic concurrency prevents silent lost updates."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.19.storage"
+  question="Which local data should receive the highest protection against eviction?"
+  options={["Re-downloadable icons", "Unsynced user edits", "Old public marketing images"]}
+  correct={1}
+  explanation="Unsynced edits may be the only copy of a user's work."
+/>
+
+## 17. TaskSpace checkpoint 14
+
+Design an offline-ready TaskSpace board:
+
+1. Define which screens and actions are available offline.
+2. Draw the browser, worker, Cache API, IndexedDB and authoritative task service.
+3. Explain the stale-read label and the first-visit-without-cache state.
+4. Specify the operation ID, task version and authorization checks for queued writes.
+5. Demonstrate success and conflict using the queue lab.
+6. Show quota failure, account switching and service worker update behavior.
+7. Write model tests for duplicate writes, version conflicts and data eviction.
+8. Write browser tests at 320, 390, 768 and 1440px, with keyboard and accessibility checks.
+
+**Completion criteria:** Asha never mistakes a local draft for a server-confirmed update, Ravi's changes are not silently lost, and private offline data is not shared between accounts. Chapter 19.20 will cover files, media and streaming.
+
+## Further reading
+
+- [MDN: Service Worker API](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API)
+- [MDN: IndexedDB API](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API)
+- [MDN: Cache API](https://developer.mozilla.org/en-US/docs/Web/API/Cache)
+- [MDN: Storage quotas and eviction](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)
+- [web.dev: Offline cookbook](https://web.dev/articles/offline-cookbook)
+
+No external video is embedded without checking its content, captions and playback. The experiments remain usable without third-party services.

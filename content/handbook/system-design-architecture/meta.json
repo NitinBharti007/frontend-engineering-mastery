@@ -18,6 +18,7 @@
     "accessibility-and-inclusive-experiences",
     "internationalization-and-localization",
     "authentication-authorization-security-and-privacy",
-    "real-time-systems"
+    "real-time-systems",
+    "offline-first-and-progressive-web-applications"
   ]
 }

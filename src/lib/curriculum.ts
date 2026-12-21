@@ -228,6 +228,13 @@ export const chapters: readonly Chapter[] = [
     title: "Real-Time Systems",
     minutes: 180,
   },
+  {
+    id: "19.19",
+    moduleId: 19,
+    slug: "offline-first-and-progressive-web-applications",
+    title: "Offline-First and Progressive Web Applications",
+    minutes: 180,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {
