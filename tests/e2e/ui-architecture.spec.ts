@@ -206,9 +206,10 @@ for (const width of [320, 360, 390, 480, 768, 1024, 1280, 1920, 2560]) {
       await grid.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length),
     ).toBe(actual >= 420 ? 2 : 1);
     await click(lab, "280px");
-    expect(
-      await grid.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length),
-    ).toBe(1);
+    await expect.poll(() => container.evaluate((el) => el.clientWidth)).toBeLessThan(420);
+    await expect
+      .poll(() => grid.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length))
+      .toBe(1);
     const tokens = page.getByRole("region", { name: names[3] });
     await click(tokens, "Dark preview");
     await click(tokens, "Comfortable");
