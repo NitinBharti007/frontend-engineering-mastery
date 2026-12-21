@@ -172,4 +172,10 @@ export const engineeringLabs: Readonly<Record<string, readonly EngineeringLab[]>
     ["lab-media-chunks", "Resumable chunks", "ResumableChunkLab"],
     ["lab-media-adaptive", "Adaptive playback", "AdaptiveMediaLab"],
   ],
+  "19.21": [
+    ["lab-testing-portfolio", "Test portfolio", "TestPortfolioLab"],
+    ["lab-testing-contract", "API contract", "ContractFailureLab"],
+    ["lab-testing-flaky", "Flaky waits", "FlakyWaitLab"],
+    ["lab-testing-gate", "Release quality gate", "ReleaseGateLab"],
+  ],
 };

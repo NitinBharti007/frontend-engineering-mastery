@@ -1,0 +1,210 @@
+---
+title: Testing and Quality Strategy
+description: Build reliable frontend test portfolios, API contracts, deterministic browser tests, accessibility checks and release gates.
+---
+
+## 01. Ravi's release-day bug
+
+TaskSpace is about to launch. Unit tests pass, but the task board sometimes shows an empty column after a failed request. Asha cannot complete her work. Ravi must decide which checks would have caught the bug **before** deployment, and which checks are worth running on every pull request.
+
+A good strategy tests **risk and behavior**, not just code coverage. We will use a fictional TaskSpace board, a small API and an automated release pipeline throughout.
+
+**Prerequisites:** [Fetching, Concurrency and Resilience](/learn/system-design-architecture/fetching-concurrency-and-resilience), [Accessibility and Inclusive Experiences](/learn/system-design-architecture/accessibility-and-inclusive-experiences) and [Files, Media and Streaming](/learn/system-design-architecture/files-media-and-streaming).
+
+## 02. What does confidence mean?
+
+A test is evidence that a specific behavior works under specific conditions. It cannot prove that all possible bugs are absent. Choose tests by user impact, change frequency, failure likelihood and debugging cost.
+
+```text
+Requirement → observable behavior → test → evidence → release decision
+      │                               │
+      └── risk and priority ──────────┘
+```
+
+For TaskSpace, saving a task is more important than checking the color of a decorative divider. A checkout or payment flow needs stronger coverage than a static informational label.
+
+## 03. Test pyramid and portfolio
+
+**Unit tests** cover pure logic such as filters, totals, sorting and state transitions. **Integration tests** verify boundaries: UI + query cache, client + mock server, authentication rules and error handling. **End-to-end tests** verify a small number of critical browser journeys.
+
+The pyramid is a guide, not a quota. A product with complex browser behavior may need more component and E2E tests, while a calculation-heavy library needs more unit tests.
+
+<div id="lab-testing-portfolio" className="engineering-lab-anchor">
+  <TestPortfolioLab />
+</div>
+
+**Try it:** Start with the price unit test, then include retry integration and checkout E2E. Watch how coverage of three example risks increases alongside illustrative execution cost. Each test answers a different question.
+
+## 04. Write observable acceptance criteria
+
+Avoid vague requirements such as “the board should work.” Prefer: “When a user with edit permission saves a task and the server returns 200, the task appears once with the new title. When the server returns 503, the old title remains and an actionable retry message appears.”
+
+A test should assert what users see or what an API promises, rather than internal implementation details. That makes refactors safer.
+
+## 05. Pure function tests with TypeScript
+
+```ts
+export function canEdit(role: "viewer" | "editor") {
+  return role === "editor";
+}
+
+// Example assertion
+expect(canEdit("viewer")).toBe(false);
+expect(canEdit("editor")).toBe(true);
+```
+
+Add boundary cases: empty inputs, maximum lengths, duplicates, time zones, invalid states and unexpected nulls. Test the outcome, not private helper names.
+
+## 06. React component tests
+
+Render the TaskSpace task form with realistic providers, then use accessible roles to find controls:
+
+```tsx
+const user = userEvent.setup();
+render(<TaskForm onSave={saveTask} />);
+await user.type(screen.getByRole("textbox", { name: /title/i }), "Ship release");
+await user.click(screen.getByRole("button", { name: /save/i }));
+expect(saveTask).toHaveBeenCalledWith({ title: "Ship release" });
+```
+
+Use semantic labels and keyboard interactions. If the test cannot find a button by its accessible name, that may reveal an actual accessibility problem. Mock at network boundaries rather than mocking every internal hook.
+
+## 07. API contracts and mock responses
+
+The frontend depends on a contract: response status, field names, types and meaning. A server can return HTTP 200 with the wrong payload. Consumer contract tests catch this before a real user sees a broken screen.
+
+<div id="lab-testing-contract" className="engineering-lab-anchor">
+  <ContractFailureLab />
+</div>
+
+**Try it:** Switch between a valid response, an unexpected payload and a 503. The lab checks a deliberately small contract. Real contracts should use schema validation, versioning and realistic error envelopes.
+
+## 08. Mocking without hiding bugs
+
+Mocks make tests fast and deterministic, but unrealistic mocks can give false confidence. Model loading, empty, success, unauthorized, rate-limited, timeout and partial failure states. Keep fixture shapes aligned with the actual API schema.
+
+For Next.js App Router, test server components, route handlers and client components at appropriate boundaries. Avoid relying on an E2E test to validate every branch of a pure function.
+
+## 09. E2E tests for the critical journey
+
+```ts
+test("editor can create a task", async ({ page }) => {
+  await page.goto("/tasks");
+  await page.getByRole("button", { name: "New task" }).click();
+  await page.getByRole("textbox", { name: "Title" }).fill("Ship release");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Ship release")).toBeVisible();
+});
+```
+
+Seed a dedicated test database and isolate test users. Avoid production data and secrets. Keep selectors based on user-visible roles where possible, and use stable test IDs only when necessary.
+
+## 10. Why flaky tests hurt everyone
+
+A test that randomly passes or fails without a code change trains developers to ignore CI. Common causes include fixed sleeps, shared mutable data, race conditions, unstable clocks, network dependencies and animations.
+
+<div id="lab-testing-flaky" className="engineering-lab-anchor">
+  <FlakyWaitLab />
+</div>
+
+**Try it:** Use a fixed 500 ms wait when the card arrives after 750 ms; it fails. Switch to waiting for the card to appear; it passes in the simplified model. Real tests still need timeouts and failure diagnostics.
+
+## 11. Test isolation and determinism
+
+Control clocks, random IDs and API fixtures when behavior depends on them. Give each parallel worker separate data or a unique namespace. Clean up side effects and reset mocks between tests.
+
+Do not use retrying CI as a substitute for fixing a flaky test. Retries may help gather evidence, but repeated failure patterns require root-cause investigation.
+
+## 12. Accessibility as a release requirement
+
+Automated axe scans catch many detectable issues but not all accessibility problems. Add keyboard-only navigation, visible focus, correct announcements, dialog focus management, readable reflow and screen-reader checks where appropriate.
+
+Test 320px mobile reflow and larger desktop widths. Ensure tables scroll within their container rather than causing horizontal page overflow.
+
+## 13. Visual regression and responsive design
+
+Screenshot comparisons can catch spacing, clipping and unexpected layout shifts. Stabilize fonts, viewport, data and animations before capturing screenshots. Review changes intentionally; do not blindly accept every updated snapshot.
+
+A visual snapshot cannot prove that a button works, that a screen reader understands a form or that a network failure is recoverable.
+
+## 14. Performance and security checks
+
+Set performance budgets for real user journeys, not just synthetic scores. Track LCP, INP, CLS and application-specific interaction latency. Use representative mobile devices and network profiles.
+
+Add dependency and secret scanning, authorization tests, cross-tenant access checks and input validation tests. Security tools complement, but do not replace, threat modeling and manual review.
+
+## 15. CI pipelines and staged feedback
+
+```text
+Pull request
+  ├── lint + formatting + typecheck
+  ├── unit + integration tests
+  ├── build + static checks
+  ├── browser smoke + accessibility
+  └── performance/security budgets
+                    │
+                    ▼
+          review → merge → deploy
+                    │
+                    ▼
+        production smoke + monitoring
+```
+
+Run cheap checks early, expensive checks in parallel when possible, and critical smoke tests against the deployed preview. A green pipeline is evidence, not a guarantee; production monitoring and rollback plans still matter.
+
+## 16. Quality gates and release decisions
+
+<div id="lab-testing-gate" className="engineering-lab-anchor">
+  <ReleaseGateLab />
+</div>
+
+**Try it:** Mark accessibility as failing. The gate blocks the simulated release even when the other checks pass. Fix the failure and the gate opens. Real organizations should define risk-based thresholds and emergency procedures explicitly.
+
+## 17. TaskSpace checkpoint 16
+
+Design a quality strategy for TaskSpace's task-edit workflow. Deliver a test matrix mapping each major risk to unit, integration, component, E2E, accessibility, performance or security coverage. Explain how you would test optimistic updates, 503 retries, duplicate submissions, unauthorized users and mobile keyboard navigation.
+
+Then define CI stages, a maximum test-time budget, deterministic fixtures, ownership of flaky tests and release-blocking conditions.
+
+**Completion criteria:** A teammate can identify what each test proves, reproduce a failure and know whether a release is safe to ship. Chapter 19.22 will cover observability and production diagnostics.
+
+<KnowledgeCheck
+  activityId="quiz.19.21.pyramid"
+  question="Which test is best for a pure price calculation with many edge cases?"
+  options={["Unit test", "Browser E2E for every value", "Visual screenshot"]}
+  correct={0}
+  explanation="Pure calculations are fast, deterministic and cheap to exercise thoroughly at unit level."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.21.flaky"
+  question="A card sometimes appears after 750 ms. What is better than sleeping 500 ms?"
+  options={[
+    "Ignore the failure",
+    "Wait for the visible card with a bounded timeout",
+    "Increase every sleep to 10 seconds",
+  ]}
+  correct={1}
+  explanation="Condition-based waiting follows readiness instead of guessing timing."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.21.accessibility"
+  question="Does a passing automated axe scan guarantee full accessibility?"
+  options={[
+    "Yes",
+    "No, keyboard and human assistive-technology testing are also important",
+    "Only on desktop",
+  ]}
+  correct={1}
+  explanation="Automated scanners cannot detect every usability or accessibility issue."
+/>
+
+## Further reading
+
+- [Playwright: Best practices](https://playwright.dev/docs/best-practices)
+- [Testing Library: Guiding principles](https://testing-library.com/docs/guiding-principles/)
+- [web.dev: Web Vitals](https://web.dev/articles/vitals)
+- [W3C: Accessibility testing](https://www.w3.org/WAI/test-evaluate/)
+
+All interactive labs are local teaching simulations; no external tests, network calls or production deployments are triggered.
