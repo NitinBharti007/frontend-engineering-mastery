@@ -166,4 +166,10 @@ export const engineeringLabs: Readonly<Record<string, readonly EngineeringLab[]>
     ["lab-offline-storage", "Storage pressure", "StorageSafetyLab"],
     ["lab-offline-update", "Service worker update", "WorkerUpdateLab"],
   ],
+  "19.20": [
+    ["lab-media-validation", "File validation", "FileValidationLab"],
+    ["lab-media-progress", "Upload lifecycle", "UploadProgressLab"],
+    ["lab-media-chunks", "Resumable chunks", "ResumableChunkLab"],
+    ["lab-media-adaptive", "Adaptive playback", "AdaptiveMediaLab"],
+  ],
 };

@@ -150,6 +150,12 @@ import {
   TransportLab,
 } from "./realtime-labs";
 import { OfflineReadLab, OfflineQueueLab, StorageSafetyLab, WorkerUpdateLab } from "./offline-labs";
+import {
+  AdaptiveMediaLab,
+  FileValidationLab,
+  ResumableChunkLab,
+  UploadProgressLab,
+} from "./media-transfer-labs";
 import { HttpExchangeLab, HttpVersionLab, TcpHandshakeLab, TlsHandshakeLab } from "./http-labs";
 import {
   BrowserRequestLab,
@@ -283,6 +289,10 @@ export const handbookComponents: MDXComponents = {
   OfflineQueueLab,
   StorageSafetyLab,
   WorkerUpdateLab,
+  AdaptiveMediaLab,
+  FileValidationLab,
+  ResumableChunkLab,
+  UploadProgressLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
