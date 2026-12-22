@@ -1,0 +1,197 @@
+---
+title: Social Feed
+description: Design an accessible, scalable social feed with cursor pagination, engagement mutations, real-time updates, media performance and resilient client state.
+---
+
+## 01. Asha opens the TaskSpace activity feed
+
+Asha follows project updates. While she reads, Ravi publishes a post and Mina likes an older one. The feed must feel fast without jumping, repeating posts or losing changes.
+
+**Goal:** design a feed like a small professional network, not build an entire social network backend. We focus on frontend contracts, ownership, correctness, performance and failure handling.
+
+## 02. Requirements and constraints
+
+**Functional requirements:** show ranked or chronological posts, load older posts, refresh, like and unlike, show new posts, display media, recover from errors, and preserve the reading position.
+
+**Non-functional requirements:** accessible at 320px, usable with keyboard and screen readers, fast initial content, stable scroll, robust under flaky networks, private by default and measurable in production.
+
+**Out of scope:** recommendation model training, full moderation infrastructure, ad auctions and media transcoding implementation. Frontend must still honor moderation and authorization decisions from the backend.
+
+## 03. High-level architecture
+
+```text
+Feed route (URL filter)
+       |
+       v
+FeedContainer -> useInfiniteQuery -> GET /api/feed?cursor=...
+       |                               |
+       |                               +-> authorization + ranking + stable cursor
+       v
+PostList -> PostCard -> Media / LikeButton / Author
+       |
+       +-> intersection observer -> fetch next page
+       +-> new-post banner <- SSE/WebSocket event (optional)
+       +-> error / retry / offline / empty states
+```
+
+**Ownership:** URL owns selected feed filter; TanStack Query owns fetched pages; PostCard owns local menu state; mutation cache owns optimistic like status. Avoid duplicating the same server post in a global Zustand store without a reconciliation plan.
+
+## 04. API and cursor contract
+
+```http
+GET /api/feed?limit=20&cursor=opaque-token&filter=following
+
+200 OK
+{
+  "items": [
+    {
+      "id": "post-42",
+      "author": { "id": "u-7", "name": "Asha" },
+      "text": "Released the dashboard",
+      "likeCount": 12,
+      "likedByMe": false,
+      "media": [],
+      "createdAt": "2026-12-21T08:00:00Z"
+    }
+  ],
+  "nextCursor": "opaque-next-token"
+}
+```
+
+Never trust a cursor as proof of permission. The server validates the session, audience, moderation visibility and rate limits on **every page**. Use stable sort tie-breakers (for example timestamp plus ID) and opaque cursors. If ranking changes between requests, define snapshot or deduplication behavior.
+
+## 05. Interactive cursor pagination
+
+<div id="lab-feed-pagination" className="engineering-lab-anchor">
+  <FeedPaginationLab />
+</div>
+
+**Try it:** Load three pages. Observe that the old cards stay visible. Reset and try again. A real app should also support manual load-more when IntersectionObserver fails and show an explicit end-of-feed message.
+
+## 06. Infinite scroll versus virtualization
+
+For a small feed, normal DOM rendering is simplest. Thousands of media-heavy cards can exhaust memory and slow layout. Windowing renders only a nearby subset, but variable card heights and focus make it tricky.
+
+**Trade-off:** virtualization saves DOM work but complicates keyboard focus, scroll restoration, announcements and measurements. Use it only after profiling. Keep a safe fallback and preserve the focused post when items unmount.
+
+## 07. Media loading and layout stability
+
+Reserve media dimensions with `aspect-ratio` or explicit width/height. Lazy-load below-the-fold images, prioritize the first meaningful media and provide descriptive alt text or mark decorative media. Avoid autoplaying video with sound. Pause playback when out of view and respect reduced motion and data-saver preferences.
+
+**Performance budget:** measure LCP, INP, CLS, image bytes and feed-scroll responsiveness. The first screen matters more than loading all media immediately.
+
+## 08. Optimistic likes with reconciliation
+
+<div id="lab-feed-engagement" className="engineering-lab-anchor">
+  <FeedEngagementLab />
+</div>
+
+**Try it:** Like, then reject the mutation. The count rolls back. In production, use an idempotent mutation endpoint and reconcile the authoritative server count; a quick like/unlike sequence must not let an older response overwrite newer intent.
+
+```text
+tap Like -> optimistic cache update -> PATCH /api/posts/:id/like
+                                  -> success: reconcile
+                                  -> failure: rollback + explain + retry
+```
+
+## 09. New posts and scroll anchoring
+
+<div id="lab-feed-realtime" className="engineering-lab-anchor">
+  <FeedRealtimeLab />
+</div>
+
+**Try it:** Receive two posts while reading. They wait behind a banner. Insert them only when the reader chooses. This avoids sudden movement.
+
+Use event IDs to deduplicate push events. Reconnect with backoff, refetch after gaps, and never assume the real-time stream is the only source of truth.
+
+## 10. Caching and freshness
+
+Use a query key such as `["feed", viewerId, filter, rankingVersion]`. Set a freshness policy based on product requirements, not a universal timeout. Invalidate or patch relevant feed pages after posting, deleting, following or moderating. On logout, clear user-scoped caches to avoid leaking private content between sessions.
+
+## 11. Failure-state matrix
+
+| Failure | What the reader sees | Recovery |
+| --- | --- | --- |
+| First page timeout | Error with retry | Retry first page, keep navigation usable |
+| Later page timeout | Existing posts remain | Retry next page without clearing earlier pages |
+| Offline | Clearly marked cached posts | Retry when online; never imply freshness |
+| Like rejected | Count restored, polite feedback | Optional retry |
+| Deleted or hidden post | Post removed from visible cache | Reconcile server result |
+| Real-time disconnect | Feed remains readable | Reconnect with backoff and refetch |
+
+## 12. Accessibility and mobile design
+
+Use semantic articles and headings for posts, real buttons for actions, visible focus and labelled loading indicators. Announce new-post availability without interrupting reading. Ensure touch targets are usable, text wraps on 320px screens, and focus does not disappear during virtualization or refresh. Provide a non-scroll-triggered load-more control.
+
+## 13. Capacity planning lab
+
+<div id="lab-feed-capacity" className="engineering-lab-anchor">
+  <FeedCapacityLab />
+</div>
+
+**Try it:** Raise daily active users and page loads. The estimate is a teaching baseline; peak RPS, media bytes, cache misses, p95 latency and concurrent viewers need separate measurement.
+
+## 14. Security and privacy boundaries
+
+Server checks visibility, blocks, deleted posts, content policy and audience on every feed request and mutation. Never render post text as unsanitized HTML. Restrict media URLs and handle expired signed assets. Avoid exposing private feed items in public caches or analytics logs.
+
+## 15. Low-level component design
+
+```text
+FeedPage
+  FeedToolbar (URL filter)
+  FeedErrorBoundary
+  FeedList
+    PostCard (semantic article)
+      AuthorHeader
+      PostBody
+      ResponsiveMedia
+      EngagementActions
+  NewPostsBanner
+  LoadMoreButton / Sentinel
+```
+
+Use stable post IDs as React keys. The query cache stores paginated server data, and each card subscribes only to relevant data. Test mutation rollback across multiple visible query variants.
+
+## 16. Test plan and review rubric
+
+**Unit:** cursor boundaries, stable ID deduplication, optimistic rollback, stale response guards and request estimates.
+
+**Integration:** query key isolation, pagination retry, cache invalidation, mutation reconciliation, authorization failures and offline transitions.
+
+**E2E:** mobile 320px, keyboard and screen reader semantics, focus retention, long-scroll performance, new-post banner, media CLS, slow network and duplicate-event replay.
+
+**Interview checkpoint (100 points):** requirements (10), architecture (15), contracts and cursors (15), state and caching (15), mutations and real-time (15), performance and accessibility (15), security and failures (10), testing and trade-offs (5).
+
+<KnowledgeCheck
+  activityId="quiz.19.26.cursor"
+  question="Why is a stable cursor usually safer than offset pagination for a changing feed?"
+  options={["It guarantees zero backend work", "New inserts can shift offset pages and cause duplicates or gaps", "It eliminates authorization checks"]}
+  correct={1}
+  explanation="A stable cursor continues from a known ordering position. The server still needs deterministic sorting and permission checks."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.26.like"
+  question="A like API fails after the UI increased the count. What should happen?"
+  options={["Keep the optimistic count forever", "Roll back or reconcile and show feedback", "Clear the whole feed"]}
+  correct={1}
+  explanation="Optimistic mutations need a failure path and an authoritative reconciliation strategy."
+/>
+
+<KnowledgeCheck
+  activityId="quiz.19.26.scroll"
+  question="What is a safer default when new posts arrive while someone is reading?"
+  options={["Insert immediately and jump the scroll", "Show a new-posts banner and preserve the reading position", "Hide new posts forever"]}
+  correct={1}
+  explanation="The reader controls when the list changes, reducing surprise and lost context."
+/>
+
+## Further reading
+
+- [TanStack Query: Infinite Queries](https://tanstack.com/query/latest/docs/framework/react/guides/infinite-queries)
+- [MDN: Intersection Observer](https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API)
+- [web.dev: Cumulative Layout Shift](https://web.dev/articles/cls)
+- [WAI: Understanding WCAG](https://www.w3.org/WAI/WCAG22/Understanding/)
+
+All interactive examples are local simulations, not production APIs.
