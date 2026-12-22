@@ -276,7 +276,7 @@ Do not replay every operation in parallel without understanding dependencies. If
 
 An immutable logo is suitable for cache-first delivery. A public article might use stale-while-revalidate. Private task data requires authorization-aware storage rules and explicit logout cleanup. Payment confirmation and permission changes should not be treated as trustworthy offline facts. Test service-worker updates with an old tab still open, because changing the cache schema underneath a running app can break it.
 
-**Practice:** Simulate a request that times out *after* the server saved the edit. Explain why retrying with the same mutation ID is safer. Then simulate a 409 conflict and describe the visible choices you would give Asha.
+**Practice:** Simulate a request that times out _after_ the server saved the edit. Explain why retrying with the same mutation ID is safer. Then simulate a 409 conflict and describe the visible choices you would give Asha.
 
 **Interview answer:** “I separate offline reading from offline writes, persist intent durably, label pending work honestly, replay with idempotency, handle conflicts, and treat the server as the final authority.”
 
