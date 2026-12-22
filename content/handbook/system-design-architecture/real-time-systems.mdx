@@ -503,4 +503,3 @@ If Asha retries a send after a timeout, she should reuse the same client mutatio
 WebSocket supports bidirectional low-latency communication and is useful for chat and collaboration. SSE is simpler for server-to-browser updates such as status feeds, while ordinary HTTP requests can handle commands. Polling may be sufficient when freshness requirements are relaxed. Every option needs authentication, permission checks, resource limits and reconnect behavior.
 
 **Practice:** Asha sees “Sending,” then loses connectivity. The server may or may not have stored the message. What should the UI say? What API would you call after reconnect? Why is sending again with a new ID unsafe?
-
