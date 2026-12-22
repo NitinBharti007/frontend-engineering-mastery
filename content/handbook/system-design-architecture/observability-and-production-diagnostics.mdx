@@ -205,6 +205,36 @@ Design production diagnostics for TaskSpace's task-save flow:
   explanation="Secrets should never be stored in routine observability data."
 />
 
+## Worked incident: checkout is slow for only some customers
+
+Asha reports that checkout sometimes takes eight seconds on mobile. Ravi opens his laptop and sees a fast page. “Works on my machine” is not evidence that production is healthy. The team needs signals from the actual user journey and a way to connect frontend symptoms to backend causes without collecting private customer data.
+
+Start by defining the journey: **click checkout → receive order summary → render interactive payment step**. Record a client-side duration and a correlation ID that the backend also understands. Segment by route, device class, release version and broad network category. Avoid storing raw addresses, card details, tokens or customer-entered form contents in logs.
+
+### Follow the evidence
+
+First check a **metric**: did the 95th-percentile checkout duration rise after a release? An average can hide a slow minority. Next inspect **structured logs** for a small sample of failed requests, using error codes and correlation IDs rather than sensitive payloads. Then inspect a **trace** to see whether the delay happened during DNS/connect, API processing, database access or a chain of sequential frontend requests.
+
+Suppose the trace shows three API calls taking 700 ms each, executed one after another. The first two are independent. Running them concurrently may shorten the critical path, but only if the API and rendering dependencies allow it. If the trace instead shows a 5-second backend query, a frontend loading skeleton cannot solve the root cause.
+
+```ts
+type JourneySignal = {
+  route: "checkout";
+  durationMs: number;
+  outcome: "success" | "failure" | "cancelled";
+  release: string;
+  correlationId: string;
+};
+```
+
+### SLOs should lead to decisions
+
+If the team promises 99.9% successful checkout-summary loads over a rolling period, define precisely what counts as an attempt and success. An error budget gives the team a concrete way to decide whether to keep shipping changes or prioritize reliability. Alert on sustained user impact rather than every isolated JavaScript error. Group errors by release and meaningful stack signatures; sample high-volume events and retain only what is necessary.
+
+**Practice:** A new release causes p95 checkout time to increase while p50 remains stable. What does that tell you? Which dashboard would you open first, what segments would you compare, and when would you roll back?
+
+**Interview answer:** “I instrument meaningful user journeys, correlate browser metrics with backend logs and traces, watch percentiles and SLOs, protect private data, and use release-aware alerts to guide diagnosis and rollback.”
+
 ## Further reading
 
 - [OpenTelemetry: Observability primer](https://opentelemetry.io/docs/concepts/observability-primer/)

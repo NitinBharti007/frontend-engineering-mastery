@@ -199,6 +199,45 @@ Use stable post IDs as React keys. The query cache stores paginated server data,
   explanation="The reader controls when the list changes, reducing surprise and lost context."
 />
 
+## Worked architecture: build a feed that does not jump or duplicate posts
+
+Asha opens the TaskSpace activity feed on a slow phone. The first ten posts load. She scrolls, new posts arrive, and she taps Like while the network is unreliable. Three different concerns now overlap: **pagination**, **live updates**, and **optimistic mutations**. A feed that simply appends arrays will eventually show duplicates, jump the scroll position or display incorrect like counts.
+
+Begin with the user journey. On initial load, show a useful skeleton with reserved media dimensions. The API returns posts plus an opaque `nextCursor`. When Asha nears the end, request the next page. Do not calculate the next cursor from the current array length: new posts or deleted posts can shift offsets and produce missing or repeated items.
+
+### A cursor is a continuation token, not a page number
+
+The server defines stable ordering, for example by creation timestamp and unique ID as a tie-breaker. A cursor identifies the boundary after the last item in the previous page. The client treats it as opaque. If the same post appears in two pages, merge by stable post ID rather than rendering two cards.
+
+```ts
+type FeedPage = {
+  posts: Array<{ id: string; createdAt: string; likedByMe: boolean }>;
+  nextCursor: string | null;
+};
+
+function appendUnique(existing: FeedPage["posts"], incoming: FeedPage["posts"]) {
+  const byId = new Map(existing.map((post) => [post.id, post]));
+  for (const post of incoming) byId.set(post.id, post);
+  return [...byId.values()];
+}
+```
+
+The code demonstrates identity-based deduplication. It does not solve every ordering problem: if the server sends changed sort keys, the client may need a deliberate re-sort or a refreshed page boundary.
+
+### New posts must respect the reader's position
+
+If Asha is halfway down the feed, immediately inserting five new posts above her can move the content she was reading. A better experience is a “5 new posts” indicator. When she activates it, prepend the posts and intentionally restore or reset the scroll position. For very long feeds, virtualization keeps DOM size bounded, but it introduces focus and variable-height challenges. Reserve image dimensions to reduce layout shifts.
+
+### Optimistic Like is not optimistic Payment
+
+A Like action can usually update the button immediately, then roll back or reconcile if the request fails. Keep a stable mutation ID or state transition to avoid double-counting rapid taps. The backend must still validate the user and post permissions. Do not expose private workspace activity in shared caches or through an unscoped feed endpoint.
+
+**Capacity exercise:** A feed shows 10 posts per page. If 5,000 users each fetch 4 pages during a session, how many page requests occur before caching? How would image payloads and concurrent refreshes change the cost?
+
+**Practice:** Page two contains a post already present on page one, then a new post arrives while Asha reads page three. Explain the deduplication, scroll anchoring and accessible announcement behavior. Then describe how you would test it at 320px and with a keyboard.
+
+**Interview answer:** “I use cursor pagination with stable IDs, cache pages by feed scope, deduplicate across pages, preserve scroll position for live inserts, reconcile optimistic engagement, and budget for media, virtualization, privacy and accessibility.”
+
 ## Further reading
 
 - [TanStack Query: Infinite Queries](https://tanstack.com/query/latest/docs/framework/react/guides/infinite-queries)

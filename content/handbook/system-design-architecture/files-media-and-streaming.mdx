@@ -245,6 +245,34 @@ Design a release-demo attachment workflow:
 
 **Completion criteria:** Asha can recover an interrupted upload without duplicate publication, and Ravi can access only authorized playable media with appropriate captions and controls. Chapter 19.21 will cover testing and quality strategy.
 
+## Worked architecture: uploading a large video on unreliable Wi-Fi
+
+Ravi selects a 200 MB demo video for TaskSpace. A naive upload sends one request and starts a progress bar. At 98%, the connection drops. If the server only accepts whole-file uploads, Ravi must start again. Worse, a progress bar at 100% can still be misleading: bytes reaching storage do not mean the file passed malware scanning or video processing.
+
+Design three separate stages: **transfer**, **server verification**, and **processing**. Each stage has its own status, failure reason and retry behavior. Before transferring, the browser validates size and MIME expectations, while the server independently checks file type, ownership, quota and access permissions.
+
+```ts
+type UploadSession = {
+  uploadId: string;
+  chunkSize: number;
+  completedPartNumbers: number[];
+  expiresAt: string;
+};
+type MediaStatus = "selected" | "uploading" | "verifying" | "processing" | "ready" | "failed";
+```
+
+Suppose the server chooses 5 MB parts. A 200 MB file needs 40 parts. The browser asks for a short-lived upload session, sends numbered chunks, records acknowledged parts and retries only missing chunks. The server must verify part checksums or equivalent integrity information and finalize the session idempotently. Never expose a permanent storage credential in the browser.
+
+### Follow the user-visible states
+
+When a part succeeds, show transferred bytes and a realistic percentage. When the browser loses connection, pause and explain that already acknowledged parts are retained. When all parts arrive, switch to “Verifying upload” instead of declaring success. If transcoding is required, show “Processing video” until the backend marks the asset ready. Cancellation must stop future requests and request cleanup of abandoned server-side parts; browser abort alone cannot guarantee server cleanup.
+
+For previews, create an object URL only while it is needed and revoke it when the preview is replaced or removed. For playback, deliver appropriately sized poster images and video variants. Adaptive streaming is useful for varying bandwidth, while captions, keyboard-accessible controls and a non-autoplay default improve usability.
+
+**Capacity exercise:** At 5 MB per part, how many parts does a 200 MB file require? If 10,000 users each upload one such file, what is the raw incoming data volume before replicas and transcoded outputs? Explain why concurrency limits, quota and cleanup policy matter more than the progress-bar animation.
+
+**Interview answer:** “I use an authorized resumable upload contract, durable part acknowledgements, integrity checks, explicit processing states, cancellation and cleanup, and accessible adaptive delivery.”
+
 ## Further reading
 
 - [MDN: File API](https://developer.mozilla.org/en-US/docs/Web/API/File_API)

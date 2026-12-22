@@ -200,6 +200,37 @@ Then define CI stages, a maximum test-time budget, deterministic fixtures, owner
   explanation="Automated scanners cannot detect every usability or accessibility issue."
 />
 
+## Worked testing plan: a checkout that must never lie
+
+Imagine a customer clicks “Pay” in ShopHub. The browser sends a request, the spinner disappears, and the screen shows “Payment successful.” But the payment provider timed out, so the backend never confirmed the order. A test that only checks whether the success banner appears would _pass while the product is broken_. Good tests validate behavior and business authority, not merely whether a component rendered.
+
+Start with an acceptance contract: the success screen appears **only** after a confirmed server-side order state. Pending, failed and unknown outcomes must have different UI states. An unknown outcome is not necessarily a failed payment; repeating a charge blindly may create duplicates.
+
+### Build confidence in layers
+
+**Unit test:** a pure price function handles integer paise, discounts and quantities without floating-point rounding errors. **Component test:** the payment button becomes unavailable while a request is pending, the status message is announced accessibly, and a failure provides a safe retry. **Integration test:** the UI uses a mocked API with realistic pending, confirmed and unknown responses; the cache invalidates the order summary after confirmation. **Contract test:** the client and backend agree on status enums, error bodies and idempotency headers. **End-to-end test:** a controlled test environment verifies that payment confirmation comes from the backend, not from a simulated click.
+
+```ts
+type PaymentResult =
+  | { status: "confirmed"; orderId: string }
+  | { status: "pending"; attemptId: string }
+  | { status: "failed"; reason: string };
+
+function mayShowSuccess(result: PaymentResult) {
+  return result.status === "confirmed";
+}
+```
+
+The discriminated union makes illegal UI assumptions harder: a pending response has no confirmed order ID. A robust test suite also covers double-clicks, slow responses, refresh during pending state, an expired session, and a payment provider that confirms after the browser times out.
+
+### Why tests become flaky
+
+Tests that sleep for a fixed number of milliseconds are sensitive to CI load. Prefer waiting for a visible state, network response or deterministic event. Use stable test data and reset shared state between tests. Mock external systems at an intentional boundary; mocking _every_ internal function hides integration problems.
+
+**Practice:** Write three test cases for “payment request timed out.” Distinguish a genuine failure, an unknown result and a later confirmed result. Decide which cases belong in unit, integration and E2E suites.
+
+**Interview answer:** “I build a risk-based test portfolio around user outcomes and backend contracts. I use deterministic fixtures, observable waits, accessibility and performance checks, and reserve E2E tests for critical cross-boundary journeys.”
+
 ## Further reading
 
 - [Playwright: Best practices](https://playwright.dev/docs/best-practices)

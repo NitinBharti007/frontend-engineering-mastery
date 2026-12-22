@@ -181,6 +181,28 @@ Explain how you would prevent hydration flicker, protect authorization, handle f
   explanation="Client flags are visible and modifiable, so authorization must remain server-enforced."
 />
 
+## Worked rollout: enable a new checkout for ten percent of users
+
+A team has built a faster checkout but is not ready to expose it to everyone. A feature flag allows a controlled rollout without creating a new deployment for each audience change. However, a flag is **not** authorization. A user who is excluded from the new UI must still be denied restricted actions by the server.
+
+Start with an explicit flag contract: name, owner, purpose, expiry date, default value, evaluation scope and fallback behavior. For a ten-percent rollout, use a stable identifier and deterministic hashing so the same user does not switch experiences on every page load. Anonymous users need a carefully considered stable session identifier; avoid leaking personal information in flag keys.
+
+### Three decisions that are easy to confuse
+
+**Release flag:** can we safely turn on a new implementation? **Experiment assignment:** which variant should this participant consistently see so measurements remain meaningful? **Entitlement:** is this workspace actually allowed to use the capability? An entitlement requires server-side enforcement; an experiment requires consistent assignment and meaningful outcome measurement; a release flag requires a fast rollback path.
+
+Imagine the new checkout reduces median time but increases payment failures for slow connections. The rollout must have guardrails: confirmed payment success rate, client error rate, p95 completion time and support complaints. Measure both variants over a comparable period and avoid declaring victory from a small, biased sample.
+
+### What happens when the flag service fails?
+
+Define a safe default. A high-risk payment feature should normally fall back to the known stable flow, while an optional decorative improvement might simply disappear. Avoid calling a remote flag service synchronously for every button click. Evaluate at an appropriate boundary, cache carefully and keep the UI consistent during a journey.
+
+Flags also create maintenance cost. Once a rollout is complete, remove the old code path, tests and flag configuration. A permanent maze of conditions makes every future change harder.
+
+**Practice:** A new feature is available to premium workspaces and rolled out to 20% of eligible users. Explain the order of entitlement and experiment checks, the server authorization requirement, and what you would do if error rate doubles.
+
+**Interview answer:** “I distinguish release control, experiments and authorization; use stable assignment and safe fallbacks; monitor guardrails; and remove temporary flags after rollout.”
+
 ## Further reading
 
 - [Martin Fowler: Feature Toggles](https://martinfowler.com/articles/feature-toggles.html)

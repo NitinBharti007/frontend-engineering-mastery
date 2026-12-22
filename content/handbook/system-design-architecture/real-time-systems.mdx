@@ -352,6 +352,45 @@ Design the real-time update slice for Alpha task t-1:
 
 **Completion criteria:** Asha sees confirmed updates when connected, never mistakes stale data for current data, does not apply duplicate effects, and never receives Beta workspace events without permission. Chapter 19.19 will extend this design to offline-first operation and queued writes.
 
+## Worked architecture: a message that arrives twice and out of order
+
+Imagine Asha opens TaskSpace on her laptop while Ravi edits a task on his phone. Asha sees task version 8. Ravi changes the title, producing version 9, then changes its status, producing version 10. The network can deliver version 10 before version 9. A naive client that blindly applies each message would display the _older_ title/status after receiving the newer update. A real-time connection delivers notifications quickly; it does **not** automatically guarantee a correct screen.
+
+Start with a normal HTTP request that returns the current task and its version. Next, open a subscription scoped to the workspace. The server sends events with an event ID, entity ID, entity version, event type and a minimal payload. On each event, the client checks whether it has already seen that event and whether the event version is newer than the local entity. For a gap such as version 8 followed by version 10, fetch an authoritative snapshot rather than guessing what version 9 contained.
+
+```ts
+type TaskEvent = {
+  eventId: string;
+  taskId: string;
+  version: number;
+  type: "task.updated" | "task.deleted";
+};
+
+function shouldRefresh(event: TaskEvent, currentVersion: number) {
+  // An old or duplicate event must never overwrite newer state.
+  return event.version > currentVersion;
+}
+```
+
+This function is deliberately small: it decides whether an event deserves attention, **not** whether a partial payload is safe to apply. A production implementation also tracks event IDs for deduplication, checks for missing versions, validates the workspace, and refreshes affected query-cache entries. The server is the authority for permissions and final state.
+
+### A complete connection journey
+
+1. **Open:** HTTP loads the initial task list. Show useful content before waiting for a socket.
+2. **Subscribe:** establish SSE or WebSocket with a server-authorized workspace subscription. Do not trust a workspace ID merely because the browser supplied it.
+3. **Receive:** validate the event envelope, ignore duplicates and refresh stale entities. If event 10 arrives before 9, reconcile from the server.
+4. **Disconnect:** show a subtle reconnecting state while preserving the last known task data. Do not imply that the data is live.
+5. **Recover:** reconnect with exponential backoff and jitter, resume from an accepted cursor when supported, or reload a snapshot when the cursor is expired.
+6. **Confirm:** when Asha edits a task optimistically, replace the temporary state with the authoritative response. The server echo must not create a second task or duplicate notification.
+
+### Which transport would you choose?
+
+For a stock-price display with only server-to-browser updates, SSE is often simpler than a bidirectional socket. For a chat room where the browser sends typing and presence events frequently, WebSockets can be appropriate. For a dashboard that changes once every few minutes, polling may be easier to operate and debug. Choose based on event frequency, direction, infrastructure and reconnection behavior—not because one option sounds more advanced.
+
+**Try this:** Asha receives events with versions 12, 14, 13 and 14 again. Write down which events are duplicates or stale, when you would fetch a snapshot, and what the UI should announce while disconnected. Explain why "exactly once" delivery cannot be assumed merely because the frontend uses WebSockets.
+
+**Interview answer:** “I load a consistent snapshot first, subscribe to authorized updates, use stable event IDs and entity versions to deduplicate, reconcile gaps from the server, and design reconnect and offline behavior explicitly. Transport selection follows product requirements.”
+
 ## Further reading
 
 - [MDN: Server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events)
