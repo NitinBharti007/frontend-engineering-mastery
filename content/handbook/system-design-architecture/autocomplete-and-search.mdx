@@ -187,6 +187,41 @@ Design an autocomplete system for TaskSpace with 5,000 tasks and 1,000 daily act
   explanation="Client-side filtering is not a security boundary. The server must scope each search to authorized data."
 />
 
+## Worked search journey: every keystroke changes the problem
+
+Asha types “release notes” into the TaskSpace search box. A naive implementation sends one request per character and renders whichever response finishes last. If the response for “rel” arrives after the response for “release,” the interface can display irrelevant older results under the newer query. The issue is not just wasted requests; it is a **correctness bug**.
+
+Separate the states: the text currently in the input, the debounced search term, the server response keyed by that term, and the highlighted keyboard option. These states have different owners. Input text belongs close to the combobox; server results belong in a query cache; a shareable full-search page can put committed filters in the URL.
+
+### Follow the timeline
+
+At 0 ms Asha types “r.” At 80 ms she types “re.” At 150 ms she types “rel.” With a 250 ms debounce, only the settled “rel” query is sent around 400 ms. She then types “release” and a newer request begins. The earlier request may still finish afterward. Cancel obsolete requests when possible, but also guard against stale responses: cancellation is not a guarantee that the server stopped work.
+
+```ts
+type SearchResult = {
+  query: string;
+  items: Array<{ id: string; label: string }>;
+};
+
+function canDisplay(response: SearchResult, currentQuery: string) {
+  return response.query.trim().toLowerCase() === currentQuery.trim().toLowerCase();
+}
+```
+
+This is a teaching guard; a production query library should key cached results by normalized query, filters and relevant tenant scope. Never reuse results from another workspace simply because the text matches.
+
+### Keyboard and screen-reader behavior
+
+A usable combobox has a real accessible name. Arrow Down moves the active suggestion, Enter selects it, Escape closes the popup, and Tab preserves expected focus behavior. The active option should be conveyed with appropriate combobox/listbox semantics. Announce result counts and errors without overwhelming screen-reader users. A “No matches” message must not be shown when the network failed.
+
+### Ranking and operational trade-offs
+
+The backend owns ranking and authorization. The frontend can highlight matching text but must escape or safely render it. Debouncing lowers request volume but increases perceived delay; choose the interval using typing patterns and actual measurements. Cache popular queries carefully, and consider a minimum query length, request limits and a clear button.
+
+**Practice:** Three requests are sent for “rea,” “react,” and “react query.” They complete in reverse order. Which result is visible, and why? Describe the UI when the latest request fails and when the query is cleared.
+
+**Interview answer:** “I separate input, debounced and remote state; key requests by query and filters; prevent stale responses; build an accessible combobox; and handle empty, loading and error states distinctly.”
+
 ## Further reading
 
 - [WAI-ARIA APG: Combobox Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)
