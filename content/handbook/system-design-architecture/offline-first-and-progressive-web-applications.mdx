@@ -291,11 +291,11 @@ The **operationId** allows the server to reject accidental duplicate retries. Th
 
 ### Three outcomes explained
 
-| Situation | What the user sees | Correct behavior |
-| --- | --- | --- |
-| Still offline | Waiting to sync | Keep the draft and retry later |
-| Server accepts | Synced | Remove the queued operation only after confirmation |
-| Server reports version conflict | Needs review | Show both versions and offer a deliberate choice |
+| Situation                       | What the user sees | Correct behavior                                    |
+| ------------------------------- | ------------------ | --------------------------------------------------- |
+| Still offline                   | Waiting to sync    | Keep the draft and retry later                      |
+| Server accepts                  | Synced             | Remove the queued operation only after confirmation |
+| Server reports version conflict | Needs review       | Show both versions and offer a deliberate choice    |
 
 **Important:** online/offline browser events are hints. A phone can be connected to Wi-Fi while the API is unreachable. Treat actual request outcomes as the source of truth.
 
