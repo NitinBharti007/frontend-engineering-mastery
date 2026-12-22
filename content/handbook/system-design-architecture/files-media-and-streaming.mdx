@@ -258,13 +258,7 @@ type UploadSession = {
   completedPartNumbers: number[];
   expiresAt: string;
 };
-type MediaStatus =
-  | "selected"
-  | "uploading"
-  | "verifying"
-  | "processing"
-  | "ready"
-  | "failed";
+type MediaStatus = "selected" | "uploading" | "verifying" | "processing" | "ready" | "failed";
 ```
 
 Suppose the server chooses 5 MB parts. A 200 MB file needs 40 parts. The browser asks for a short-lived upload session, sends numbered chunks, records acknowledged parts and retries only missing chunks. The server must verify part checksums or equivalent integrity information and finalize the session idempotently. Never expose a permanent storage credential in the browser.
