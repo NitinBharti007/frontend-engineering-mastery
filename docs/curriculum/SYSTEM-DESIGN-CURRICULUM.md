@@ -115,13 +115,18 @@ continuous integration and evidence-based acceptance.
 real-user monitoring, error boundaries, source maps, privacy-aware analytics, service-level
 objectives, alerting, failure budgets, incident response and recovery.
 
-**19.23 Architecture at Organization Scale.** Modular monoliths, micro-frontends, monorepos,
-package boundaries, shared dependencies, design-system governance, team ownership, independently
-released features, dependency drift, composition and operational trade-offs.
+**19.23 Feature Flags, Rollouts and Experimentation.** Separate deployment from release;
+stable cohort assignment, kill switches, safe defaults, experiment measurement, guardrail
+metrics, rollout rollback, entitlement versus experiment boundaries and flag cleanup.
+This matches the existing published 19.23 chapter and preserves its URL and activities.
 
-**19.24 Shipping and Evolving Systems.** Architecture Decision Records, design reviews,
-migration plans, compatibility, feature flags, staged rollouts, canaries, rollback, deployment
-and preview strategy, technical debt, team collaboration and release ownership.
+**19.24 Shipping, Evolving Systems and Organization-Scale Architecture.** Architecture Decision
+Records, design reviews, migration plans, compatibility, staged rollouts, canaries, rollback,
+deployment and preview strategy, technical debt, team collaboration and release ownership.
+Include modular monoliths, micro-frontends, monorepos, package boundaries, shared dependencies,
+design-system governance, team ownership, independently released features, dependency drift,
+composition and operational trade-offs. These organization-scale topics are explicitly taught
+in 19.24 rather than silently omitted when 19.23 was published as feature flags.
 
 ## Part 6 — End-to-end design cases
 
