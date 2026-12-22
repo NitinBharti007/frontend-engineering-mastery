@@ -202,7 +202,7 @@ Then define CI stages, a maximum test-time budget, deterministic fixtures, owner
 
 ## Worked testing plan: a checkout that must never lie
 
-Imagine a customer clicks “Pay” in ShopHub. The browser sends a request, the spinner disappears, and the screen shows “Payment successful.” But the payment provider timed out, so the backend never confirmed the order. A test that only checks whether the success banner appears would *pass while the product is broken*. Good tests validate behavior and business authority, not merely whether a component rendered.
+Imagine a customer clicks “Pay” in ShopHub. The browser sends a request, the spinner disappears, and the screen shows “Payment successful.” But the payment provider timed out, so the backend never confirmed the order. A test that only checks whether the success banner appears would _pass while the product is broken_. Good tests validate behavior and business authority, not merely whether a component rendered.
 
 Start with an acceptance contract: the success screen appears **only** after a confirmed server-side order state. Pending, failed and unknown outcomes must have different UI states. An unknown outcome is not necessarily a failed payment; repeating a charge blindly may create duplicates.
 
@@ -225,7 +225,7 @@ The discriminated union makes illegal UI assumptions harder: a pending response 
 
 ### Why tests become flaky
 
-Tests that sleep for a fixed number of milliseconds are sensitive to CI load. Prefer waiting for a visible state, network response or deterministic event. Use stable test data and reset shared state between tests. Mock external systems at an intentional boundary; mocking *every* internal function hides integration problems.
+Tests that sleep for a fixed number of milliseconds are sensitive to CI load. Prefer waiting for a visible state, network response or deterministic event. Use stable test data and reset shared state between tests. Mock external systems at an intentional boundary; mocking _every_ internal function hides integration problems.
 
 **Practice:** Write three test cases for “payment request timed out.” Distinguish a genuine failure, an unknown result and a later confirmed result. Decide which cases belong in unit, integration and E2E suites.
 
