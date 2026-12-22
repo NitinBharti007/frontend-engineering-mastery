@@ -362,3 +362,53 @@ Design the real-time update slice for Alpha task t-1:
 - [WHATWG: Server-sent events specification](https://html.spec.whatwg.org/multipage/server-sent-events.html)
 
 No video is embedded in this chapter until a specific video's content, captions, creator and playback have been verified. The diagrams and local simulations remain available without an external service.
+
+## Deep-dive workshop: from a live notification to a correct interface
+
+Imagine Asha and Ravi editing the same TaskSpace board. Asha moves a card to **Done**. Ravi's screen is already open. Without real-time updates, Ravi sees the old column until he refreshes.
+
+**Step 1 — Separate commands from events.** Asha sends a command, such as `PATCH /tasks/t42` with `{ "status": "done" }`. The server validates her permission and saves the change. Only then does it publish an event like `{ "eventId": "e91", "taskId": "t42", "version": 8, "status": "done" }`. A WebSocket event is a *notification about an accepted change*, not proof that any browser may edit the task.
+
+**Step 2 — Follow the event.**
+
+```text
+Asha clicks Done
+  -> PATCH /tasks/t42 -> server checks permission -> database commit
+  -> event bus -> realtime gateway -> Ravi's connected browser
+  -> validate event -> update query cache -> card moves to Done
+```
+
+**Step 3 — Handle duplicates and reordering.** Ravi receives version 8, then an old delayed version 7. If he blindly applies every event, the card moves backward. Store the latest version per entity and ignore older events. Duplicate event IDs should not trigger duplicate notifications.
+
+```ts
+type TaskEvent = { taskId: string; version: number; status: "todo" | "done" };
+
+function applyTaskEvent(
+  current: { id: string; version: number; status: "todo" | "done" },
+  event: TaskEvent,
+) {
+  if (current.id !== event.taskId || event.version <= current.version) return current;
+  return { ...current, version: event.version, status: event.status };
+}
+```
+
+**Step 4 — Recover from a broken connection.** Suppose Ravi loses Wi-Fi for 40 seconds. The browser reconnects, but it may have missed ten events. A successful socket reconnection does **not** mean the data is current. Refetch the authoritative board or request missed events from a supported sequence cursor. Use capped exponential backoff with jitter instead of reconnecting every millisecond.
+
+### Choosing polling, SSE or WebSockets in plain language
+
+| Option | Everyday analogy | Good for | Important trade-off |
+| --- | --- | --- | --- |
+| Polling | Asking the receptionist every 30 seconds | Simple status updates | Repeated requests, delayed changes |
+| SSE | Subscribing to a one-way announcement speaker | Server-to-browser notifications | Browser commands still use HTTP |
+| WebSocket | Keeping a two-way phone call open | Collaborative editing or chat | Connection state, auth refresh, reconnect complexity |
+
+Do not choose WebSockets just because they sound advanced. Start with the least complex transport that meets the product's latency and interaction needs.
+
+### What to check while using the chapter lab
+
+1. Trigger an event twice. Does the visible count increase twice, or is the duplicate ignored?
+2. Disconnect, make a change elsewhere, then reconnect. What must be refetched?
+3. Open the same board in two tabs. Who owns each connection, and can both receive updates?
+4. Explain why **server authorization** still matters even if the browser hides the Edit button.
+
+**Interview answer:** “I keep HTTP as the authoritative command path, use a real-time transport to signal changes, apply versioned events idempotently, and refetch after reconnect gaps. I measure event delivery delay, reconnect rate and stale-data incidents.”
