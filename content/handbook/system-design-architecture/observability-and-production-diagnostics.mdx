@@ -231,12 +231,12 @@ Asha opens /board
 
 ### Four signals, four different questions
 
-| Signal | Question it answers | Example |
-| --- | --- | --- |
-| Metric | How often and how badly? | Board API p95 latency rose |
-| Log | What happened in this event? | Request failed with 429 |
-| Trace | Where was time spent? | 700 ms waiting for database |
-| User feedback | What did the person experience? | “Button ignored my tap” |
+| Signal        | Question it answers             | Example                     |
+| ------------- | ------------------------------- | --------------------------- |
+| Metric        | How often and how badly?        | Board API p95 latency rose  |
+| Log           | What happened in this event?    | Request failed with 429     |
+| Trace         | Where was time spent?           | 700 ms waiting for database |
+| User feedback | What did the person experience? | “Button ignored my tap”     |
 
 **Correlation matters.** Generate or propagate a request ID through the browser request, API and downstream calls. A trace ID can link spans; do not assume every system automatically supports end-to-end tracing.
 
