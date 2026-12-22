@@ -8,9 +8,12 @@ test("handbook tree expands the current module and reflects chapter progress", a
   await page.goto(api);
   const sidebar = page.getByRole("complementary", { name: "Learning navigation" });
   const tree = sidebar.getByRole("navigation", { name: "Handbook chapters" });
-  const folder = tree.locator(".fem-tree-folder").filter({
-    has: tree.locator("summary").filter({ hasText: "System design & architecture" }),
-  }).first();
+  const folder = tree
+    .locator(".fem-tree-folder")
+    .filter({
+      has: tree.locator("summary").filter({ hasText: "System design & architecture" }),
+    })
+    .first();
   const networking = folder.locator(".fem-tree-topic").filter({
     has: page.locator("summary").filter({ hasText: "API and Networking Engineering" }),
   });
