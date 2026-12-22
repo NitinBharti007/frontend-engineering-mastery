@@ -256,3 +256,55 @@ Design an offline-ready TaskSpace board:
 - [web.dev: Offline cookbook](https://web.dev/articles/offline-cookbook)
 
 No external video is embedded without checking its content, captions and playback. The experiments remain usable without third-party services.
+
+## Deep-dive workshop: Asha edits a task on a train
+
+Asha opens TaskSpace while her phone has internet. She enters a tunnel and loses connectivity. She changes the title of a task from **Review UI** to **Review checkout UI**. Should the app discard her typing? No. But should it tell her the server saved the change? Also no.
+
+Think of three separate things: **what is visible locally**, **what is safely stored on this device**, and **what the server has confirmed**.
+
+```text
+Asha types a new title
+  -> update visible local draft
+  -> persist pending operation on device
+  -> show "Waiting to sync"
+  -> connectivity returns
+  -> send authenticated mutation with idempotency key
+  -> server confirms -> show "Synced"
+```
+
+A service worker can cache the app shell and eligible resources, but it does not magically make every API write safe offline. IndexedDB is often appropriate for structured local data. A browser cache is not a substitute for a durable, versioned mutation queue.
+
+### A concrete queue record
+
+```ts
+type PendingEdit = {
+  operationId: string;
+  taskId: string;
+  baseVersion: number;
+  patch: { title: string };
+  status: "pending" | "syncing" | "conflict";
+};
+```
+
+The **operationId** allows the server to reject accidental duplicate retries. The **baseVersion** tells the server what Asha last saw. If Ravi edited the same task while she was offline, the server can detect a conflict instead of silently overwriting Ravi's work.
+
+### Three outcomes explained
+
+| Situation | What the user sees | Correct behavior |
+| --- | --- | --- |
+| Still offline | Waiting to sync | Keep the draft and retry later |
+| Server accepts | Synced | Remove the queued operation only after confirmation |
+| Server reports version conflict | Needs review | Show both versions and offer a deliberate choice |
+
+**Important:** online/offline browser events are hints. A phone can be connected to Wi-Fi while the API is unreachable. Treat actual request outcomes as the source of truth.
+
+### Cache strategies through a familiar example
+
+For a logo, **cache-first** is reasonable because it rarely changes. For public help articles, **stale-while-revalidate** can show cached content and refresh it. For a private task board, **network-first with a clearly labelled offline fallback** may be safer. For a payment confirmation, do not claim success from a cached response.
+
+### Try this failure exercise
+
+Asha taps Save, loses internet, closes the tab and opens the app tomorrow. Describe how the pending edit survives, how it is retried once she signs in, what happens if her account changed, and how the UI avoids showing “Saved” before server acknowledgement.
+
+**Interview answer:** “Offline-first is a consistency and recovery design, not just a service-worker checkbox. I separate drafts from confirmed data, persist a bounded mutation queue, use idempotent retries, detect version conflicts and label sync state clearly.”
