@@ -280,13 +280,13 @@ A team boundary is not a security boundary: browser code can be inspected and ma
 
 ### Compare two realistic designs
 
-| Question | Modular monolith | Micro-frontends |
-| --- | --- | --- |
-| Deployment | Usually coordinated | Can be independent |
-| Shared dependencies | Easier to keep aligned | Can drift or duplicate |
-| Routing and accessibility | One integrated shell | Requires explicit cross-app contracts |
-| Team autonomy | Enforced through modules and reviews | Stronger release isolation, more operational cost |
-| Best starting point | Small to medium product and teams | Large teams with proven independent release needs |
+| Question                  | Modular monolith                     | Micro-frontends                                   |
+| ------------------------- | ------------------------------------ | ------------------------------------------------- |
+| Deployment                | Usually coordinated                  | Can be independent                                |
+| Shared dependencies       | Easier to keep aligned               | Can drift or duplicate                            |
+| Routing and accessibility | One integrated shell                 | Requires explicit cross-app contracts             |
+| Team autonomy             | Enforced through modules and reviews | Stronger release isolation, more operational cost |
+| Best starting point       | Small to medium product and teams    | Large teams with proven independent release needs |
 
 **Practice:** TaskSpace grows from three to twelve developers. Would you immediately split it into four micro-frontends? Explain the ownership, build, deployment, design-system, authentication and incident-response trade-offs. Propose a migration trigger based on real bottlenecks rather than developer count alone.
 
