@@ -186,7 +186,12 @@ import {
   SearchRaceLabCase,
   SearchStatesLab,
 } from "./autocomplete-labs";
-import { FeedCapacityLab, FeedEngagementLab, FeedPaginationLab, FeedRealtimeLab } from "./social-feed-labs";
+import {
+  FeedCapacityLab,
+  FeedEngagementLab,
+  FeedPaginationLab,
+  FeedRealtimeLab,
+} from "./social-feed-labs";
 import { HttpExchangeLab, HttpVersionLab, TcpHandshakeLab, TlsHandshakeLab } from "./http-labs";
 import {
   BrowserRequestLab,
