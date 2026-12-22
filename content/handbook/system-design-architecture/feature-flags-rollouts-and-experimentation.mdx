@@ -188,3 +188,53 @@ Explain how you would prevent hydration flicker, protect authorization, handle f
 - [Next.js: App Router](https://nextjs.org/docs/app)
 
 All labs are local teaching simulations; no real flag provider, deployment or experiment is connected.
+
+## Deep-dive workshop: release a new search experience safely
+
+Ravi built a faster search UI for TaskSpace. It passes local tests, but rolling it out to everyone at once could break users on older phones. A feature flag lets the team separate **deploying code** from **enabling behavior**.
+
+```text
+Deploy both implementations
+  -> server or trusted configuration assigns user to a variant
+  -> client renders matching search experience
+  -> metrics compare errors and user outcomes
+  -> widen rollout or turn off new experience
+```
+
+### A flag is not a permission check
+
+A browser flag might hide a button, but users can still call the API. Server-side authorization must protect data and actions independently. Also avoid placing secret configuration or privileged targeting rules in public client bundles.
+
+### What 10% rollout actually means
+
+For 10,000 eligible users, a 10% rollout targets roughly **1,000 users**, not exactly 1,000 requests. Assignment should be stable: the same user should normally stay in the same variant across reloads. Otherwise Asha might see the new search on one visit and the old search on the next, corrupting the experiment.
+
+```ts
+type SearchVariant = "control" | "new-search";
+
+function experienceForBucket(bucket: number): SearchVariant {
+  // bucket is a stable, server-assigned integer from 0 through 99.
+  return bucket < 10 ? "new-search" : "control";
+}
+```
+
+This function demonstrates the rule; real assignment needs stable hashing or a trusted experimentation service, eligibility rules and a documented exposure event.
+
+### Guardrails versus success metrics
+
+A **success metric** could be “users find a task faster.” A **guardrail** could be “search error rate must not increase.” A feature that improves click-through but breaks keyboard navigation should not ship. Compare the right populations and sample sizes; random fluctuations are not proof of improvement.
+
+### Practice the rollback
+
+The new search causes a 3% increase in errors for mobile users. What should happen? Stop or reduce exposure, preserve the old path, check whether the flag update reaches clients quickly, and inspect the affected release. If a database migration removed the old API contract, flipping the UI flag alone may **not** restore functionality. That is why backward-compatible changes and kill-switch drills matter.
+
+### A useful experiment checklist
+
+1. Define hypothesis and primary metric before launching.
+2. Document eligible users and stable assignment.
+3. Define guardrails, rollback owner and stop conditions.
+4. Check accessibility and privacy across both variants.
+5. Monitor release and experiment separately.
+6. Remove stale flags after the decision.
+
+**Interview answer:** “I deploy safely behind a flag, assign variants consistently, measure product outcomes with reliability guardrails, rehearse rollback and remove temporary branching after the rollout.”

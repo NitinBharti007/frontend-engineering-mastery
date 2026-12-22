@@ -202,9 +202,9 @@ for (const width of [320, 360, 390, 480, 768, 1024, 1280, 1920, 2560]) {
     const container = lab.getByTestId("container-demo");
     const grid = lab.getByTestId("container-grid");
     const actual = await container.evaluate((el) => el.clientWidth);
-    expect(
-      await grid.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length),
-    ).toBe(actual >= 420 ? 2 : 1);
+    await expect
+      .poll(() => grid.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length))
+      .toBe(actual >= 420 ? 2 : 1);
     await click(lab, "280px");
     await expect.poll(() => container.evaluate((el) => el.clientWidth)).toBeLessThan(420);
     await expect

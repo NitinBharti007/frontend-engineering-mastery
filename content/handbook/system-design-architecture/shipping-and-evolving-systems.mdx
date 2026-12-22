@@ -218,3 +218,65 @@ Design a safe evolution plan for TaskSpace's task-board API and database. Your a
 - [The Twelve-Factor App](https://12factor.net/)
 
 The labs are educational simulations. No external deployment or database is modified.
+
+## Deep-dive workshop: change an API without breaking old clients
+
+Asha uses an older TaskSpace mobile app. Ravi's team wants to rename the task field `status` to `workflowState`. A direct rename on the server might break every old client still expecting `status`.
+
+Think of this as changing the entrance to a shop while customers are still using the old door. You build the new door **before** closing the old one.
+
+### The expand–migrate–contract sequence
+
+```text
+1. EXPAND: API accepts/returns old + new fields
+2. MIGRATE: new clients read workflowState; monitor old usage
+3. CONTRACT: remove status only after supported clients have moved
+```
+
+A compatible transitional response might be:
+
+```json
+{
+  "id": "t42",
+  "status": "done",
+  "workflowState": "done"
+}
+```
+
+The server must keep both fields consistent. This is not a recommendation to keep duplicates forever; it is a temporary migration contract. Document the removal condition and owner.
+
+### A lightweight architecture decision record
+
+```text
+Decision: use an additive field migration
+Context: older mobile clients cannot all update immediately
+Options: breaking rename / versioned endpoint / additive transition
+Choice: additive transition with telemetry
+Trade-off: temporary duplicate fields and mapping code
+Rollback: keep old field until migration is verified
+Review date: after supported-client adoption is measured
+```
+
+A decision record is useful because a future engineer can understand **why** the extra field exists instead of deleting it as “messy code.”
+
+### Release gates in a realistic order
+
+1. Contract tests verify both old and new clients.
+2. Database changes are backward-compatible.
+3. CI checks lint, types, unit/integration tests and production build.
+4. Preview environment tests important user journeys.
+5. Small production rollout watches error rates, latency and user outcomes.
+6. A rollback path is available **before** the rollout.
+7. Old code and flags are cleaned up only after evidence supports removal.
+
+### Why rollback can fail
+
+Suppose the new deployment changes stored data into a format the old application cannot read. Reverting only the frontend build will not restore compatibility. Rollback planning must cover **data, APIs, clients, configuration and background jobs** together.
+
+### Practice: review this proposal
+
+“Let's rename the field today, update the website and immediately delete the old field. The mobile app will catch up next week.”
+
+Identify the failure: the mobile app can remain installed for months. Propose a compatibility window, usage telemetry, clear ownership, tests and a removal plan.
+
+**Interview answer:** “I evolve contracts additively, record decisions and trade-offs, verify compatibility in CI, release gradually, monitor real user impact and only remove legacy paths after supported clients have migrated.”

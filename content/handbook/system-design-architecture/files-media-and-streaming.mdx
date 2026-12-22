@@ -255,3 +255,54 @@ Design a release-demo attachment workflow:
 - [MDN: HTML video](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/video)
 
 External videos are not embedded without verified content, captions and playback. All interactive labs run locally without uploads or external services.
+
+## Deep-dive workshop: upload a 200 MB video without freezing the page
+
+Mina wants to attach a product demo to a TaskSpace task. Her connection is slow. A basic form that holds the entire video in memory and sends one giant request may fail at 98%, forcing her to start over.
+
+**First decision:** the browser should send bytes to an authorized upload destination; the application backend should still control permissions, metadata and final attachment ownership.
+
+```text
+Choose file
+  -> validate type/size locally for quick feedback
+  -> POST /uploads/init (authenticated)
+  -> server checks quota and returns short-lived upload target
+  -> browser uploads parts directly to object storage
+  -> POST /uploads/complete
+  -> server verifies parts and records attachment
+  -> task displays "Processing" until media is ready
+```
+
+Local validation improves usability but is **not** security. The server must validate allowed size, ownership, content and storage policy independently. Never put permanent storage credentials in client JavaScript.
+
+### Why chunking helps
+
+Suppose a 200 MB file is divided into 5 MB chunks: that is **40 chunks**. If chunk 31 fails, a resumable protocol can retry the missing chunk rather than restarting all 200 MB. The backend must know which parts belong to the upload session and verify the completed object. Chunk sizes, parallelism and retry policy depend on storage limits and network conditions.
+
+```ts
+type UploadState =
+  | { status: "idle" }
+  | { status: "uploading"; uploadedBytes: number; totalBytes: number }
+  | { status: "paused"; uploadedBytes: number; totalBytes: number }
+  | { status: "processing" }
+  | { status: "ready"; assetId: string }
+  | { status: "error"; message: string };
+```
+
+This is better than a single `isUploading` boolean: uploading and processing are different stages. A progress bar reaching 100% means **bytes transferred**, not necessarily “video ready to watch.”
+
+### Streaming playback, explained simply
+
+Downloading a whole movie before playing it is like waiting for every chapter of a book to arrive before reading page one. Streaming fetches smaller segments as needed. Adaptive bitrate playback can choose lower-resolution segments when bandwidth drops. The UI should expose loading, buffering, quality changes, captions and playback errors without hiding controls.
+
+For images, reserve dimensions before loading to avoid layout shifts. For videos, provide a poster, captions where applicable, keyboard-accessible controls and a policy for autoplay. For uploads, show a cancel action and an honest failure message.
+
+### Practice: choose the right recovery
+
+1. Upload interrupted at 70%: resume missing chunks if the protocol supports it.
+2. Upload complete but transcoding pending: show Processing, not Published.
+3. Signed download URL expired: request a fresh authorized URL.
+4. User removes an attachment: update the server first, then invalidate the task's attachment query.
+5. Another user guesses the object key: storage access must still be denied.
+
+**Interview answer:** “I separate upload initialization, byte transfer, completion and processing. I use short-lived scoped upload authorization, resumable parts where justified, explicit state transitions and accessible progress. Media playback loads only what the viewer needs.”

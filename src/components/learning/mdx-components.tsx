@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import {
   Accordion,
   Accordions,
@@ -194,6 +194,20 @@ import {
   UrlExplorer,
 } from "./web-fundamentals-labs";
 
+function AccessibleTable({ children, ...props }: { children?: ReactNode }) {
+  const id = useId();
+  return (
+    <div
+      className="mdx-table-scroll"
+      role="region"
+      aria-label={`Comparison table ${id}`}
+      tabIndex={0}
+    >
+      <table {...props}>{children}</table>
+    </div>
+  );
+}
+
 function Note({ children, title = "Engineering note" }: { children: ReactNode; title?: string }) {
   return <Callout title={title}>{children}</Callout>;
 }
@@ -363,9 +377,5 @@ export const handbookComponents: MDXComponents = {
   PracticeChallenge,
   pre: CopyablePre,
   KnowledgeCheck,
-  table: ({ children, ...props }) => (
-    <div className="mdx-table-scroll" role="region" aria-label="Comparison table" tabIndex={0}>
-      <table {...props}>{children}</table>
-    </div>
-  ),
+  table: AccessibleTable,
 };
