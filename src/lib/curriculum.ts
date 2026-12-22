@@ -277,6 +277,13 @@ export const chapters: readonly Chapter[] = [
     title: "Autocomplete and Search",
     minutes: 180,
   },
+  {
+    id: "19.26",
+    moduleId: 19,
+    slug: "social-feed",
+    title: "Social Feed",
+    minutes: 180,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {

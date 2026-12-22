@@ -186,6 +186,12 @@ import {
   SearchRaceLabCase,
   SearchStatesLab,
 } from "./autocomplete-labs";
+import {
+  FeedCapacityLab,
+  FeedEngagementLab,
+  FeedPaginationLab,
+  FeedRealtimeLab,
+} from "./social-feed-labs";
 import { HttpExchangeLab, HttpVersionLab, TcpHandshakeLab, TlsHandshakeLab } from "./http-labs";
 import {
   BrowserRequestLab,
@@ -357,6 +363,10 @@ export const handbookComponents: MDXComponents = {
   DebounceBudgetLab,
   SearchRaceLabCase,
   SearchStatesLab,
+  FeedPaginationLab,
+  FeedEngagementLab,
+  FeedRealtimeLab,
+  FeedCapacityLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,

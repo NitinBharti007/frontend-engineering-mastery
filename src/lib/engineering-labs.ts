@@ -202,4 +202,10 @@ export const engineeringLabs: Readonly<Record<string, readonly EngineeringLab[]>
     ["lab-autocomplete-race", "Search race", "SearchRaceLabCase"],
     ["lab-autocomplete-states", "Search states", "SearchStatesLab"],
   ],
+  "19.26": [
+    ["lab-feed-pagination", "Cursor pagination", "FeedPaginationLab"],
+    ["lab-feed-engagement", "Optimistic engagement", "FeedEngagementLab"],
+    ["lab-feed-realtime", "New posts", "FeedRealtimeLab"],
+    ["lab-feed-capacity", "Feed capacity", "FeedCapacityLab"],
+  ],
 };
