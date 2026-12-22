@@ -181,11 +181,16 @@ import {
   ReleaseReadinessLab,
 } from "./evolution-labs";
 import {
+  FeedPaginationLab,
+  FeedEngagementLab,
+  FeedRealtimeLab,
+  FeedCapacityLab,
   AutocompleteKeyboardLab,
   DebounceBudgetLab,
   SearchRaceLabCase,
   SearchStatesLab,
 } from "./autocomplete-labs";
+import { FeedCapacityLab, FeedEngagementLab, FeedPaginationLab, FeedRealtimeLab } from "./social-feed-labs";
 import { HttpExchangeLab, HttpVersionLab, TcpHandshakeLab, TlsHandshakeLab } from "./http-labs";
 import {
   BrowserRequestLab,
