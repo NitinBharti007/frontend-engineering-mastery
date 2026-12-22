@@ -208,3 +208,53 @@ Then define CI stages, a maximum test-time budget, deterministic fixtures, owner
 - [W3C: Accessibility testing](https://www.w3.org/WAI/test-evaluate/)
 
 All interactive labs are local teaching simulations; no external tests, network calls or production deployments are triggered.
+
+## Deep-dive workshop: test the shopping cart without testing the wrong thing
+
+Asha clicks **Add to cart** in ShopHub. The header badge changes from 0 to 1. That is one visible behavior, but several layers are involved: quantity calculation, state updates, API responses, persistence and navigation.
+
+**A good test strategy asks:** what could break, at which layer, and what is the cheapest reliable test that would catch it?
+
+### Start with a behavior map
+
+| Behavior | Best starting test | Why |
+| --- | --- | --- |
+| Quantity never exceeds 5 | Unit test | Pure rule, fast and deterministic |
+| Clicking Add updates badge | Component integration | Tests state and UI together |
+| Guest cart survives reload | Browser E2E | Requires real browser storage and navigation |
+| API rejects unauthorized cart edits | API/integration | Security is enforced on the server |
+| Checkout success after payment confirmation | E2E with controlled backend | Tests the critical journey and correct status |
+
+### A small example with a clear rule
+
+```ts
+function nextQuantity(current: number, requested: number) {
+  return Math.min(5, Math.max(0, current + requested));
+}
+
+// Expected behavior:
+// nextQuantity(4, 1) -> 5
+// nextQuantity(5, 1) -> 5
+// nextQuantity(2, -1) -> 1
+```
+
+A unit test catches a calculation bug. It **cannot** prove that the user can click the button on a 320px screen. An E2E test can prove that interaction, but it may be slower and more sensitive to environment failures. Use both where the risk warrants it.
+
+### The dangerous false-positive
+
+Imagine a test that only checks whether “Payment successful” text appears after clicking Pay. The frontend could display it immediately, even when the backend later rejects the payment. A correct test must hold the payment response pending, verify that success is **not** displayed, then release an authoritative confirmation and check the final state.
+
+### Why flaky tests happen
+
+A fixed sleep such as “wait two seconds” guesses when work finishes. On a busy CI runner, the operation might take three seconds. Prefer waiting for a meaningful condition: the loading indicator disappears, a particular response completes or a visible heading appears. Reset test data, control time where necessary and avoid depending on test execution order.
+
+### A practical release checklist
+
+1. Unit tests cover calculations and state machines.
+2. Integration tests cover user actions, loading, errors and cache updates.
+3. Browser tests cover mobile layout, keyboard navigation and critical journeys.
+4. Accessibility checks include automated scanning **and** manual keyboard review.
+5. Performance checks measure real budgets rather than assuming passing tests means a fast app.
+6. CI reports the failing step and retains useful diagnostics, not unlimited artifacts.
+
+**Interview answer:** “I map product risks to test layers. I unit-test deterministic rules, integration-test UI/data boundaries, and reserve E2E for critical user journeys. I avoid fixed waits, test failure states, and use CI gates for accessibility, performance and security.”
