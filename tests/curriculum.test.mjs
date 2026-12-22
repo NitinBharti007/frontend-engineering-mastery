@@ -97,8 +97,10 @@ test("chapter navigation has correct boundaries and no planned dead links", () =
   assert.equal(adjacentChapters("19.24").previous.id, "19.23");
   assert.equal(adjacentChapters("19.24").next.id, "19.25");
   assert.equal(adjacentChapters("19.25").previous.id, "19.24");
-  assert.equal(adjacentChapters("19.25").next, undefined);
-  assert.equal(chaptersForModule(19).length, 25);
+  assert.equal(adjacentChapters("19.25").next.id, "19.26");
+  assert.equal(adjacentChapters("19.26").previous.id, "19.25");
+  assert.equal(adjacentChapters("19.26").next, undefined);
+  assert.equal(chaptersForModule(19).length, 26);
   assert.deepEqual(adjacentChapters("bad"), { previous: undefined, next: undefined });
 });
 
@@ -110,7 +112,7 @@ test("compiled chapter search entries participate in the existing keyboard searc
     keywords: "packet switching request journey",
   };
   assert.equal(searchHandbook("packet switching", [entry])[0]?.href, entry.href);
-  assert.equal(searchHandbook("", [entry]).length, 26);
+  assert.equal(searchHandbook("", [entry]).length, 27);
 });
 
 test("intensive plan covers thirty consecutive study days and all twenty modules", () => {
