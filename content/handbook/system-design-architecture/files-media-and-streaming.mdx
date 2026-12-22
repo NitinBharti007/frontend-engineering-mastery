@@ -396,4 +396,3 @@ A resumed client asks the server which parts were committed rather than assuming
 Avoid reading the entire file into JavaScript memory; stream or slice it into chunks. Limit parallel uploads to avoid overwhelming mobile devices and shared networks. Cancel outstanding requests when the user cancels, revoke temporary object URLs after previews, and avoid leaking signed upload URLs in analytics or error logs.
 
 **Practice:** The upload reaches 100%, but the finalization request times out. Should the app start a new upload? Which server status can establish whether the file is complete? What happens if the upload session expires?
-
