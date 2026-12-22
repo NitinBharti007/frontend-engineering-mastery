@@ -354,7 +354,7 @@ Design the real-time update slice for Alpha task t-1:
 
 ## Worked architecture: a message that arrives twice and out of order
 
-Imagine Asha opens TaskSpace on her laptop while Ravi edits a task on his phone. Asha sees task version 8. Ravi changes the title, producing version 9, then changes its status, producing version 10. The network can deliver version 10 before version 9. A naive client that blindly applies each message would display the *older* title/status after receiving the newer update. A real-time connection delivers notifications quickly; it does **not** automatically guarantee a correct screen.
+Imagine Asha opens TaskSpace on her laptop while Ravi edits a task on his phone. Asha sees task version 8. Ravi changes the title, producing version 9, then changes its status, producing version 10. The network can deliver version 10 before version 9. A naive client that blindly applies each message would display the _older_ title/status after receiving the newer update. A real-time connection delivers notifications quickly; it does **not** automatically guarantee a correct screen.
 
 Start with a normal HTTP request that returns the current task and its version. Next, open a subscription scoped to the workspace. The server sends events with an event ID, entity ID, entity version, event type and a minimal payload. On each event, the client checks whether it has already seen that event and whether the event version is newer than the local entity. For a gap such as version 8 followed by version 10, fetch an authoritative snapshot rather than guessing what version 9 contained.
 
