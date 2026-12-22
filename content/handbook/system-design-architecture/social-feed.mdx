@@ -68,7 +68,7 @@ Think about how a reader actually experiences a feed. Asha opens the app on a cr
 
 Start with functional requirements (what the user can do) and non-functional requirements (how reliably and quickly it works). A useful first version supports opening a following feed, reading a post, loading more, liking or unliking, and seeing that newer posts are available. It should also work at 320px, with keyboard navigation, under slow network conditions, and after a request fails.
 
-Do not write "fast" as an acceptance criterion. Write something testable: *On a representative mid-range mobile device and a throttled network, the initial text and first post should become usable within the agreed product budget; measure the actual percentile in production.* The exact budget depends on users and infrastructure. A feed dominated by video has very different network costs from a text-only feed.
+Do not write "fast" as an acceptance criterion. Write something testable: _On a representative mid-range mobile device and a throttled network, the initial text and first post should become usable within the agreed product budget; measure the actual percentile in production._ The exact budget depends on users and infrastructure. A feed dominated by video has very different network costs from a text-only feed.
 
 **Questions to ask the product team:** Is the feed chronological or ranked? Can private posts appear? Is an edited post allowed to move in the order? Does a deleted post disappear immediately? Do users need to return to the exact reading position? How long can cached posts remain visible while offline? These answers affect both the API and the frontend.
 
@@ -94,7 +94,7 @@ Reader's browser
        +-- New post event -> banner -> reader chooses when to insert
 ```
 
-Read this diagram from top to bottom. The URL expresses a shareable *view selection*, not a source of truth for post content. The query cache owns fetched pages. The server decides which posts the viewer is allowed to see. Each post card owns only transient UI details such as whether its menu is open. The server confirms engagement mutations; a real-time event is a hint to reconcile, not permission to bypass visibility checks.
+Read this diagram from top to bottom. The URL expresses a shareable _view selection_, not a source of truth for post content. The query cache owns fetched pages. The server decides which posts the viewer is allowed to see. Each post card owns only transient UI details such as whether its menu is open. The server confirms engagement mutations; a real-time event is a hint to reconcile, not permission to bypass visibility checks.
 
 ### Work through a complete request
 
@@ -113,7 +113,7 @@ At each step, ask **who owns the state**, **what could fail**, and **what the re
 
 Suppose page one returns posts with IDs 100, 99, 98, 97 and 96. A new post 101 is inserted at the top. If page two uses `offset=5`, the shifted result may begin with 96 again. The user sees a duplicate. If posts are removed or re-ranked, offsets can also skip items.
 
-A cursor based on a stable ordering boundary can continue *after post 96* instead of counting from the current top. The backend must define what happens when ranking changes, and the frontend still deduplicates by ID because retries and concurrent changes happen.
+A cursor based on a stable ordering boundary can continue _after post 96_ instead of counting from the current top. The backend must define what happens when ranking changes, and the frontend still deduplicates by ID because retries and concurrent changes happen.
 
 **Mini exercise:** After loading IDs 100–96, a new ID 101 arrives. Predict page two with offset pagination versus a cursor. Then explain why the browser must not decode the opaque cursor and make assumptions about its structure.
 
