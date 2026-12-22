@@ -235,6 +235,58 @@ If the team promises 99.9% successful checkout-summary loads over a rolling peri
 
 **Interview answer:** “I instrument meaningful user journeys, correlate browser metrics with backend logs and traces, watch percentiles and SLOs, protect private data, and use release-aware alerts to guide diagnosis and rollback.”
 
+## Hands-on incident walkthrough: diagnose the slow search page
+
+Ravi receives a support report: “Search freezes on my phone after I type.” His desktop development build looks fine. Rather than adding random `useMemo` calls, he starts with the actual user journey and checks where time is spent.
+
+### Step 1: define what success means
+
+For search, separate **input responsiveness** (does typing feel immediate?), **results latency** (how long until useful matches appear?) and **correctness** (are results for the current query?). One metric cannot represent all three. Define a journey ID that connects the browser's query attempt with the API request without logging the user's raw search text.
+
+### Step 2: draw the critical path
+
+```text
+Keystroke
+   |
+   +--> React input update ---------> next paint / INP
+   |
+   +--> debounce -> network request -> API -> database
+                                      |
+                                      v
+                              response decoding
+                                      |
+                                      v
+                              React list rendering -> visible results
+```
+
+The diagram reveals two very different bottlenecks. If typing itself stalls before a request starts, inspect main-thread work, expensive list filtering and long tasks. If typing stays smooth but results arrive late, inspect debounce, network waterfalls, API timing and backend traces. Optimizing the wrong branch wastes time.
+
+### Step 3: compare distributions, not anecdotes
+
+Suppose the median search takes 250 ms but the 95th percentile takes 2,400 ms. Most requests are fast, yet a meaningful minority have a poor experience. Segment by mobile versus desktop, release version, network type and workspace size. Check whether the slow tail began after a specific deployment.
+
+### Step 4: use the right diagnostic signal
+
+- **Browser performance trace:** shows long JavaScript tasks, rendering and layout.
+- **Real-user monitoring:** shows how frequently real users encounter the slow path.
+- **Structured application log:** explains which request failed and its error code.
+- **Distributed trace:** follows the same request through API and database spans.
+- **Release annotation:** helps identify whether the regression correlates with a deployment.
+
+Do not send private search terms, tokens, email addresses or raw response bodies to analytics. Use redaction, sampling and retention policies that fit the product.
+
+### Step 5: propose a falsifiable fix
+
+Suppose profiling shows a 180 ms synchronous sort on every keystroke. Hypothesis: moving ranking to the server and rendering only the visible result window will reduce main-thread blocking. Measure the same devices and queries before and after the change. If the problem is actually a slow backend query, optimize the server or reduce sequential dependencies instead.
+
+### Step 6: decide whether to roll back
+
+If a release causes a sustained increase in failed searches or unacceptable p95 latency, a feature flag or rollback may be safer than waiting for a perfect root-cause fix. Define an owner, impact, immediate mitigation, root cause and follow-up prevention. An incident report should improve the system, not assign blame.
+
+**Practice:** A dashboard shows stable API latency but rising INP after a new search results design. Which tools do you open first? Why would adding a loading skeleton not fix typing delays? What evidence would prove that your change worked?
+
+**Interview answer:** “I define the user journey and its SLI, separate browser responsiveness from network/backend latency, compare percentile distributions, correlate traces with releases, and validate a specific hypothesis before optimizing.”
+
 ## Further reading
 
 - [OpenTelemetry: Observability primer](https://opentelemetry.io/docs/concepts/observability-primer/)
