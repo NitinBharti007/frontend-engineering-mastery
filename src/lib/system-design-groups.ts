@@ -14,47 +14,44 @@ export const systemDesignGroups = [
   { id: "architecture", title: "02 · Application Architecture", chapters: [3, 24] },
   { id: "state", title: "03 · State Management and Data Flow", chapters: [4, 9] },
   { id: "modeling", title: "04 · Data Modeling and Contracts", chapters: [5] },
-  { id: "networking", title: "05 · API and Networking Engineering", chapters: [6, 7] },
+  { id: "networking", title: "05 · API and Networking Engineering", chapters: [6, 7, 37] },
   {
     id: "components",
     title: "06 · Component Architecture and UI Engineering",
-    chapters: [14],
+    chapters: [14, 31, 33],
   },
-  { id: "browser", title: "07 · Browser and Rendering Architecture", chapters: [10, 11] },
+  { id: "browser", title: "07 · Browser and Rendering Architecture", chapters: [10, 11, 32] },
   {
     id: "performance",
     title: "08 · Performance, Caching and Scalability",
-    chapters: [8, 12, 13],
+    chapters: [8, 12, 13, 28],
   },
   {
     id: "security",
     title: "09 · Security, Authentication and Authorization",
-    chapters: [17],
+    chapters: [17, 35],
   },
   {
     id: "reliability",
     title: "10 · Reliability, Real-Time and Offline Systems",
-    chapters: [18, 19, 20, 22],
+    chapters: [18, 19, 20, 22, 27, 30, 34, 36],
   },
   { id: "inclusive", title: "11 · Accessibility, Localization and UX", chapters: [15, 16] },
   {
     id: "production",
     title: "12 · Testing, Production and Advanced Architecture",
-    chapters: [21, 23, 25, 26],
+    chapters: [21, 23, 25, 26, 29, 38],
   },
 ] as const;
 
-/** Case studies 19.27–19.38 are part of the final applied architecture pillar. */
+/** Every chapter is assigned to its most relevant pillar, including planned case studies. */
 export function groupedSystemDesignChapters(chapters: readonly Chapter[]) {
   return systemDesignGroups.map((group) => ({
     ...group,
     chapters: chapters.filter((chapter) => {
       if (chapter.moduleId !== 19) return false;
       const number = Number(chapter.id.split(".")[1]);
-      return (
-        group.chapters.some((id) => id === number) ||
-        (group.id === "production" && number >= 27 && number <= 38)
-      );
+      return group.chapters.some((id) => id === number);
     }),
   }));
 }
