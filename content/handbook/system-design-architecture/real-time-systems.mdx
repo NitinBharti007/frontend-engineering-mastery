@@ -367,7 +367,7 @@ No video is embedded in this chapter until a specific video's content, captions,
 
 Imagine Asha and Ravi editing the same TaskSpace board. Asha moves a card to **Done**. Ravi's screen is already open. Without real-time updates, Ravi sees the old column until he refreshes.
 
-**Step 1 — Separate commands from events.** Asha sends a command, such as `PATCH /tasks/t42` with `{ "status": "done" }`. The server validates her permission and saves the change. Only then does it publish an event like `{ "eventId": "e91", "taskId": "t42", "version": 8, "status": "done" }`. A WebSocket event is a *notification about an accepted change*, not proof that any browser may edit the task.
+**Step 1 — Separate commands from events.** Asha sends a command, such as `PATCH /tasks/t42` with `{ "status": "done" }`. The server validates her permission and saves the change. Only then does it publish an event like `{ "eventId": "e91", "taskId": "t42", "version": 8, "status": "done" }`. A WebSocket event is a _notification about an accepted change_, not proof that any browser may edit the task.
 
 **Step 2 — Follow the event.**
 
@@ -396,11 +396,11 @@ function applyTaskEvent(
 
 ### Choosing polling, SSE or WebSockets in plain language
 
-| Option | Everyday analogy | Good for | Important trade-off |
-| --- | --- | --- | --- |
-| Polling | Asking the receptionist every 30 seconds | Simple status updates | Repeated requests, delayed changes |
-| SSE | Subscribing to a one-way announcement speaker | Server-to-browser notifications | Browser commands still use HTTP |
-| WebSocket | Keeping a two-way phone call open | Collaborative editing or chat | Connection state, auth refresh, reconnect complexity |
+| Option    | Everyday analogy                              | Good for                        | Important trade-off                                  |
+| --------- | --------------------------------------------- | ------------------------------- | ---------------------------------------------------- |
+| Polling   | Asking the receptionist every 30 seconds      | Simple status updates           | Repeated requests, delayed changes                   |
+| SSE       | Subscribing to a one-way announcement speaker | Server-to-browser notifications | Browser commands still use HTTP                      |
+| WebSocket | Keeping a two-way phone call open             | Collaborative editing or chat   | Connection state, auth refresh, reconnect complexity |
 
 Do not choose WebSockets just because they sound advanced. Start with the least complex transport that meets the product's latency and interaction needs.
 
