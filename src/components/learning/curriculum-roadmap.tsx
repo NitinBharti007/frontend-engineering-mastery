@@ -114,8 +114,8 @@ export function CurriculumRoadmap() {
                               : "Planned"}
                           {published.length > 0 && " · " + chapterCount + " read"}
                         </p>
-                        {published.length > 0 && (
-                          id === 19 ? (
+                        {published.length > 0 &&
+                          (id === 19 ? (
                             <div className="doc-module-topic-groups">
                               {groupedSystemDesignChapters(published).map((group) => {
                                 if (group.chapters.length === 0) return null;
@@ -126,7 +126,9 @@ export function CurriculumRoadmap() {
                                   <details key={group.id} className="doc-module-topic">
                                     <summary>
                                       <span>{group.title}</span>
-                                      <small>{read}/{group.chapters.length} read</small>
+                                      <small>
+                                        {read}/{group.chapters.length} read
+                                      </small>
                                     </summary>
                                     <ul className="doc-module-chapters">
                                       {group.chapters.map((chapter) => (
@@ -171,8 +173,7 @@ export function CurriculumRoadmap() {
                                 </li>
                               ))}
                             </ul>
-                          )
-                        )}
+                          ))}
                         {id === 5 && (
                           <Link className="doc-inline-link text-xs" href="/playground/closures">
                             Practice closures <ArrowRight size={14} aria-hidden="true" />
