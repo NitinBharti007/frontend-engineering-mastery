@@ -60,6 +60,73 @@ GET /api/feed?limit=20&cursor=opaque-token&filter=following
 
 Never trust a cursor as proof of permission. The server validates the session, audience, moderation visibility and rate limits on **every page**. Use stable sort tie-breakers (for example timestamp plus ID) and opaque cursors. If ranking changes between requests, define snapshot or deduplication behavior.
 
+## Deep explanation: design the feed before choosing libraries
+
+Think about how a reader actually experiences a feed. Asha opens the app on a crowded train. She expects to see posts quickly, scroll without losing her place, and trust that a Like action did not disappear. This is a combination of **latency**, **data correctness**, **interaction design** and **recovery**. None can be solved by installing a pagination library alone.
+
+### Translate the story into measurable requirements
+
+Start with functional requirements (what the user can do) and non-functional requirements (how reliably and quickly it works). A useful first version supports opening a following feed, reading a post, loading more, liking or unliking, and seeing that newer posts are available. It should also work at 320px, with keyboard navigation, under slow network conditions, and after a request fails.
+
+Do not write "fast" as an acceptance criterion. Write something testable: _On a representative mid-range mobile device and a throttled network, the initial text and first post should become usable within the agreed product budget; measure the actual percentile in production._ The exact budget depends on users and infrastructure. A feed dominated by video has very different network costs from a text-only feed.
+
+**Questions to ask the product team:** Is the feed chronological or ranked? Can private posts appear? Is an edited post allowed to move in the order? Does a deleted post disappear immediately? Do users need to return to the exact reading position? How long can cached posts remain visible while offline? These answers affect both the API and the frontend.
+
+### Draw the responsibility boundary
+
+```text
+Reader's browser
+  URL filter: "following"
+       |
+       v
+  Feed page -> Query cache -> GET /feed?filter=following&cursor=...
+       |                              |
+       |                              v
+       |                       API authenticates viewer
+       |                       checks visibility & moderation
+       |                       selects stable ordered posts
+       |                       returns items + nextCursor
+       v
+  Post cards + media + accessible actions
+       |
+       +-- Like intent -> mutation -> authoritative server result
+       +-- Near list end -> next cursor -> append unique IDs
+       +-- New post event -> banner -> reader chooses when to insert
+```
+
+Read this diagram from top to bottom. The URL expresses a shareable _view selection_, not a source of truth for post content. The query cache owns fetched pages. The server decides which posts the viewer is allowed to see. Each post card owns only transient UI details such as whether its menu is open. The server confirms engagement mutations; a real-time event is a hint to reconcile, not permission to bypass visibility checks.
+
+### Work through a complete request
+
+1. Asha navigates to `/feed?filter=following`. The route reads and validates the filter.
+2. The client requests the first page with a query key containing the feed scope and filter. A previous page for another user must not be reused.
+3. The server authenticates the session, applies blocks and visibility rules, orders posts deterministically and returns a page with an opaque cursor.
+4. The client renders semantic articles. Images reserve their eventual dimensions so text does not jump when media loads.
+5. As Asha nears the end, an observer requests the next page. A visible Load More button remains available for accessibility and observer failures.
+6. The next page is merged by post ID. A retry of the same page must not duplicate cards.
+7. A new-post event arrives. The app shows a banner instead of unexpectedly shifting Asha's scroll position.
+8. Asha likes a post. The button updates optimistically, but the API's response or error decides the final state.
+
+At each step, ask **who owns the state**, **what could fail**, and **what the reader should see**. That three-question habit is more valuable than memorizing library APIs.
+
+### Why offset pagination can mislead the UI
+
+Suppose page one returns posts with IDs 100, 99, 98, 97 and 96. A new post 101 is inserted at the top. If page two uses `offset=5`, the shifted result may begin with 96 again. The user sees a duplicate. If posts are removed or re-ranked, offsets can also skip items.
+
+A cursor based on a stable ordering boundary can continue _after post 96_ instead of counting from the current top. The backend must define what happens when ranking changes, and the frontend still deduplicates by ID because retries and concurrent changes happen.
+
+**Mini exercise:** After loading IDs 100–96, a new ID 101 arrives. Predict page two with offset pagination versus a cursor. Then explain why the browser must not decode the opaque cursor and make assumptions about its structure.
+
+### Failure and recovery are part of the design
+
+A first-page failure means there is no feed to read: show an error and Retry. A later-page failure should keep already loaded posts visible and retry only the failed continuation. A Like failure should reconcile that post, not reset the entire feed. A disconnected event stream should preserve readable content but make freshness clear. A private post becoming inaccessible should be removed or replaced with an appropriate unavailable state.
+
+Avoid storing sensitive posts in a public CDN cache. A feed query key should distinguish viewer, workspace and filters; logout should clear private caches. Never rely on hiding a card in React as an authorization boundary.
+
+### Check understanding before the interactive labs
+
+Explain in your own words: why does a feed need a cursor _and_ ID deduplication? Why should the user control when new posts appear above the current scroll position? Why can a Like be optimistic while a payment confirmation cannot? What would you test on a 320px screen, and what would you measure after launch?
+
 ## 05. Interactive cursor pagination
 
 <div id="lab-feed-pagination" className="engineering-lab-anchor">

@@ -236,6 +236,62 @@ A design review should ask: Who owns this change? What can fail? Which users are
 
 **Interview answer:** “I evolve systems through compatible intermediate states, document trade-offs, use staged rollouts and measurable release gates, and plan recovery before shipping.”
 
+## Deep explanation: architecture when several teams ship the same frontend
+
+So far, TaskSpace has a small frontend team. Now imagine four teams working simultaneously: Tasks, Billing, Notifications and Admin. They all need authentication, navigation, shared UI components and consistent permission handling. The problem is no longer only how to structure one React page; it is how to let teams change features **without accidentally breaking one another**.
+
+### Start with a modular monolith
+
+A modular monolith is one deployable application with explicit feature boundaries. This is often a strong default for a Next.js product: shared routing and runtime, simple end-to-end navigation, fewer deployment coordination problems and a consistent design system.
+
+```text
+One web application / one deployment
+  app/                    routes and composition
+  features/tasks/         task UI, queries, contracts
+  features/billing/       billing UI, queries, contracts
+  features/notifications/ notification UI, queries, contracts
+  shared/ui/              accessible reusable primitives
+  shared/auth/            identity context and server boundaries
+```
+
+The folder names are not the architecture by themselves. The important rule is **dependency direction**. Tasks should not reach into Billing's private components or mutate Billing's query cache. Shared code should represent stable reusable contracts rather than becoming a dumping ground for every helper.
+
+For example, a Billing page can consume a public `TaskSummary` interface exposed by the Tasks module. It should not import `features/tasks/internal/task-store.ts`. Public interfaces make refactoring possible without requiring all teams to understand internal state details.
+
+### When would micro-frontends help?
+
+Micro-frontends can give large, independently operated teams separate build and release ownership. They also introduce costs: duplicate dependencies, cross-app navigation, inconsistent accessibility, runtime composition failures, authentication boundaries, version drift and more complicated debugging.
+
+Imagine Billing ships a React version or design-token change that differs from Tasks. Who owns the shell? Which team restores keyboard focus when a route crosses application boundaries? How are error boundaries isolated? Can one team's deployment break a shared navigation component? If these questions do not have good answers, splitting into independently deployed frontends may reduce reliability instead of improving it.
+
+**Decision rule:** prefer a modular monolith until independent release requirements and team ownership justify the operational complexity of micro-frontends. A monorepo is a source-control and build organization choice; it does **not** automatically mean micro-frontends or independent deployments.
+
+### Shared design systems need governance
+
+A shared Button component sounds simple, but changing its focus behavior can affect hundreds of screens. Treat reusable components as public APIs: document props, keyboard behavior, accessible names, theme tokens, supported states, versioning and deprecation policy. Use contract and visual tests, but also check behavior with a keyboard and assistive technology.
+
+Avoid putting business rules into generic primitives. A `Button` should not know whether a subscription is active. A Billing feature decides whether the action is permitted, while the server enforces the actual entitlement.
+
+### Team ownership and release safety
+
+Give each module an owner and a clear review path. Publish Architecture Decision Records for cross-cutting changes. Use automated dependency checks to prevent forbidden imports. Agree on API compatibility windows so an older deployed client can still talk to a newer backend. Roll out risky changes with metrics, feature flags and an explicit rollback path.
+
+A team boundary is not a security boundary: browser code can be inspected and manipulated. Workspace authorization, payments and private data access must still be validated by the server.
+
+### Compare two realistic designs
+
+| Question                  | Modular monolith                     | Micro-frontends                                   |
+| ------------------------- | ------------------------------------ | ------------------------------------------------- |
+| Deployment                | Usually coordinated                  | Can be independent                                |
+| Shared dependencies       | Easier to keep aligned               | Can drift or duplicate                            |
+| Routing and accessibility | One integrated shell                 | Requires explicit cross-app contracts             |
+| Team autonomy             | Enforced through modules and reviews | Stronger release isolation, more operational cost |
+| Best starting point       | Small to medium product and teams    | Large teams with proven independent release needs |
+
+**Practice:** TaskSpace grows from three to twelve developers. Would you immediately split it into four micro-frontends? Explain the ownership, build, deployment, design-system, authentication and incident-response trade-offs. Propose a migration trigger based on real bottlenecks rather than developer count alone.
+
+**Interview answer:** “I start with cohesive feature boundaries and clear public contracts. I distinguish monorepos from runtime micro-frontends, govern shared components, and move toward independent deployments only when the autonomy benefits outweigh integration and reliability costs.”
+
 ## Further reading
 
 - [Martin Fowler: Architecture Decision Record](https://martinfowler.com/articles/scaling-architecture-conversationally.html)
