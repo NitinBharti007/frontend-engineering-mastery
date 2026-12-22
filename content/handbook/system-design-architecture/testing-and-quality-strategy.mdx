@@ -276,7 +276,7 @@ function canAnnounceSavedOnServer(state: SaveState) {
 }
 ```
 
-The union is intentionally explicit. A `queued` change is saved *locally*, not on the server. A `conflict` needs user resolution, not automatic success. The UI can derive its label from the state instead of maintaining a separate `isSaved` boolean that can contradict the network result.
+The union is intentionally explicit. A `queued` change is saved _locally_, not on the server. A `conflict` needs user resolution, not automatic success. The UI can derive its label from the state instead of maintaining a separate `isSaved` boolean that can contradict the network result.
 
 ### Step 4: design failure tests before happy-path tests
 
