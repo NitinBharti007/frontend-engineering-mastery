@@ -110,14 +110,14 @@ Use a query key such as `["feed", viewerId, filter, rankingVersion]`. Set a fres
 
 ## 11. Failure-state matrix
 
-| Failure | What the reader sees | Recovery |
-| --- | --- | --- |
-| First page timeout | Error with retry | Retry first page, keep navigation usable |
-| Later page timeout | Existing posts remain | Retry next page without clearing earlier pages |
-| Offline | Clearly marked cached posts | Retry when online; never imply freshness |
-| Like rejected | Count restored, polite feedback | Optional retry |
-| Deleted or hidden post | Post removed from visible cache | Reconcile server result |
-| Real-time disconnect | Feed remains readable | Reconnect with backoff and refetch |
+| Failure                | What the reader sees            | Recovery                                       |
+| ---------------------- | ------------------------------- | ---------------------------------------------- |
+| First page timeout     | Error with retry                | Retry first page, keep navigation usable       |
+| Later page timeout     | Existing posts remain           | Retry next page without clearing earlier pages |
+| Offline                | Clearly marked cached posts     | Retry when online; never imply freshness       |
+| Like rejected          | Count restored, polite feedback | Optional retry                                 |
+| Deleted or hidden post | Post removed from visible cache | Reconcile server result                        |
+| Real-time disconnect   | Feed remains readable           | Reconnect with backoff and refetch             |
 
 ## 12. Accessibility and mobile design
 
@@ -166,7 +166,11 @@ Use stable post IDs as React keys. The query cache stores paginated server data,
 <KnowledgeCheck
   activityId="quiz.19.26.cursor"
   question="Why is a stable cursor usually safer than offset pagination for a changing feed?"
-  options={["It guarantees zero backend work", "New inserts can shift offset pages and cause duplicates or gaps", "It eliminates authorization checks"]}
+  options={[
+    "It guarantees zero backend work",
+    "New inserts can shift offset pages and cause duplicates or gaps",
+    "It eliminates authorization checks",
+  ]}
   correct={1}
   explanation="A stable cursor continues from a known ordering position. The server still needs deterministic sorting and permission checks."
 />
@@ -174,7 +178,11 @@ Use stable post IDs as React keys. The query cache stores paginated server data,
 <KnowledgeCheck
   activityId="quiz.19.26.like"
   question="A like API fails after the UI increased the count. What should happen?"
-  options={["Keep the optimistic count forever", "Roll back or reconcile and show feedback", "Clear the whole feed"]}
+  options={[
+    "Keep the optimistic count forever",
+    "Roll back or reconcile and show feedback",
+    "Clear the whole feed",
+  ]}
   correct={1}
   explanation="Optimistic mutations need a failure path and an authoritative reconciliation strategy."
 />
@@ -182,7 +190,11 @@ Use stable post IDs as React keys. The query cache stores paginated server data,
 <KnowledgeCheck
   activityId="quiz.19.26.scroll"
   question="What is a safer default when new posts arrive while someone is reading?"
-  options={["Insert immediately and jump the scroll", "Show a new-posts banner and preserve the reading position", "Hide new posts forever"]}
+  options={[
+    "Insert immediately and jump the scroll",
+    "Show a new-posts banner and preserve the reading position",
+    "Hide new posts forever",
+  ]}
   correct={1}
   explanation="The reader controls when the list changes, reducing surprise and lost context."
 />
