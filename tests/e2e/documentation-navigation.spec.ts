@@ -8,20 +8,30 @@ test("handbook tree expands the current module and reflects chapter progress", a
   await page.goto(api);
   const sidebar = page.getByRole("complementary", { name: "Learning navigation" });
   const tree = sidebar.getByRole("navigation", { name: "Handbook chapters" });
-  const folder = tree.locator("details").filter({ hasText: "System design & architecture" });
+  const folder = tree.locator(".fem-tree-folder").filter({
+    has: tree.locator("summary").filter({ hasText: "System design & architecture" }),
+  }).first();
+  const networking = folder.locator(".fem-tree-topic").filter({
+    has: page.locator("summary").filter({ hasText: "API and Networking Engineering" }),
+  });
   await expect(folder).toHaveJSProperty("open", true);
+  await expect(networking).toHaveJSProperty("open", true);
   const current = folder.locator('a[aria-current="page"]');
   await expect(current).toHaveAttribute("href", api);
   await page.getByRole("button", { name: "Mark chapter complete" }).click();
   await expect(current.locator('[aria-label="Completed"]')).toBeVisible();
   await page.reload();
   await expect(current.locator('[aria-label="Completed"]')).toBeVisible();
-  await folder.locator("summary").focus();
+  await folder.locator(":scope > summary").focus();
   await page.keyboard.press("Enter");
   await expect(folder).toHaveJSProperty("open", false);
   await page.keyboard.press("Space");
   await expect(folder).toHaveJSProperty("open", true);
-  await folder.getByRole("link", { name: "Introduction to Frontend System Design" }).click();
+  const foundations = folder.locator(".fem-tree-topic").filter({
+    has: page.locator("summary").filter({ hasText: "Requirements and Capacity Estimation" }),
+  });
+  await foundations.locator(":scope > summary").click();
+  await foundations.getByRole("link", { name: "Introduction to Frontend System Design" }).click();
   await expect(page).toHaveURL(intro);
   await expect(current).toHaveAttribute("href", intro);
 });
@@ -35,7 +45,11 @@ test("mobile chapter navigation opens and closes without losing the current modu
   const drawer = page.getByRole("dialog", { name: "Navigation" });
   const tree = drawer.getByRole("navigation", { name: "Handbook chapters" });
   await expect(tree.locator('a[aria-current="page"]')).toHaveAttribute("href", api);
-  await tree.getByRole("link", { name: "Introduction to Frontend System Design" }).click();
+  const foundations = tree.locator(".fem-tree-topic").filter({
+    has: page.locator("summary").filter({ hasText: "Requirements and Capacity Estimation" }),
+  });
+  await foundations.locator(":scope > summary").click();
+  await foundations.getByRole("link", { name: "Introduction to Frontend System Design" }).click();
   await expect(page).toHaveURL(intro);
   await expect(drawer).not.toBeVisible();
   await page.getByRole("button", { name: "Open navigation" }).click();
