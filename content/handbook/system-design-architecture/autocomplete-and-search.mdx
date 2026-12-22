@@ -194,3 +194,75 @@ Design an autocomplete system for TaskSpace with 5,000 tasks and 1,000 daily act
 - [MDN: AbortController](https://developer.mozilla.org/en-US/docs/Web/API/AbortController)
 
 All labs are local teaching simulations. No real search service is contacted.
+
+## Deep-dive workshop: build autocomplete from the user's first keystroke
+
+Asha wants to find **Design dashboard** in TaskSpace. She types `d`, `de`, `des`, `design`. A naive app sends four requests, renders whichever response finishes last, and sometimes shows results for `de` after Asha has already typed `design`.
+
+Let's follow the complete journey rather than memorize “use debounce.”
+
+```text
+Typing -> controlled input -> debounce -> query cache -> authorized API
+                                             |
+                                             v
+                         latest matching response -> suggestion list
+                                             |
+                                ArrowDown / Enter / click
+                                             v
+                                   navigate to selected task
+```
+
+### Step 1: identify the three owners
+
+- **Input text and active option:** local React state. They change on every interaction.
+- **Fetched suggestions:** server-state cache keyed by viewer/tenant and normalized query.
+- **Submitted full-search filters:** URL state, so the results page can be shared and revisited.
+
+Putting all three in one global store makes it harder to know what must survive navigation and what must be refreshed.
+
+### Step 2: understand debounce with actual timings
+
+Asha types at 0 ms, 70 ms, 130 ms and 210 ms. With a 250 ms debounce, the timer restarts after each keystroke. Only after she stops typing does a request fire, around **460 ms**. If she pauses for 400 ms halfway through, an earlier request may also fire. Debounce reduces requests; it does not guarantee exactly one request.
+
+### Step 3: handle responses that finish in the wrong order
+
+```ts
+let latestRequest = 0;
+
+async function loadSuggestions(query: string) {
+  const requestId = ++latestRequest;
+  const response = await fetch("/api/search/suggestions?q=" + encodeURIComponent(query));
+  if (!response.ok) throw new Error("Search unavailable");
+  const data: { items: { id: string; label: string }[] } = await response.json();
+  if (requestId !== latestRequest) return null; // older request: ignore
+  return data.items;
+}
+```
+
+This illustrates a request-ID guard. A real React implementation also handles unmounting, query-keyed caches, abort signals, input composition and error boundaries. Cancellation can save work; the latest-response guard protects correctness even when cancellation arrives too late.
+
+### Step 4: choose useful states
+
+| State | What Asha should see |
+| --- | --- |
+| Empty input | Hint such as “Search tasks” |
+| Waiting for results | Stable loading indication |
+| Matches | Keyboard-accessible list of suggestions |
+| No matches | “No tasks found” and a next step |
+| Request error | Clear retry option, not “No matches” |
+
+### Step 5: make the keyboard experience predictable
+
+A labelled combobox should keep focus in the input while arrow keys change the active suggestion. Enter selects; Escape closes; pointer interaction should work too. The active descendant must refer to a real option ID. Screen-reader announcements must be helpful without repeating every network event.
+
+### Step 6: protect the data
+
+The server scopes results to the authenticated tenant. The client never gets a full private task list just to filter locally. Limit query length and result count; render labels as text rather than unsafe HTML. Clear sensitive query caches on account change.
+
+### Try a three-part interview challenge
+
+1. Asha types `de` then `design`; the `de` response arrives last. Explain the fix.
+2. Asha is offline. Explain why showing “No results” would be misleading.
+3. Asha searches another tenant's private task name. Explain where access must be denied.
+
+**Interview answer:** “I keep typing and keyboard state local, fetch suggestions through a query-keyed server cache, debounce requests, ignore stale responses, enforce authorization on the server and test empty, error, keyboard and mobile states.”
