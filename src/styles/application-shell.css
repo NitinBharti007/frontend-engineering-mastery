@@ -980,3 +980,29 @@ body:has(.fem-mobile-drawer[open], .fem-search-dialog[open]) {
     height: 38px;
   }
 }
+
+/* Topic nesting keeps long system-design modules scannable on desktop and mobile. */
+.fem-tree-topic {
+  min-width: 0;
+}
+.fem-tree-topic > summary {
+  min-height: 34px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.fem-tree-topic > summary span {
+  min-width: 0;
+  flex: 1;
+}
+.fem-tree-topic > summary small {
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+.fem-tree-topic > .fem-tree-children {
+  margin-inline-start: 11px;
+  padding-inline-start: 6px;
+}
+.fem-tree-topic .fem-tree-chapter {
+  font-size: 12px;
+}

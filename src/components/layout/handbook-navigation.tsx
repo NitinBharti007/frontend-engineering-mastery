@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { chapterHref, chaptersForModule, volumes } from "@/lib/curriculum";
 import { modules } from "@/lib/navigation";
+import { groupedSystemDesignChapters } from "@/lib/system-design-groups";
 
 type Props = {
   pathname: string;
@@ -57,25 +58,74 @@ export function HandbookNavigation({ pathname, completed, onNavigate }: Props) {
                   <span>{module.title}</span>
                 </summary>
                 <div className="fem-tree-children">
-                  {module.chapters.map((chapter) => {
-                    const href = chapterHref(chapter);
-                    const done = completed.includes(chapter.id);
-                    return (
-                      <Link
-                        key={chapter.id}
-                        href={href}
-                        aria-current={href === pathname ? "page" : undefined}
-                        className="fem-tree-chapter"
-                        onClick={onNavigate}
-                        prefetch={false}
-                      >
-                        <span>{chapter.title}</span>
-                        {done && (
-                          <Check size={14} className="fem-tree-completed" aria-label="Completed" />
-                        )}
-                      </Link>
-                    );
-                  })}
+                  {module.id === 19
+                    ? groupedSystemDesignChapters(module.chapters).map((group) => {
+                        const groupActive = group.chapters.some(
+                          (chapter) => chapterHref(chapter) === pathname,
+                        );
+                        if (group.chapters.length === 0) return null;
+                        return (
+                          <details
+                            key={group.id}
+                            className="fem-tree-folder fem-tree-topic"
+                            open={groupActive}
+                          >
+                            <summary data-current-module={groupActive}>
+                              <ChevronRight size={15} aria-hidden="true" />
+                              <span>{group.title}</span>
+                              <small>{group.chapters.length}</small>
+                            </summary>
+                            <div className="fem-tree-children">
+                              {group.chapters.map((chapter) => {
+                                const href = chapterHref(chapter);
+                                const done = completed.includes(chapter.id);
+                                return (
+                                  <Link
+                                    key={chapter.id}
+                                    href={href}
+                                    aria-current={href === pathname ? "page" : undefined}
+                                    className="fem-tree-chapter"
+                                    onClick={onNavigate}
+                                    prefetch={false}
+                                  >
+                                    <span>{chapter.title}</span>
+                                    {done && (
+                                      <Check
+                                        size={14}
+                                        className="fem-tree-completed"
+                                        aria-label="Completed"
+                                      />
+                                    )}
+                                  </Link>
+                                );
+                              })}
+                            </div>
+                          </details>
+                        );
+                      })
+                    : module.chapters.map((chapter) => {
+                        const href = chapterHref(chapter);
+                        const done = completed.includes(chapter.id);
+                        return (
+                          <Link
+                            key={chapter.id}
+                            href={href}
+                            aria-current={href === pathname ? "page" : undefined}
+                            className="fem-tree-chapter"
+                            onClick={onNavigate}
+                            prefetch={false}
+                          >
+                            <span>{chapter.title}</span>
+                            {done && (
+                              <Check
+                                size={14}
+                                className="fem-tree-completed"
+                                aria-label="Completed"
+                              />
+                            )}
+                          </Link>
+                        );
+                      })}
                 </div>
               </details>
             );

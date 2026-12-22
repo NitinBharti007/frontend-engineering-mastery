@@ -5,6 +5,7 @@ import { ArrowRight, Check, Circle } from "lucide-react";
 import { formatNumber, phases } from "@/lib/core-data";
 import { chaptersForModule, chapterHref } from "@/lib/curriculum";
 import { modules, moduleAnchor } from "@/lib/navigation";
+import { groupedSystemDesignChapters } from "@/lib/system-design-groups";
 import { setLearningTrack, useLearningTrack } from "@/lib/learning-track";
 import { learningProgress, useLearningProgress } from "@/lib/learning-progress";
 
@@ -113,27 +114,66 @@ export function CurriculumRoadmap() {
                               : "Planned"}
                           {published.length > 0 && " · " + chapterCount + " read"}
                         </p>
-                        {published.length > 0 && (
-                          <ul className="doc-module-chapters">
-                            {published.map((chapter) => (
-                              <li key={chapter.id}>
-                                <Link href={chapterHref(chapter)}>
-                                  <span>{chapter.id}</span>
-                                  <span>{chapter.title}</span>
-                                  {progress.chapters.includes(chapter.id) ? (
-                                    <Check
-                                      size={14}
-                                      className="text-success"
-                                      aria-label="Completed"
-                                    />
-                                  ) : (
-                                    <ArrowRight size={14} aria-hidden="true" />
-                                  )}
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
+                        {published.length > 0 &&
+                          (id === 19 ? (
+                            <div className="doc-module-topic-groups">
+                              {groupedSystemDesignChapters(published).map((group) => {
+                                if (group.chapters.length === 0) return null;
+                                const read = group.chapters.filter((chapter) =>
+                                  progress.chapters.includes(chapter.id),
+                                ).length;
+                                return (
+                                  <details key={group.id} className="doc-module-topic">
+                                    <summary>
+                                      <span>{group.title}</span>
+                                      <small>
+                                        {read}/{group.chapters.length} read
+                                      </small>
+                                    </summary>
+                                    <ul className="doc-module-chapters">
+                                      {group.chapters.map((chapter) => (
+                                        <li key={chapter.id}>
+                                          <Link href={chapterHref(chapter)}>
+                                            <span>{chapter.id}</span>
+                                            <span>{chapter.title}</span>
+                                            {progress.chapters.includes(chapter.id) ? (
+                                              <Check
+                                                size={14}
+                                                className="text-success"
+                                                aria-label="Completed"
+                                              />
+                                            ) : (
+                                              <ArrowRight size={14} aria-hidden="true" />
+                                            )}
+                                          </Link>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </details>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <ul className="doc-module-chapters">
+                              {published.map((chapter) => (
+                                <li key={chapter.id}>
+                                  <Link href={chapterHref(chapter)}>
+                                    <span>{chapter.id}</span>
+                                    <span>{chapter.title}</span>
+                                    {progress.chapters.includes(chapter.id) ? (
+                                      <Check
+                                        size={14}
+                                        className="text-success"
+                                        aria-label="Completed"
+                                      />
+                                    ) : (
+                                      <ArrowRight size={14} aria-hidden="true" />
+                                    )}
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          ))}
                         {id === 5 && (
                           <Link className="doc-inline-link text-xs" href="/playground/closures">
                             Practice closures <ArrowRight size={14} aria-hidden="true" />
