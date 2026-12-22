@@ -247,6 +247,39 @@ Design an offline-ready TaskSpace board:
 
 **Completion criteria:** Asha never mistakes a local draft for a server-confirmed update, Ravi's changes are not silently lost, and private offline data is not shared between accounts. Chapter 19.20 will cover files, media and streaming.
 
+## Worked architecture: save a task when the train has no signal
+
+Asha is on a train and changes a task's due date. The browser shows “Saved on this device; waiting to sync.” That wording matters. “Saved” alone could falsely imply the server accepted the change. The app must preserve the user's intent across a refresh, reconnect, or accidental tab close.
+
+There are three independent stores of truth: the server's authoritative task record, a local cached snapshot for reading, and a **durable mutation queue** containing changes that have not been acknowledged. A service worker can cache the app shell and some safe GET responses, but it does not replace IndexedDB as the durable queue for structured pending edits.
+
+```ts
+type PendingTaskChange = {
+  mutationId: string;
+  taskId: string;
+  baseVersion: number;
+  patch: { dueDate?: string };
+  createdAt: number;
+  status: "queued" | "sending" | "conflict";
+};
+```
+
+When the user clicks Save, validate the input, persist the pending operation, then render the local optimistic view. On reconnect, replay one operation with its stable mutation ID. If the request times out, do not generate a new ID for the same intent: the server may have committed it. A server-side idempotency key prevents accidental duplicate execution.
+
+### Follow the three possible outcomes
+
+**Accepted:** the server returns the new task version. Remove the queued mutation, update the cached task, and announce “Synced.” **Rejected for validation:** retain the user's draft and explain the field that needs correction. **Conflict:** another teammate changed the task since `baseVersion`. Fetch the newest version and show a resolution choice; silently overwriting another person's work is not a safe default.
+
+Do not replay every operation in parallel without understanding dependencies. If Asha creates a new task and then comments on it, the comment depends on the created task's server identity. Replay order, temporary-to-server ID mapping and partial failures all matter.
+
+### Cache strategy is a product decision
+
+An immutable logo is suitable for cache-first delivery. A public article might use stale-while-revalidate. Private task data requires authorization-aware storage rules and explicit logout cleanup. Payment confirmation and permission changes should not be treated as trustworthy offline facts. Test service-worker updates with an old tab still open, because changing the cache schema underneath a running app can break it.
+
+**Practice:** Simulate a request that times out *after* the server saved the edit. Explain why retrying with the same mutation ID is safer. Then simulate a 409 conflict and describe the visible choices you would give Asha.
+
+**Interview answer:** “I separate offline reading from offline writes, persist intent durably, label pending work honestly, replay with idempotency, handle conflicts, and treat the server as the final authority.”
+
 ## Further reading
 
 - [MDN: Service Worker API](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API)
