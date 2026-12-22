@@ -181,10 +181,6 @@ import {
   ReleaseReadinessLab,
 } from "./evolution-labs";
 import {
-  FeedPaginationLab,
-  FeedEngagementLab,
-  FeedRealtimeLab,
-  FeedCapacityLab,
   AutocompleteKeyboardLab,
   DebounceBudgetLab,
   SearchRaceLabCase,
@@ -348,6 +344,10 @@ export const handbookComponents: MDXComponents = {
   DebounceBudgetLab,
   SearchRaceLabCase,
   SearchStatesLab,
+  FeedPaginationLab,
+  FeedEngagementLab,
+  FeedRealtimeLab,
+  FeedCapacityLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
