@@ -213,3 +213,53 @@ Design production diagnostics for TaskSpace's task-save flow:
 - [Next.js: Instrumentation](https://nextjs.org/docs/app/guides/instrumentation)
 
 The experiments are local educational simulations. No external monitoring service is installed.
+
+## Deep-dive workshop: the page is slow, but where is the problem?
+
+Asha says, “TaskSpace takes forever to open.” Ravi checks his laptop and everything looks fast. That does **not** mean Asha is wrong. Her phone, network, location and account data may be different.
+
+Start with a **user journey**, not a random log. The journey is: open board → see first useful tasks → interact with a card. Define what good looks like: for example, an agreed p75 LCP budget, an INP target and a board API p95 latency objective. These are example engineering targets, not guaranteed product measurements.
+
+```text
+Asha opens /board
+  -> browser navigation timing
+  -> HTML + JavaScript + API request
+  -> server trace and database span
+  -> visible board
+  -> client interaction and web vital
+```
+
+### Four signals, four different questions
+
+| Signal | Question it answers | Example |
+| --- | --- | --- |
+| Metric | How often and how badly? | Board API p95 latency rose |
+| Log | What happened in this event? | Request failed with 429 |
+| Trace | Where was time spent? | 700 ms waiting for database |
+| User feedback | What did the person experience? | “Button ignored my tap” |
+
+**Correlation matters.** Generate or propagate a request ID through the browser request, API and downstream calls. A trace ID can link spans; do not assume every system automatically supports end-to-end tracing.
+
+### Walk through a real investigation
+
+1. Asha reports that search is slow only on mobile data.
+2. Ravi compares field measurements by device and connection class, without identifying individual users.
+3. He sees high input-to-result time but normal backend API p95.
+4. A performance profile shows expensive client-side filtering on every keystroke.
+5. He moves filtering to an appropriate query path, adds debouncing and checks the new measurements.
+6. He compares before/after data and verifies error rates did not increase.
+
+This is better than “add a spinner.” A spinner explains waiting; it does not remove the cause.
+
+### Privacy and sampling
+
+Do not log passwords, tokens, full private search terms or sensitive task contents. Avoid high-cardinality identifiers in metric labels. Sample verbose traces while keeping enough aggregate signals to detect rare failures. Alerts should correspond to user impact, not merely “CPU above 50%.”
+
+### Exercise: choose the first debugging tool
+
+- Users see blank cards after deployment: inspect error rate, client errors and release version.
+- One API endpoint is slow: inspect latency distribution and traces.
+- Taps feel delayed: inspect INP and long tasks in the browser.
+- Only one tenant has missing records: verify authorization and backend data, not just CSS.
+
+**Interview answer:** “I define user-centered SLIs, instrument critical journeys, correlate browser and backend diagnostics, protect private data, and verify improvements with before/after measurements.”
