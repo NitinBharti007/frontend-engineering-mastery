@@ -39,7 +39,6 @@ Review a chapter as a learner who has never seen the topic. Every diagram should
 
 The new deep-dive sections are a first substantive remediation. Future reviews should continue to strengthen examples and interactivity rather than treating a word count as a guarantee of quality.
 
-
 ## Chapter 19.18–19.26 audit (December 2026)
 
 The first 15 chapters establish the preferred teaching benchmark: connected explanation, grounded scenario, clear diagrams, practical code and learner exercises. Chapters 19.18–19.26 were audited after learners reported too many short heading-only explanations. The first remediation added compact workshops, but did not close the depth gap.
