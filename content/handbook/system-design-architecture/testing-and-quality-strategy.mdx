@@ -217,12 +217,12 @@ Asha clicks **Add to cart** in ShopHub. The header badge changes from 0 to 1. Th
 
 ### Start with a behavior map
 
-| Behavior | Best starting test | Why |
-| --- | --- | --- |
-| Quantity never exceeds 5 | Unit test | Pure rule, fast and deterministic |
-| Clicking Add updates badge | Component integration | Tests state and UI together |
-| Guest cart survives reload | Browser E2E | Requires real browser storage and navigation |
-| API rejects unauthorized cart edits | API/integration | Security is enforced on the server |
+| Behavior                                    | Best starting test          | Why                                           |
+| ------------------------------------------- | --------------------------- | --------------------------------------------- |
+| Quantity never exceeds 5                    | Unit test                   | Pure rule, fast and deterministic             |
+| Clicking Add updates badge                  | Component integration       | Tests state and UI together                   |
+| Guest cart survives reload                  | Browser E2E                 | Requires real browser storage and navigation  |
+| API rejects unauthorized cart edits         | API/integration             | Security is enforced on the server            |
 | Checkout success after payment confirmation | E2E with controlled backend | Tests the critical journey and correct status |
 
 ### A small example with a clear rule
