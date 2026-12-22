@@ -211,6 +211,31 @@ Design a safe evolution plan for TaskSpace's task-board API and database. Your a
   explanation="Guardrail breaches require a pause and mitigation, not wider exposure."
 />
 
+## Worked migration: change an API without breaking yesterday's browser tab
+
+Asha leaves TaskSpace open overnight. The backend deploys a new task schema in the morning, but Asha's tab still runs yesterday's JavaScript bundle. If the server immediately removes an old field, her screen may break even though the newest deployment works perfectly. A web release is not an atomic replacement of every client.
+
+Use **expand → migrate → contract**. First expand the server to accept both old and new shapes, or return both fields temporarily. Then ship the new frontend and observe which clients still use the old contract. Finally remove the compatibility path only when measurements and the agreed support window justify it.
+
+### Walk through the release
+
+1. Write a short Architecture Decision Record: what is changing, why, alternatives considered and rollback constraints.
+2. Introduce the compatible backend change. Add contract tests proving both old and new clients work.
+3. Deploy the new frontend to preview. Test mobile layout, accessibility, loading, error and offline states—not only the happy path.
+4. Roll out gradually and monitor user journeys, API errors and performance by release version.
+5. If the new client fails, disable the feature or roll back the client. Remember that rolling back code cannot automatically undo destructive data migrations.
+6. Remove the old field only after the migration window and explicit acceptance checks.
+
+### Rollback is not a time machine
+
+Suppose the new release writes data in a format the old release cannot read. Reverting the frontend bundle may make things worse. That is why compatibility is designed *before* rollout. Database changes, queue messages and cached API responses all need versioning or transitional support.
+
+A design review should ask: Who owns this change? What can fail? Which users are affected? How will we detect failure? What is the recovery path? What is the smallest safe step? Keep the answer concise enough that the team actually reads it.
+
+**Practice:** Your API renames `assigneeId` to `ownerId`. Write the safe sequence for backend, frontend, telemetry and cleanup. Explain how an old mobile browser tab continues to function during deployment.
+
+**Interview answer:** “I evolve systems through compatible intermediate states, document trade-offs, use staged rollouts and measurable release gates, and plan recovery before shipping.”
+
 ## Further reading
 
 - [Martin Fowler: Architecture Decision Record](https://martinfowler.com/articles/scaling-architecture-conversationally.html)
