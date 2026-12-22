@@ -231,6 +231,65 @@ Tests that sleep for a fixed number of milliseconds are sensitive to CI load. Pr
 
 **Interview answer:** “I build a risk-based test portfolio around user outcomes and backend contracts. I use deterministic fixtures, observable waits, accessibility and performance checks, and reserve E2E tests for critical cross-boundary journeys.”
 
+## Build a real test strategy: from a user story to trustworthy CI
+
+A list of test types is not yet a test strategy. Start with the risk: **what would hurt a real user if it broke?** For TaskSpace, losing an unsaved edit, leaking another workspace's data and falsely reporting payment success are more serious than a decorative icon being misaligned. The test portfolio should reflect that difference.
+
+### Step 1: turn vague requirements into observable behavior
+
+Consider: “The user can edit a task offline and the change syncs later.” That is too vague to test. Break it into observable promises:
+
+- While offline, Save persists the pending change to durable browser storage and shows “Waiting to sync.”
+- Reloading the tab does not discard the pending operation.
+- Reconnecting retries with the same idempotency key.
+- A successful server acknowledgement clears the pending state and shows the authoritative task version.
+- A version conflict does not silently overwrite another person's edit.
+
+Each promise has an input, an expected visible outcome and a failure mode. You can now decide which layer should verify it.
+
+### Step 2: choose the smallest useful test boundary
+
+```text
+Pure logic tests      -> quantity limits, version comparisons, deduplication
+Component tests       -> accessible status, disabled actions, keyboard behavior
+Integration tests     -> query cache + API mock + IndexedDB queue
+Contract tests        -> client/server schemas, status codes, error shapes
+Critical E2E tests    -> reload, reconnect, conflict and actual navigation
+Production monitoring -> failures that synthetic tests cannot predict
+```
+
+Do not put every rule into a slow browser test. A pure function such as `mergePendingChanges` is easier to exercise with dozens of edge cases. But do not stop at pure functions: only a browser test can show that the queued edit actually survives a reload in your integration.
+
+### Step 3: test a realistic state machine
+
+```ts
+type SaveState =
+  | { status: "idle" }
+  | { status: "queued"; mutationId: string }
+  | { status: "syncing"; mutationId: string }
+  | { status: "synced"; version: number }
+  | { status: "conflict"; serverVersion: number }
+  | { status: "error"; retryable: boolean };
+
+function canAnnounceSavedOnServer(state: SaveState) {
+  return state.status === "synced";
+}
+```
+
+The union is intentionally explicit. A `queued` change is saved _locally_, not on the server. A `conflict` needs user resolution, not automatic success. The UI can derive its label from the state instead of maintaining a separate `isSaved` boolean that can contradict the network result.
+
+### Step 4: design failure tests before happy-path tests
+
+For a task edit, simulate: a 400 validation error, a 401 expired session, a 403 forbidden workspace, a 409 version conflict, a 500 server error, an aborted request and a timeout after the server has already committed. These are not interchangeable. A 401 may require reauthentication; a 409 requires reconciliation; an ambiguous timeout requires checking the mutation status before retrying.
+
+**Try this without code:** Asha clicks Save, the server commits, but the response never arrives. Should the browser show “Synced”? Should it send a brand-new mutation? Explain how a stable idempotency key and a status check avoid both false success and duplicate edits.
+
+### Step 5: build a CI gate that provides evidence
+
+Run formatting and type checking first, then pure tests, component/integration tests, contracts and targeted E2E flows. Browser tests should wait for meaningful state transitions, not fixed sleeps. A failed critical accessibility or security check should block release even if 99 unrelated unit tests pass. Capture useful traces and screenshots on failure, but keep artifact retention reasonable.
+
+**Interview exercise:** You have one day to test a checkout. Pick five high-risk behaviors, assign a test layer to each, and explain what remains untested. A strong answer discusses business risk, confidence, test cost and recovery—not just the test pyramid.
+
 ## Further reading
 
 - [Playwright: Best practices](https://playwright.dev/docs/best-practices)

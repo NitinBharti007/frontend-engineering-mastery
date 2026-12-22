@@ -54,3 +54,18 @@ This follow-up adds a second, longer, scenario-driven worked journey to **each o
 - Review the curriculum registry for chapter-title consistency: the published 19.23 lesson covers feature flags and experimentation while the current syllabus labels 19.23 architecture at organization scale. Resolve the mismatch without silently renumbering URLs or losing the organization-scale coverage target.
 - Check 19.26 Social Feed especially carefully: its initial content is substantially shorter than earlier chapters despite several labs.
 - Run formatting, content/build, unit, browser/accessibility, learning database and performance/security workflows before merge.
+
+## Mandatory pre-PR validation for handbook edits
+
+Before opening a pull request that changes an MDX lesson, run the repository's formatter and verify the result:
+
+```bash
+pnpm exec prettier --write content/handbook/system-design-architecture
+pnpm format:check
+pnpm lint
+pnpm typecheck
+```
+
+Run the relevant tests and build for changed components. **Do not open the PR until formatting passes locally.** Prettier 3 may normalize Markdown emphasis from asterisks to underscores, even if both render identically. The GitHub Contents API does not automatically run the repository's formatter. If editing directly through an API, either run the formatter in a checked-out workspace or treat the PR as unverified and compare the exact CI formatter diff before claiming readiness.
+
+The CI browser job depends on validation. When formatting fails, a skipped browser shard is a downstream consequence, not a separate browser regression. Lighthouse can also fail independently due to its runner; inspect its process output and rerun before attributing a failure to page performance. Never weaken performance budgets to make a flaky run green.
