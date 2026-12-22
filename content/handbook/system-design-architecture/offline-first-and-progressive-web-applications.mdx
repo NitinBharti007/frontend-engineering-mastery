@@ -341,3 +341,60 @@ For a logo, **cache-first** is reasonable because it rarely changes. For public 
 Asha taps Save, loses internet, closes the tab and opens the app tomorrow. Describe how the pending edit survives, how it is retried once she signs in, what happens if her account changed, and how the UI avoids showing “Saved” before server acknowledgement.
 
 **Interview answer:** “Offline-first is a consistency and recovery design, not just a service-worker checkbox. I separate drafts from confirmed data, persist a bounded mutation queue, use idempotent retries, detect version conflicts and label sync state clearly.”
+
+## Deep walkthrough: an offline edit that survives a reload
+
+Mina edits a TaskSpace checklist on a train. The app says “Saved,” but the connection is gone. She reloads the page and her changes disappear. This is not an acceptable offline experience: the interface confused **saved on this device** with **confirmed by the server**.
+
+### Define the promise before building a service worker
+
+A service worker can cache assets and intercept eligible requests, but it does not automatically make data mutations durable. For a useful offline edit, you need local persistence, a pending-operation queue, a replay strategy, conflict detection and clear user-facing status.
+
+```text
+Edit task
+   |
+   v
+Validate input -> write pending operation to IndexedDB
+   |                            |
+   v                            v
+Show "Saved on device"      survives page reload
+                                |
+Reconnect ----------------------+
+   |
+   v
+Replay with same mutation ID -> server validates version + permission
+   |
+   +-- accepted -> replace with authoritative version -> "Synced"
+   +-- conflict -> show comparison / resolution -> "Needs attention"
+   +-- offline  -> keep queue -> "Waiting for connection"
+```
+
+**Read the diagram:** the local database protects work during a reload. The network replay happens later. Only the server response can establish that the edit is synchronized across devices.
+
+### Model pending operations explicitly
+
+```ts
+type PendingEdit = {
+  mutationId: string;
+  taskId: string;
+  baseVersion: number;
+  patch: { completed?: boolean; title?: string };
+  createdAt: number;
+};
+
+type SyncStatus = "saved-locally" | "syncing" | "synced" | "conflict" | "failed";
+```
+
+The `baseVersion` tells the server which task version Mina edited. The `mutationId` allows safe retries. The patch contains only changed fields, reducing accidental overwrites. A queue entry must be written durably before the UI promises that it survived a reload.
+
+### Understand the conflict, not just the retry
+
+Suppose Mina edits version 7 offline. Ravi edits the same task online, producing version 8. When Mina reconnects, blindly overwriting the server would lose Ravi's work. The server can reject Mina's conditional update with a conflict response containing the current version. The UI then offers a merge or explicit choice.
+
+Not every field needs manual resolution. A “completed” checkbox might follow a documented last-write policy, while a rich-text description may require comparison. The conflict strategy belongs to the product contract, not an arbitrary frontend default.
+
+### Cache strategy follows data risk
+
+Static assets can often use cache-first with versioned filenames. A public article may use stale-while-revalidate. Private workspace data requires authenticated, scoped caching and careful logout cleanup. Payments, permissions and other authoritative decisions should not be presented as confirmed merely because an old response is cached.
+
+**Practice:** Mina closes the tab after an offline edit and opens it tomorrow on the same device. Describe what survives, what the app can promise, and what happens when her session has expired before replay.

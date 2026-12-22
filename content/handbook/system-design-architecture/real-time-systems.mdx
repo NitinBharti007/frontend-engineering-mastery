@@ -451,3 +451,55 @@ Do not choose WebSockets just because they sound advanced. Start with the least 
 4. Explain why **server authorization** still matters even if the browser hides the Edit button.
 
 **Interview answer:** “I keep HTTP as the authoritative command path, use a real-time transport to signal changes, apply versioned events idempotently, and refetch after reconnect gaps. I measure event delivery delay, reconnect rate and stale-data incidents.”
+
+## Deep walkthrough: the message that arrives twice
+
+Imagine Asha and Ravi are chatting in TaskSpace. Asha presses Send. Her phone briefly loses Wi-Fi, reconnects and retries. Ravi's screen receives the same event twice. A naive interface renders two identical bubbles even though the server stored only one message.
+
+**The real design problem** is not merely choosing WebSocket versus SSE. It is deciding which system owns the truth, how messages are identified, how clients recover from missed events and what the user sees while the network is unreliable.
+
+### Separate commands, events and snapshots
+
+A **command** expresses an intention: “send this message.” An **event** reports something that happened: “message 42 was created.” A **snapshot** is an authoritative view returned by an API: “these are the latest 30 messages.” These are related, but they are not interchangeable.
+
+```text
+Asha's browser                     Server                    Ravi's browser
+Send + clientMutationId ---------> validate + persist
+pending bubble <------------------ accepted message ID
+                                   |
+                                   +---- message.created ---> insert if unseen
+                                   |
+Reconnect -> GET since cursor ----> missed history --------> merge by message ID
+```
+
+The server validates permissions and persists the message. The browser may optimistically show a pending bubble, but that does not mean delivery is complete. The receiving browser treats push events as updates to reconcile, not as an alternative source of authorization.
+
+### Why duplicate delivery is normal
+
+Networks and queues may retry. A socket may reconnect after receiving an event but before saving its last cursor. The same event can therefore be delivered more than once. Design for **at-least-once delivery with idempotent handling**, rather than promising that a browser will never see duplicates.
+
+```ts
+type Message = { id: string; text: string; createdAt: string };
+
+function mergeMessages(existing: Message[], incoming: Message[]) {
+  const byId = new Map(existing.map((message) => [message.id, message]));
+  for (const message of incoming) byId.set(message.id, message);
+  return [...byId.values()].sort(
+    (a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
+  );
+}
+```
+
+Here, the `Map` deduplicates by the server's stable message ID. The sort uses the timestamp and ID for deterministic ordering. In a large chat, prefer incremental structures and paginated history rather than sorting the entire conversation after every event.
+
+### Reconnect is a data-recovery workflow
+
+On disconnect, do not silently claim that messages are live. Keep visible history, show an appropriate reconnecting state, retry with bounded exponential backoff and jitter, and fetch missed messages from an authoritative API using the last confirmed cursor. A heartbeat may help detect a broken connection, but it does not replace history reconciliation.
+
+If Asha retries a send after a timeout, she should reuse the same client mutation ID. Otherwise the server may create a second message. The server must enforce idempotency; client deduplication alone cannot prevent duplicate writes.
+
+### Choose transport based on direction of communication
+
+WebSocket supports bidirectional low-latency communication and is useful for chat and collaboration. SSE is simpler for server-to-browser updates such as status feeds, while ordinary HTTP requests can handle commands. Polling may be sufficient when freshness requirements are relaxed. Every option needs authentication, permission checks, resource limits and reconnect behavior.
+
+**Practice:** Asha sees “Sending,” then loses connectivity. The server may or may not have stored the message. What should the UI say? What API would you call after reconnect? Why is sending again with a new ID unsafe?

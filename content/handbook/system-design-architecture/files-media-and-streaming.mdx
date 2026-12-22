@@ -334,3 +334,65 @@ For images, reserve dimensions before loading to avoid layout shifts. For videos
 5. Another user guesses the object key: storage access must still be denied.
 
 **Interview answer:** “I separate upload initialization, byte transfer, completion and processing. I use short-lived scoped upload authorization, resumable parts where justified, explicit state transitions and accessible progress. Media playback loads only what the viewer needs.”
+
+## Deep walkthrough: upload a large video on unreliable Wi-Fi
+
+Ravi uploads a 900 MB training video to TaskSpace. The network drops after 600 MB. If the frontend used a single request with no resumable protocol, Ravi may need to start over. A resilient design separates **upload session creation**, **chunk transfer**, **finalization** and **processing status**.
+
+### Draw the end-to-end upload journey
+
+```text
+Choose file -> validate type/size -> request upload session
+                                         |
+                                         v
+                                 server authorizes quota
+                                         |
+                                         v
+                              uploadId + chunk instructions
+                                         |
+                                         v
+                           transfer chunks with bounded concurrency
+                                         |
+                              failure -> retry missing chunks
+                                         |
+                                         v
+                           finalize upload (idempotent request)
+                                         |
+                                         v
+                              server verifies completeness
+                                         |
+                                         v
+                          processing -> ready / rejected / failed
+```
+
+The browser should not invent upload permissions or trust a filename extension. The backend enforces identity, workspace authorization, quota and allowed content types, and validates the completed object.
+
+### Separate transfer progress from processing progress
+
+A progress bar at 100% can mean that all bytes reached storage, **not** that the video is playable. The server may still scan, transcode or create previews. Show distinct states such as “Uploading 82%,” “Processing,” and “Ready.” If processing fails, the UI should explain whether retrying processing is possible without uploading all bytes again.
+
+### Design a resumable contract
+
+```ts
+type UploadSession = {
+  uploadId: string;
+  chunkSize: number;
+  uploadedParts: number[];
+  expiresAt: string;
+};
+
+type UploadState =
+  | { status: "uploading"; transferredBytes: number; totalBytes: number }
+  | { status: "paused"; uploadedParts: number[] }
+  | { status: "processing"; uploadId: string }
+  | { status: "ready"; mediaId: string }
+  | { status: "failed"; retryable: boolean; reason: string };
+```
+
+A resumed client asks the server which parts were committed rather than assuming every attempted chunk succeeded. Use checksums or storage-provided integrity verification when available. Finalization should be idempotent so a timeout does not accidentally create duplicate media records.
+
+### Memory, cancellation and privacy
+
+Avoid reading the entire file into JavaScript memory; stream or slice it into chunks. Limit parallel uploads to avoid overwhelming mobile devices and shared networks. Cancel outstanding requests when the user cancels, revoke temporary object URLs after previews, and avoid leaking signed upload URLs in analytics or error logs.
+
+**Practice:** The upload reaches 100%, but the finalization request times out. Should the app start a new upload? Which server status can establish whether the file is complete? What happens if the upload session expires?
