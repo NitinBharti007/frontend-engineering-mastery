@@ -38,3 +38,20 @@ Review a chapter as a learner who has never seen the topic. Every diagram should
 ## Follow-up
 
 The new deep-dive sections are a first substantive remediation. Future reviews should continue to strengthen examples and interactivity rather than treating a word count as a guarantee of quality.
+
+
+## Chapter 19.18–19.26 audit (December 2026)
+
+The first 15 chapters establish the preferred teaching benchmark: connected explanation, grounded scenario, clear diagrams, practical code and learner exercises. Chapters 19.18–19.26 were audited after learners reported too many short heading-only explanations. The first remediation added compact workshops, but did not close the depth gap.
+
+This follow-up adds a second, longer, scenario-driven worked journey to **each of the nine published chapters** 19.18–19.26. Each journey connects requirements, state and data ownership, failures, trade-offs, recovery, practice and an interview answer. These additions are **incremental remediation, not certification of parity** with the longest earlier chapters. Do not describe these chapters as fully rewritten until a learner review and a chapter-by-chapter quality audit confirms that the main numbered sections are equally explanatory.
+
+### Further acceptance work before declaring parity
+
+- Read every numbered section aloud as a beginner: replace definition-only paragraphs with a concrete cause-and-effect explanation and a worked example.
+- Verify each chapter includes complete requirements, architecture boundaries, API or data contracts, state ownership, security/privacy, accessibility, mobile constraints, failure recovery, performance budgets and a realistic test plan **where relevant**; explain why an item is out of scope rather than padding the lesson.
+- Verify every interactive lab has a plain-language setup, prediction prompt, visible consequence, explanation of the result and a failure scenario; test at 320px, with keyboard, reduced motion and screen reader semantics.
+- Prefer annotated sequence diagrams, state diagrams or small component diagrams over decorative images. Use external videos only when curated and maintained.
+- Review the curriculum registry for chapter-title consistency: the published 19.23 lesson covers feature flags and experimentation while the current syllabus labels 19.23 architecture at organization scale. Resolve the mismatch without silently renumbering URLs or losing the organization-scale coverage target.
+- Check 19.26 Social Feed especially carefully: its initial content is substantially shorter than earlier chapters despite several labs.
+- Run formatting, content/build, unit, browser/accessibility, learning database and performance/security workflows before merge.
