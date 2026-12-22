@@ -197,7 +197,12 @@ import {
 function AccessibleTable({ children, ...props }: { children?: ReactNode }) {
   const id = useId();
   return (
-    <div className="mdx-table-scroll" role="region" aria-label={`Comparison table ${id}`} tabIndex={0}>
+    <div
+      className="mdx-table-scroll"
+      role="region"
+      aria-label={`Comparison table ${id}`}
+      tabIndex={0}
+    >
       <table {...props}>{children}</table>
     </div>
   );
