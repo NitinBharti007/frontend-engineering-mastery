@@ -15,26 +15,39 @@ jobs:
     name: Validate
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: write
     env:
       HUSKY: 0
       NEXT_TELEMETRY_DISABLED: 1
     steps:
       - uses: actions/checkout@v5
         with:
-          persist-credentials: false
+          persist-credentials: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Check formatting and show differences
+      # GitHub API file writes bypass local Husky hooks. Normalize formatting here
+      # for same-repository PR branches and push a bot commit when necessary.
+      # Fork PRs and main remain read-only and must already be formatted.
+      - name: Normalize formatting for same-repository pull requests
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
-          if ! pnpm format:check; then
-            pnpm exec prettier --write . > /dev/null
-            git --no-pager diff --no-ext-diff --
-            exit 1
+          pnpm exec prettier --write .
+          if ! git diff --quiet --exit-code; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add --all
+            git commit -m "style: autoformat pull request files"
+            git push origin "HEAD:refs/heads/$PR_HEAD_REF"
           fi
+      - name: Verify formatting
+        run: pnpm format:check
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm test:coverage
