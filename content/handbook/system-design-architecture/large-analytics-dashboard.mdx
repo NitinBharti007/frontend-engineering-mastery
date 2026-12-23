@@ -1,0 +1,238 @@
+---
+title: Large Analytics Dashboard
+description: Design a scalable analytics dashboard with shareable filters, aggregate APIs, chart accessibility, race-safe queries, and honest data freshness.
+---
+
+## 01. The story: Monday morning at ShopHub
+
+Meera runs operations for ShopHub. At 9 AM she opens a dashboard showing **revenue**, **orders**, **conversion rate**, and a daily trend. She switches from the last seven days to the last thirty days, then filters to mobile customers. The revenue card updates, but the chart briefly shows the previous filter. Meera screenshots both and sends an inconsistent report.
+
+Our job is to design the **frontend system**, not invent a data warehouse. Every chart and KPI must refer to the **same filter snapshot**, disclose its freshness, and behave sensibly during loading, errors, empty results, and slow networks.
+
+**Hinglish:** Dashboard ka matlab sirf charts nahi. Sahi filter ke saath sahi numbers, accessible explanation aur stale response se protection bhi zaroori hai.
+
+## 02. Terms you need first
+
+| Term         | Simple meaning                                | Example                         |
+| ------------ | --------------------------------------------- | ------------------------------- |
+| Dimension    | Attribute used to group or filter             | Device = mobile                 |
+| Metric       | Measured quantity                             | Revenue in paise                |
+| Aggregation  | Combine many rows into a summary              | Revenue per day                 |
+| Granularity  | Time bucket size                              | Daily versus hourly             |
+| Cardinality  | Number of distinct values                     | Millions of customer IDs        |
+| Snapshot     | Consistent view of source data                | All panels from version 42      |
+| Freshness    | How recently data was updated                 | As of 09:00 UTC                 |
+| Query key    | Identity of a cached request                  | Tenant + dates + device         |
+| Downsampling | Reduce plotted points while preserving signal | 1,000 points instead of 100,000 |
+
+## 03. Requirements and constraints
+
+**Functional:** date range, device filter, revenue/orders/conversion KPIs, trend chart, shareable URL, reset filters, refresh, export of the _current_ filtered result, and a detailed accessible table.
+
+**Non-functional:** responsive at 320px, keyboard and screen-reader support, predictable loading, bounded chart rendering, authorization per tenant, race-safe updates, and explicit data freshness.
+
+**Example targets, not measurements:** changing a filter should show immediate pending feedback; the chart should stay interactive with at most 1,000 plotted points; a normal cached dashboard should respond quickly; error recovery should not erase the user's filter selection. Measure real p75/p95 in production.
+
+**Scope boundary:** The backend owns aggregation, tenant authorization, currency definitions, deduplication, and the meaning of conversion. The frontend owns URL state, requests, cache coordination, chart rendering, accessible summaries, and clear error states.
+
+## 04. Capacity estimate: why aggregation matters
+
+Suppose 50,000 orders arrive each day and the dashboard displays 90 days: **4.5 million order rows**. Sending every row to the browser is wasteful and exposes unnecessary data. A daily revenue series needs only **90 aggregate points**, plus a few KPI values. Even if each point were 100 bytes, 90 points are about **9 KB** before transport overhead, versus hundreds of megabytes for raw records.
+
+The exact numbers are illustrative. Always estimate actual serialized payload sizes, not JavaScript object memory alone.
+
+## 05. Architecture: follow the arrows
+
+```text
+Browser URL ?from=...&to=...&device=mobile
+        |
+        v
+Filter parser + validation (client)
+        |
+        v
+TanStack Query key [tenant, dates, device, granularity]
+        |
+        v
+GET /api/analytics/overview  ---> API gateway / auth
+                                      |
+                                      v
+                                Aggregation service
+                                      |
+                                      v
+                             Authorized analytics store
+        |
+        v
+Snapshot { kpis, series, asOf, version }
+        |
+        +--> KPI cards
+        +--> Trend chart + accessible table
+        +--> Freshness and error banner
+```
+
+**Read it in order:** The URL determines the requested view. The API validates tenant access and filters. One response supplies a consistent snapshot for cards and chart. React renders a small aggregate dataset, not millions of rows.
+
+### State ownership
+
+| State                           | Best owner         | Why                        |
+| ------------------------------- | ------------------ | -------------------------- |
+| Date range, device, granularity | URL                | Shareable, back/forward    |
+| Open filter popover             | Local component    | Temporary UI               |
+| KPI and chart snapshot          | TanStack Query     | Server-owned data, caching |
+| Hovered chart point             | Local component    | Ephemeral interaction      |
+| Currency and metric semantics   | Backend contract   | One source of truth        |
+| Export job status               | Server job + query | Long-running, retryable    |
+
+**Avoid** duplicating query results in a giant Zustand store. A local store is useful only for genuinely shared client-only interactions.
+
+## 06. One filter change, end to end
+
+1. Meera selects **Mobile**. The filter updates the URL, so the state can be bookmarked.
+2. Parse and validate dates; reject impossible ranges rather than issuing expensive requests.
+3. The query key changes. TanStack Query requests the matching snapshot.
+4. A slow response for **All devices** must not overwrite the **Mobile** result. Key-scoped caches prevent this; an abort signal can cancel obsolete requests.
+5. Cards, chart, table, and timestamp render from **one matching snapshot**.
+6. If the request fails, show **Mobile data unavailable — Retry**, not silently relabel old All-device numbers.
+7. Browser Back returns to the previous filter and its correctly keyed cache entry.
+
+**Important trade-off:** Keeping previous data during a filter transition can reduce layout shift, but label it as previous data and avoid displaying it as if it matched the new filter.
+
+## 07. API contract and data correctness
+
+```http
+GET /api/analytics/overview?from=2026-12-01&to=2026-12-07&device=mobile&granularity=day
+Authorization: session cookie
+```
+
+```json
+{
+  "filter": {
+    "from": "2026-12-01",
+    "to": "2026-12-07",
+    "device": "mobile",
+    "granularity": "day"
+  },
+  "snapshotVersion": "v42",
+  "asOf": "2026-12-07T09:00:00Z",
+  "currency": "INR",
+  "revenuePaise": 24500000,
+  "orders": 320,
+  "sessions": 8000,
+  "conversions": 320,
+  "series": [
+    { "date": "2026-12-01", "revenuePaise": 3400000 },
+    { "date": "2026-12-02", "revenuePaise": 3600000 }
+  ]
+}
+```
+
+This is a **shortened example**: a production seven-day response would normally contain seven daily buckets, including explicit zero-value buckets if appropriate.
+
+**Conversion rate** is `conversions / sessions * 100`, not the sum of per-day percentages. **Money** is an integer in paise; format it into rupees only for display. **Timezone** is part of the metric contract: a day in Asia/Kolkata is not the same bucket as a day in UTC. The server should define whether late events can revise old buckets.
+
+### TypeScript contract and query key
+
+```ts
+type Device = "all" | "mobile" | "desktop";
+type Granularity = "day" | "week";
+
+type DashboardFilters = {
+  tenantId: string;
+  from: string;
+  to: string;
+  device: Device;
+  granularity: Granularity;
+};
+
+type DashboardSnapshot = {
+  snapshotVersion: string;
+  asOf: string;
+  currency: "INR";
+  revenuePaise: number;
+  orders: number;
+  sessions: number;
+  conversions: number;
+  series: Array<{ date: string; revenuePaise: number }>;
+};
+
+const overviewKey = (filters: DashboardFilters) =>
+  [
+    "analytics",
+    "overview",
+    filters.tenantId,
+    filters.from,
+    filters.to,
+    filters.device,
+    filters.granularity,
+  ] as const;
+
+// The fetcher must validate the response at runtime as well as at compile time.
+// queryFn: ({ signal }) => fetchOverview(filters, { signal })
+```
+
+Never use `["analytics"]` as the only key: two tenants or two date ranges could collide. Do not trust a tenant ID in the URL for authorization.
+
+## 08. Interactive workshop: filter consistency and payload size
+
+**Predict before clicking:** What happens if a 30-day request arrives after a newer 7-day request? What changes if you request raw rows instead of 30 aggregate points?
+
+<div id="analytics-dashboard-lab">
+  <AnalyticsDashboardLab />
+</div>
+
+Try switching range and device, toggling an intentionally stale response, simulating failure, and retrying. Notice the displayed filter, snapshot version, chart bars, and accessible table always agree.
+
+## 09. Charts that are understandable without sight or color
+
+A chart is a **visual summary**, not the only source of information. Provide a descriptive heading, unit, axis meaning, data timestamp, and a real table of the same series. Avoid relying on red/green alone. Keyboard users should reach filters, Retry, and the data table. For very dense datasets, aggregate server-side or downsample with a documented method; naive point skipping can hide peaks.
+
+**Mobile:** KPI cards stack, filter controls wrap, charts have a bounded width, and tables can scroll horizontally without clipping text. Test at 320px and 200% zoom. Honor reduced motion.
+
+## 10. Cache, refresh, and consistency
+
+Choose `staleTime` from the product's freshness requirement: a daily finance report may tolerate minutes, while live operations may not. Show `asOf` instead of pretending a cache hit is live. Use conditional requests or versioned snapshots when supported. After a successful data-changing operation, invalidate affected analytics keys; do not invalidate every tenant's dashboard.
+
+If panels must be independently loaded, return a shared snapshot token and show when panels are from different versions. A single overview endpoint is often simpler for a small set of coupled KPIs; independent endpoints can be better for slow, optional panels. The right choice depends on consistency, latency, and failure isolation.
+
+## 11. Failure states and security
+
+| Situation               | What the user sees                         | Correct engineering response        |
+| ----------------------- | ------------------------------------------ | ----------------------------------- |
+| First load              | Skeleton with labels                       | Fetch scoped snapshot               |
+| No matching data        | Empty chart and zero/undefined distinction | Explain filters, offer reset        |
+| Slow filter switch      | Pending state with current filter          | Ignore obsolete response            |
+| API failure             | Error and Retry                            | Preserve URL filters                |
+| Partial aggregation     | Explicit partial-data warning              | Do not silently combine versions    |
+| Unauthorized tenant     | Access denied                              | Server enforces tenant scope        |
+| Stale data              | Last-updated timestamp                     | Refresh and invalidate deliberately |
+| Export still processing | Job status                                 | Poll with bounded backoff           |
+
+**Security:** Row-level tenant authorization happens on the server. Avoid putting private raw events in client logs, analytics trackers, or error traces. Export endpoints must revalidate permissions and filters. CSV exports require safe handling of spreadsheet formula injection.
+
+## 12. Test plan and practice
+
+**Unit:** filter parsing, invalid date ranges, query-key isolation, conversion denominator, currency formatting, empty series, and out-of-order response handling.
+
+**Integration:** filter updates URL and data together; failure and Retry preserve selections; chart and table read the same snapshot.
+
+**Browser:** 320px and desktop, keyboard tab order, readable table, no horizontal document overflow, screen-reader status, and reduced-motion behavior.
+
+**Performance:** compare raw versus aggregate payload bytes; check long tasks and chart rendering with 1,000 points; measure p75/p95 request and interaction latency with real telemetry.
+
+### Practice challenges
+
+1. Meera selects a 90-day range with hourly granularity. Estimate the number of buckets and propose a safer default.
+2. Revenue rises but conversion falls. Explain why `sum(daily conversion rates)` is wrong.
+3. Two API responses arrive out of order. Explain how a query key and abort signal prevent a misleading screen.
+4. A dashboard must display 12 independently failing panels. Defend one aggregated endpoint versus separate endpoints, including freshness consistency.
+5. Sketch a URL, API response, and accessibility plan for a sales dashboard shared between two tenants.
+
+## 13. Interview-ready answer
+
+“I start by clarifying metrics, filters, freshness SLO, and authorization. I keep shareable filters in the URL and fetched aggregates in a query cache keyed by tenant and filters. The backend returns bounded aggregates with a snapshot version and as-of timestamp; the UI renders consistent KPIs, a chart, and an accessible table. I explicitly handle slow responses, empty data, errors, and retries. I verify responsive behavior, security boundaries, payload size, and measured latency before choosing caching and refresh policies.”
+
+## Further reading
+
+- [TanStack Query — Query Keys](https://tanstack.com/query/latest/docs/framework/react/guides/query-keys)
+- [web.dev — Optimize long tasks](https://web.dev/articles/optimize-long-tasks)
+- [W3C WAI — Tables](https://www.w3.org/WAI/tutorials/tables/)
+- [MDN — URLSearchParams](https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams)
