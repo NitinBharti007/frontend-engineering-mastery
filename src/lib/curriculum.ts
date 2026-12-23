@@ -284,6 +284,13 @@ export const chapters: readonly Chapter[] = [
     title: "Social Feed",
     minutes: 180,
   },
+  {
+    id: "19.27",
+    moduleId: 19,
+    slug: "messaging-application",
+    title: "Messaging Application",
+    minutes: 180,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {
