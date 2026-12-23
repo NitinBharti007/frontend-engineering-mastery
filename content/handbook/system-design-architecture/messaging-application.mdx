@@ -1,0 +1,260 @@
+---
+title: Messaging Application
+description: Design a WhatsApp-like messaging frontend with conversation history, optimistic sending, real-time delivery, offline retries, read receipts and accessible recovery.
+---
+
+## 01. Asha sends a message on a crowded train
+
+Asha opens TaskSpace Chat and writes to Ravi: **"Are you joining the call?"** She taps Send just as the train enters a tunnel. The app must not lose her draft, invent a successful delivery or create two copies when the signal returns.
+
+Ravi is on his laptop. He should see the message once, even if the sender retries. Asha should see the difference between **queued**, **accepted by server**, **delivered to a device** and **read by Ravi**. Those are different events, not four names for the same event.
+
+We will design the **frontend** of a one-to-one messaging system, then explain which guarantees must come from the backend. The same principles extend to group chat, but group membership, encryption and moderation need additional contracts.
+
+### What you will build in your head
+
+By the end you should be able to draw the message journey, classify state ownership, propose API and event contracts, design retries without duplicates, reason about reconnect gaps and explain the experience on a slow mobile connection.
+
+## 02. Glossary before architecture
+
+| Term | Easy meaning | Example |
+| --- | --- | --- |
+| Optimistic UI | Show a local result before server confirmation | Asha sees her bubble immediately |
+| Client message ID | Stable ID created by the sender | `local-42` survives retries |
+| Server message ID | Authoritative ID after acceptance | `msg-902` |
+| Idempotency | Repeating a request does not create another message | Two retries produce one stored record |
+| Cursor | Opaque position for fetching older history | Load messages before `cursor-x` |
+| ACK | Acknowledgement of a specific step | Server accepted the send |
+| Sequence | Monotonic ordering value within a conversation | Events 105, 106, 107 |
+| Reconciliation | Make local state agree with the server | Replace sending with sent |
+| Read receipt | Optional signal that recipient read content | Subject to privacy settings |
+
+**Hinglish intuition:** Bubble dikhna matlab message pahunch gaya, aisa nahi hai. Pehle local bubble banta hai, phir server confirm karta hai, phir recipient device aur optional read receipt aate hain.
+
+## 03. Requirements, boundaries and measurable goals
+
+**Functional requirements:** conversation list; open a chat; load newest and older messages; compose, send and retry text; show pending/failed/sent/delivered/read states; receive live messages; unread badges; scroll to newest without interrupting someone reading history; preserve a draft per conversation.
+
+**Non-functional requirements:** work at 320px, keyboard and screen-reader usable, reconnect without missed messages, avoid duplicate sends, isolate private conversation data, bound memory and DOM size, and keep input responsive while history loads.
+
+For a design exercise, propose targets rather than pretending they are measured: local bubble appears within one animation frame of Send on a typical device; the send operation has an explicit timeout and retry path; the UI stays usable at 320px; reconnect catches up from the last confirmed sequence. Validate real latency percentiles in production.
+
+**Out of scope for the first version:** calls, large attachments, message search across all history, end-to-end encryption protocol implementation, server-side fanout and push infrastructure. These require separate designs. The frontend must still avoid exposing private content to analytics, logs and shared caches.
+
+### Capacity thought experiment
+
+Suppose 10,000 daily users send 30 messages each: **300,000 sends/day**, about **3.47 sends/second on average**. That average hides bursts. At 10x peak the send rate is roughly 35/second; receipts and fanout can multiply event traffic. The frontend should avoid refetching an entire conversation for every receipt. These numbers are assumptions, not actual TaskSpace telemetry.
+
+## 04. Architecture: who owns which responsibility?
+
+```text
+Asha's phone                         TaskSpace services                     Ravi's laptop
+┌───────────────────────┐            ┌─────────────────────────────┐         ┌─────────────────┐
+│ Chat route            │            │ Auth + membership check     │         │ Chat route      │
+│ Conversation list     │            │ POST /messages (idempotent) │         │ Live connection │
+│ Message window        │            │ Message store + sequence    │         │ Message window  │
+│ Composer + local draft│            │ Realtime gateway            │         │ Unread counter  │
+│ Query cache + outbox  │            │ History cursor endpoint     │         └────────▲────────┘
+└──────────┬────────────┘            └──────────────▲──────────────┘                  │
+           │ POST /messages ────────────────────────►│                                │
+           │◄────────── server ACK + sequence ──────│                                │
+           │◄────────── realtime events ────────────│────────── new message ────────►│
+           │ reconnect with last sequence ─────────►│                                │
+           │◄────────── missed events/history ──────│                                │
+```
+
+Read the arrows in order. The browser **requests** a send; the server checks the sender's membership, stores one authoritative message and assigns a sequence; the server emits events to connected clients. The sender updates its existing bubble instead of appending another one. If the connection breaks, the browser asks for everything after its last confirmed sequence. A WebSocket connection does not make a write durable by itself.
+
+### State ownership
+
+| Data | Owner | Why |
+| --- | --- | --- |
+| Selected conversation | URL route | Back/forward and deep links work |
+| Open menu, focus, composer text | Local React state | Temporary interface concerns |
+| Message history and conversation summaries | Server-state query cache | Refetch, pagination and invalidation |
+| Pending outbox | Persistent client queue, carefully scoped | Survives short offline periods and reloads |
+| WebSocket status and last sequence | Connection/sync coordinator | Shared transport state, not duplicate message content |
+| Membership, accepted messages and receipts | Backend | Only the server can confirm authorization and durability |
+
+Do not copy every query response into Zustand. A small store may coordinate the outbox or active connection, but the server cache should remain the main owner of fetched history.
+
+## 05. Follow one complete send journey
+
+1. **Tap Send.** Validate non-empty text; create a cryptographically strong `clientMessageId` in production; append a bubble with `sending` or `queued`. Preserve the ID across retries.
+2. **Request.** Send conversation ID, client ID and body to the server. The backend checks authentication, membership, size limits and rate limits.
+3. **Persist.** The backend atomically deduplicates by sender plus client ID and stores the message. It returns a server ID and conversation sequence. A timeout is **unknown outcome**, not proof of failure.
+4. **Reconcile.** Update the bubble with the same client ID to `sent`. If the live event arrives before the HTTP response, merge by client/server ID; never append a duplicate.
+5. **Fanout.** Ravi receives the event, merges it into his conversation and sends a device-delivery acknowledgement if the product supports it.
+6. **Read.** When Ravi actually views the relevant conversation, the client can report a read watermark. The server checks permissions and privacy preferences before sharing it.
+7. **Reconnect.** After a dropped connection, ask for events since the last contiguous sequence and reconcile history. If a gap remains, fetch an authoritative page.
+
+**Why a timeout is tricky:** Asha's request may reach the server, get stored and then lose its response. Retrying with a *new* client ID creates a second message. Retrying with the *same* idempotency key lets the server return the original result.
+
+## 06. Worked API and event contracts
+
+```http
+GET /api/conversations/c-7/messages?limit=30&before=opaque-cursor
+
+200 OK
+{
+  "items": [
+    {
+      "id": "msg-902",
+      "conversationId": "c-7",
+      "senderId": "asha",
+      "clientMessageId": "local-42",
+      "body": "Are you joining the call?",
+      "sequence": 107,
+      "createdAt": "2026-12-23T09:00:00Z"
+    }
+  ],
+  "nextCursor": "older-opaque-cursor",
+  "latestSequence": 107
+}
+```
+
+```http
+POST /api/conversations/c-7/messages
+Content-Type: application/json
+
+{
+  "clientMessageId": "local-42",
+  "body": "Are you joining the call?"
+}
+
+201 Created
+{
+  "id": "msg-902",
+  "clientMessageId": "local-42",
+  "conversationId": "c-7",
+  "sequence": 107,
+  "status": "accepted"
+}
+```
+
+If the same sender retries the same client ID, return the original accepted record rather than storing another. Define a conflict response if the same ID is reused with a different body. `401` means sign in; `403` means no access; `429` means back off; `5xx` or timeout means retry safely with the same ID. A client cannot enforce idempotency without backend support.
+
+```json
+{
+  "type": "message.created",
+  "eventId": "evt-501",
+  "conversationId": "c-7",
+  "sequence": 107,
+  "message": {
+    "id": "msg-902",
+    "clientMessageId": "local-42",
+    "senderId": "asha",
+    "body": "Are you joining the call?"
+  }
+}
+```
+
+Events should be deduplicated by `eventId` or stable message ID and ordered using server sequence. **Do not** treat client timestamps as authoritative order. Conversation membership must be checked on HTTP requests and on live subscriptions.
+
+### Typed client model
+
+```ts
+type Delivery = "queued" | "sending" | "sent" | "delivered" | "read" | "failed";
+
+type LocalMessage = {
+  clientMessageId: string;
+  serverId?: string;
+  conversationId: string;
+  body: string;
+  delivery: Delivery;
+  sequence?: number;
+};
+
+function mergeAccepted(
+  items: readonly LocalMessage[],
+  accepted: { clientMessageId: string; id: string; sequence: number },
+): LocalMessage[] {
+  return items.map((item) =>
+    item.clientMessageId === accepted.clientMessageId
+      ? { ...item, serverId: accepted.id, sequence: accepted.sequence, delivery: "sent" }
+      : item,
+  );
+}
+```
+
+Notice that `map` **replaces** the optimistic record rather than adding a second one. Real implementations must also reconcile messages received from another device, enforce legal status transitions and handle receipts that arrive before the HTTP acknowledgement.
+
+## 07. Interactive workshop: make the tunnel failure visible
+
+<div id="lab-messaging-delivery" className="engineering-lab-anchor">
+  <MessagingDeliveryLab />
+</div>
+
+**Try this exact sequence:** (1) Send a message while online; predict the status. (2) Click **Server ACK**, then **Device delivered**, then **Read receipt**. (3) Go offline and send another message. (4) Reconnect and acknowledge. Watch how the **same local ID** remains attached to the bubble.
+
+**What changed internally?** The simulation starts with local state, waits for a simulated server acknowledgement and then moves through recipient events. Offline sends remain queued until reconnect. No network is called; production persistence, encryption, membership and delivery guarantees are not simulated.
+
+**Failure challenge:** Click Send offline, reconnect and imagine the acknowledgement is lost. Would you retry with the same ID or create a new one? Explain why.
+
+## 08. History, scrolling and unread state
+
+Load the newest page when a chat opens. Fetch older pages with an opaque `before` cursor and a stable server ordering. Deduplicate across pages. When older items prepend, preserve the reader's visual anchor rather than jumping the scroll position. Virtualize only after measuring DOM pressure; variable-height bubbles, images and keyboard focus make virtualization harder.
+
+If Asha is reading older messages, do **not** force-scroll when a new one arrives. Show a "New messages" control. Auto-scroll only when she is already near the bottom and the interaction is appropriate. On mobile, keep the composer visible with the software keyboard and respect safe areas.
+
+An unread badge is not the count of every live event. Prefer a server-provided unread count or `lastReadSequence` watermark reconciled with the conversation's latest sequence. Reading one device should eventually update other devices. Handle out-of-order receipt events monotonically: a late `delivered` event must not downgrade a `read` message.
+
+## 09. Offline outbox and reconnect correctness
+
+A local queue entry needs conversation ID, stable client ID, validated body, created time, retry attempts and a state. For a privacy-sensitive app, **do not casually persist plaintext private messages** in localStorage. Choose storage and retention based on the security model; consider an encrypted outbox with carefully managed keys, or memory-only queuing if durable local persistence is not acceptable.
+
+On reconnect: authenticate again, refresh membership, resume from last contiguous sequence, fetch gaps, replay eligible queued sends with the same IDs, reconcile acknowledgements, then clear confirmed outbox entries. Backoff with jitter for transient errors; stop on permission denial and show an actionable error. Bound queue size and retry attempts. A `navigator.onLine` flag is only a hint: a successful request is stronger evidence of connectivity.
+
+**Trade-off:** WebSocket is useful for bidirectional low-latency events; SSE plus HTTP sends can be simpler when the client mostly receives updates. Polling is a valid fallback. None removes the need for authorization, ordering, gap recovery or idempotency.
+
+## 10. Privacy, accessibility and performance
+
+**Privacy:** never put message text in analytics URLs or logs; do not cache one user's conversation under another user's query key. Clear private caches and outbox on logout or account switch. Treat notifications as sensitive: previews should follow the user's privacy preference. A server must validate recipients and membership even when the UI hides a conversation. End-to-end encryption is a distinct architecture; do not claim this design provides it.
+
+**Accessibility:** use a labelled conversation region, a labelled composer and real buttons. Announce meaningful send failures without re-reading the entire transcript on each incoming message. Preserve focus when older messages load; provide a keyboard route to the newest message and visible focus states. Do not communicate delivery only through colored ticks; include text or an accessible name.
+
+**Performance:** paginate history; batch receipt updates; avoid rerendering the whole transcript for every typing indicator; lazy-load avatars and attachments; measure input responsiveness, message-ack latency and reconnect gap recovery. Keep text layout stable and test at 320px, 390px, desktop, keyboard-only and reduced-motion settings.
+
+## 11. Loading, empty, error and retry states
+
+| Situation | User sees | Engineering action |
+| --- | --- | --- |
+| Loading first page | Stable skeleton or loading label | Fetch scoped history |
+| New conversation | Friendly empty state and composer | No fabricated messages |
+| Offline before send | Queued indicator | Preserve safe outbox entry |
+| Timeout after send | Still pending or retryable, not falsely failed | Retry same client ID |
+| Membership revoked | Access denied and no further sends | Clear restricted cache |
+| Event sequence gap | Syncing indicator | Fetch missing authoritative events |
+| Retry exhausted | Failed state with Retry action | Keep draft/body without duplication |
+
+## 12. Test strategy and failure drills
+
+- **Unit:** state transitions are monotonic; duplicate ACK merges once; same idempotency key is retained; gap detector notices missing sequences.
+- **Contract:** server rejects nonmembers; retry returns the same message; cursor pages preserve ordering; read receipts respect privacy.
+- **Integration:** HTTP ACK and live event arrive in either order; queued messages reconcile after reconnect; switching accounts clears private cache.
+- **Browser:** send via keyboard at 320px; screen-reader status remains meaningful; prepend history without scroll jump; offline and timeout errors are recoverable.
+- **Observability:** monitor pending-send age, duplicate suppression, reconnect catch-up time, gap repairs and error rates **without logging message bodies**.
+
+### Practice tasks — explain your reasoning
+
+1. Asha sends `local-42`; the server stores `msg-902`, but the response times out. Write the retry contract and explain why the message count stays one.
+2. The browser receives sequences 107 and 109. What must it do before claiming its history is complete? What if 108 was deleted or is not visible to this user?
+3. Asha reads an older conversation while Ravi sends three messages. Describe scroll anchoring, unread count and the new-message control.
+4. Asha signs out and Ravi signs in on the same laptop. Which caches, sockets and pending entries must be cleared or re-scoped?
+5. Your team wants to keep every message in one global store and refetch the whole history on every receipt. Explain the performance and correctness risks, then propose a simpler ownership plan.
+
+**Expected reasoning:** idempotency requires server enforcement; missing sequences need authoritative reconciliation (including visibility/tombstone rules); scroll should not hijack reading; user-specific state must not leak across accounts; message history belongs in a scoped server cache, not an ever-growing duplicate global store.
+
+## 13. Interview-ready answer
+
+> "I separate the URL-selected conversation, local composer and pending outbox from server-owned message history. I optimistically render each send with a stable client ID, then reconcile the authoritative server ID and sequence. The backend deduplicates retries. A live channel delivers events, but reconnect uses sequence-based catch-up because WebSocket alone cannot guarantee no gaps. I paginate history, preserve scroll anchoring, handle unread and receipt watermarks, scope caches by user and conversation, and test offline, timeout, duplicate, accessibility and mobile scenarios."
+
+## Further reading
+
+- [MDN: WebSocket API](https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API)
+- [MDN: Server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events)
+- [TanStack Query: Infinite Queries](https://tanstack.com/query/latest/docs/framework/react/guides/infinite-queries)
+- [web.dev: Offline UX design guidelines](https://web.dev/articles/offline-ux-design-guidelines)
+- [WAI: ARIA live regions](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/ARIA_Live_Regions)
+
+The diagrams and lab are teaching simulations. A production messaging service additionally needs server persistence, permission enforcement, delivery infrastructure and a deliberate privacy model.
