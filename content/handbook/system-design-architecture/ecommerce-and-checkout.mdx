@@ -13,17 +13,17 @@ We are designing the **frontend** of ShopHub, an e-commerce app with products, c
 
 ## 02. Terms without jargon
 
-| Term | Easy meaning | Example |
-| --- | --- | --- |
-| SKU | Purchasable product variant | Black headphones, 128 GB phone |
-| Optimistic update | Show change before API finishes | Cart badge immediately becomes 2 |
-| Server state | Data owned by backend | Stock, product price, order status |
-| Idempotency key | Stable request identity for retries | Same checkout attempt, one order |
-| Reservation | Temporary stock hold | One unit held for 5 minutes |
-| Payment intent | Server-side payment attempt | Awaiting provider confirmation |
-| Webhook | Server-to-server payment notification | Provider confirms payment |
-| Reconciliation | Resolve disagreement with authority | Cart price refreshed at checkout |
-| State machine | Allowed transitions between states | Reviewing → Paying → Confirmed |
+| Term              | Easy meaning                          | Example                            |
+| ----------------- | ------------------------------------- | ---------------------------------- |
+| SKU               | Purchasable product variant           | Black headphones, 128 GB phone     |
+| Optimistic update | Show change before API finishes       | Cart badge immediately becomes 2   |
+| Server state      | Data owned by backend                 | Stock, product price, order status |
+| Idempotency key   | Stable request identity for retries   | Same checkout attempt, one order   |
+| Reservation       | Temporary stock hold                  | One unit held for 5 minutes        |
+| Payment intent    | Server-side payment attempt           | Awaiting provider confirmation     |
+| Webhook           | Server-to-server payment notification | Provider confirms payment          |
+| Reconciliation    | Resolve disagreement with authority   | Cart price refreshed at checkout   |
+| State machine     | Allowed transitions between states    | Reviewing → Paying → Confirmed     |
 
 ## 03. Requirements and boundaries
 
@@ -69,17 +69,17 @@ Backend: Catalog + Inventory + Cart + Order + Payment services
 
 ## 06. State ownership and modular boundaries
 
-| Data | Owner | Why |
-| --- | --- | --- |
-| Search, filters, page, sort | URL | Back/forward, sharing, refresh |
-| Product list/details | TanStack Query | Cached server data |
-| Guest cart | Persisted client store | Survives reload before login |
-| Signed-in cart | Backend + query cache | Syncs across devices |
-| Cart item quantity editor | Component or cart module | Fast local interaction |
-| Checkout form values | React Hook Form | Form-specific validation |
-| Address and shipping quote | Backend | Taxes, eligibility and cost |
-| Payment/order status | Backend | Must not be guessed |
-| Cart totals | Derived from validated items | Avoid conflicting copies |
+| Data                        | Owner                        | Why                            |
+| --------------------------- | ---------------------------- | ------------------------------ |
+| Search, filters, page, sort | URL                          | Back/forward, sharing, refresh |
+| Product list/details        | TanStack Query               | Cached server data             |
+| Guest cart                  | Persisted client store       | Survives reload before login   |
+| Signed-in cart              | Backend + query cache        | Syncs across devices           |
+| Cart item quantity editor   | Component or cart module     | Fast local interaction         |
+| Checkout form values        | React Hook Form              | Form-specific validation       |
+| Address and shipping quote  | Backend                      | Taxes, eligibility and cost    |
+| Payment/order status        | Backend                      | Must not be guessed            |
+| Cart totals                 | Derived from validated items | Avoid conflicting copies       |
 
 **Avoid:** copying all API responses into Zustand or using the client-side price as the charge amount. Keep module contracts small: `CatalogProduct`, `CartLine`, `CheckoutQuote`, `Order`.
 
@@ -91,9 +91,7 @@ GET /api/products?search=headphones&sort=price_asc&page=2
 
 ```json
 {
-  "items": [
-    { "id": "p-12", "name": "Headphones", "pricePaise": 249900, "available": true }
-  ],
+  "items": [{ "id": "p-12", "name": "Headphones", "pricePaise": 249900, "available": true }],
   "page": 2,
   "pageSize": 24,
   "total": 480
@@ -219,17 +217,17 @@ The backend must enforce idempotency, inventory atomicity and valid order transi
 
 ## 12. Error, empty and accessibility states
 
-| Situation | User-facing behavior | Engineering response |
-| --- | --- | --- |
-| Empty catalog | Explain filters and offer reset | Return valid empty result |
-| Product loading | Stable skeleton | Abort stale search |
-| Guest offline | Keep cart draft | Queue only safe local edits |
-| Price changed | Show old/new quote and ask to review | Never charge old display price |
-| Stock exhausted | Quantity conflict and correction | Backend rechecks atomically |
-| Payment unknown | “Checking payment status” | Poll authorized order endpoint |
-| Payment failed | Clear failure and retry guidance | Reuse or create attempt per contract |
-| Checkout form invalid | Focusable error summary | Link errors to fields |
-| Slow connection | Progress and retry states | Bound backoff, preserve context |
+| Situation             | User-facing behavior                 | Engineering response                 |
+| --------------------- | ------------------------------------ | ------------------------------------ |
+| Empty catalog         | Explain filters and offer reset      | Return valid empty result            |
+| Product loading       | Stable skeleton                      | Abort stale search                   |
+| Guest offline         | Keep cart draft                      | Queue only safe local edits          |
+| Price changed         | Show old/new quote and ask to review | Never charge old display price       |
+| Stock exhausted       | Quantity conflict and correction     | Backend rechecks atomically          |
+| Payment unknown       | “Checking payment status”            | Poll authorized order endpoint       |
+| Payment failed        | Clear failure and retry guidance     | Reuse or create attempt per contract |
+| Checkout form invalid | Focusable error summary              | Link errors to fields                |
+| Slow connection       | Progress and retry states            | Bound backoff, preserve context      |
 
 **Mobile and inclusive UX:** keep controls at usable touch sizes; labels, errors and prices readable at 320px; announce cart updates with a polite live region; use a semantic step list; do not trap keyboard focus. Respect reduced motion.
 
