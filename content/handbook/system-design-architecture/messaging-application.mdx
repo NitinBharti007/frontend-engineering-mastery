@@ -17,17 +17,17 @@ By the end you should be able to draw the message journey, classify state owners
 
 ## 02. Glossary before architecture
 
-| Term | Easy meaning | Example |
-| --- | --- | --- |
-| Optimistic UI | Show a local result before server confirmation | Asha sees her bubble immediately |
-| Client message ID | Stable ID created by the sender | `local-42` survives retries |
-| Server message ID | Authoritative ID after acceptance | `msg-902` |
-| Idempotency | Repeating a request does not create another message | Two retries produce one stored record |
-| Cursor | Opaque position for fetching older history | Load messages before `cursor-x` |
-| ACK | Acknowledgement of a specific step | Server accepted the send |
-| Sequence | Monotonic ordering value within a conversation | Events 105, 106, 107 |
-| Reconciliation | Make local state agree with the server | Replace sending with sent |
-| Read receipt | Optional signal that recipient read content | Subject to privacy settings |
+| Term              | Easy meaning                                        | Example                               |
+| ----------------- | --------------------------------------------------- | ------------------------------------- |
+| Optimistic UI     | Show a local result before server confirmation      | Asha sees her bubble immediately      |
+| Client message ID | Stable ID created by the sender                     | `local-42` survives retries           |
+| Server message ID | Authoritative ID after acceptance                   | `msg-902`                             |
+| Idempotency       | Repeating a request does not create another message | Two retries produce one stored record |
+| Cursor            | Opaque position for fetching older history          | Load messages before `cursor-x`       |
+| ACK               | Acknowledgement of a specific step                  | Server accepted the send              |
+| Sequence          | Monotonic ordering value within a conversation      | Events 105, 106, 107                  |
+| Reconciliation    | Make local state agree with the server              | Replace sending with sent             |
+| Read receipt      | Optional signal that recipient read content         | Subject to privacy settings           |
 
 **Hinglish intuition:** Bubble dikhna matlab message pahunch gaya, aisa nahi hai. Pehle local bubble banta hai, phir server confirm karta hai, phir recipient device aur optional read receipt aate hain.
 
@@ -67,14 +67,14 @@ Read the arrows in order. The browser **requests** a send; the server checks the
 
 ### State ownership
 
-| Data | Owner | Why |
-| --- | --- | --- |
-| Selected conversation | URL route | Back/forward and deep links work |
-| Open menu, focus, composer text | Local React state | Temporary interface concerns |
-| Message history and conversation summaries | Server-state query cache | Refetch, pagination and invalidation |
-| Pending outbox | Persistent client queue, carefully scoped | Survives short offline periods and reloads |
-| WebSocket status and last sequence | Connection/sync coordinator | Shared transport state, not duplicate message content |
-| Membership, accepted messages and receipts | Backend | Only the server can confirm authorization and durability |
+| Data                                       | Owner                                     | Why                                                      |
+| ------------------------------------------ | ----------------------------------------- | -------------------------------------------------------- |
+| Selected conversation                      | URL route                                 | Back/forward and deep links work                         |
+| Open menu, focus, composer text            | Local React state                         | Temporary interface concerns                             |
+| Message history and conversation summaries | Server-state query cache                  | Refetch, pagination and invalidation                     |
+| Pending outbox                             | Persistent client queue, carefully scoped | Survives short offline periods and reloads               |
+| WebSocket status and last sequence         | Connection/sync coordinator               | Shared transport state, not duplicate message content    |
+| Membership, accepted messages and receipts | Backend                                   | Only the server can confirm authorization and durability |
 
 Do not copy every query response into Zustand. A small store may coordinate the outbox or active connection, but the server cache should remain the main owner of fetched history.
 
@@ -88,7 +88,7 @@ Do not copy every query response into Zustand. A small store may coordinate the 
 6. **Read.** When Ravi actually views the relevant conversation, the client can report a read watermark. The server checks permissions and privacy preferences before sharing it.
 7. **Reconnect.** After a dropped connection, ask for events since the last contiguous sequence and reconcile history. If a gap remains, fetch an authoritative page.
 
-**Why a timeout is tricky:** Asha's request may reach the server, get stored and then lose its response. Retrying with a *new* client ID creates a second message. Retrying with the *same* idempotency key lets the server return the original result.
+**Why a timeout is tricky:** Asha's request may reach the server, get stored and then lose its response. Retrying with a _new_ client ID creates a second message. Retrying with the _same_ idempotency key lets the server return the original result.
 
 ## 06. Worked API and event contracts
 
@@ -217,15 +217,15 @@ On reconnect: authenticate again, refresh membership, resume from last contiguou
 
 ## 11. Loading, empty, error and retry states
 
-| Situation | User sees | Engineering action |
-| --- | --- | --- |
-| Loading first page | Stable skeleton or loading label | Fetch scoped history |
-| New conversation | Friendly empty state and composer | No fabricated messages |
-| Offline before send | Queued indicator | Preserve safe outbox entry |
-| Timeout after send | Still pending or retryable, not falsely failed | Retry same client ID |
-| Membership revoked | Access denied and no further sends | Clear restricted cache |
-| Event sequence gap | Syncing indicator | Fetch missing authoritative events |
-| Retry exhausted | Failed state with Retry action | Keep draft/body without duplication |
+| Situation           | User sees                                      | Engineering action                  |
+| ------------------- | ---------------------------------------------- | ----------------------------------- |
+| Loading first page  | Stable skeleton or loading label               | Fetch scoped history                |
+| New conversation    | Friendly empty state and composer              | No fabricated messages              |
+| Offline before send | Queued indicator                               | Preserve safe outbox entry          |
+| Timeout after send  | Still pending or retryable, not falsely failed | Retry same client ID                |
+| Membership revoked  | Access denied and no further sends             | Clear restricted cache              |
+| Event sequence gap  | Syncing indicator                              | Fetch missing authoritative events  |
+| Retry exhausted     | Failed state with Retry action                 | Keep draft/body without duplication |
 
 ## 12. Test strategy and failure drills
 
