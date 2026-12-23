@@ -305,6 +305,13 @@ export const chapters: readonly Chapter[] = [
     title: "E-Commerce and Checkout",
     minutes: 180,
   },
+  {
+    id: "19.30",
+    moduleId: 19,
+    slug: "collaborative-editor-and-capstone-review",
+    title: "Collaborative Editor and Capstone Review",
+    minutes: 180,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {
