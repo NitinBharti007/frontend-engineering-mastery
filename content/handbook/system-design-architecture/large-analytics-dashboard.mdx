@@ -13,21 +13,21 @@ Our job is to design the **frontend system**, not invent a data warehouse. Every
 
 ## 02. Terms you need first
 
-| Term | Simple meaning | Example |
-| --- | --- | --- |
-| Dimension | Attribute used to group or filter | Device = mobile |
-| Metric | Measured quantity | Revenue in paise |
-| Aggregation | Combine many rows into a summary | Revenue per day |
-| Granularity | Time bucket size | Daily versus hourly |
-| Cardinality | Number of distinct values | Millions of customer IDs |
-| Snapshot | Consistent view of source data | All panels from version 42 |
-| Freshness | How recently data was updated | As of 09:00 UTC |
-| Query key | Identity of a cached request | Tenant + dates + device |
+| Term         | Simple meaning                                | Example                         |
+| ------------ | --------------------------------------------- | ------------------------------- |
+| Dimension    | Attribute used to group or filter             | Device = mobile                 |
+| Metric       | Measured quantity                             | Revenue in paise                |
+| Aggregation  | Combine many rows into a summary              | Revenue per day                 |
+| Granularity  | Time bucket size                              | Daily versus hourly             |
+| Cardinality  | Number of distinct values                     | Millions of customer IDs        |
+| Snapshot     | Consistent view of source data                | All panels from version 42      |
+| Freshness    | How recently data was updated                 | As of 09:00 UTC                 |
+| Query key    | Identity of a cached request                  | Tenant + dates + device         |
 | Downsampling | Reduce plotted points while preserving signal | 1,000 points instead of 100,000 |
 
 ## 03. Requirements and constraints
 
-**Functional:** date range, device filter, revenue/orders/conversion KPIs, trend chart, shareable URL, reset filters, refresh, export of the *current* filtered result, and a detailed accessible table.
+**Functional:** date range, device filter, revenue/orders/conversion KPIs, trend chart, shareable URL, reset filters, refresh, export of the _current_ filtered result, and a detailed accessible table.
 
 **Non-functional:** responsive at 320px, keyboard and screen-reader support, predictable loading, bounded chart rendering, authorization per tenant, race-safe updates, and explicit data freshness.
 
@@ -73,14 +73,14 @@ Snapshot { kpis, series, asOf, version }
 
 ### State ownership
 
-| State | Best owner | Why |
-| --- | --- | --- |
-| Date range, device, granularity | URL | Shareable, back/forward |
-| Open filter popover | Local component | Temporary UI |
-| KPI and chart snapshot | TanStack Query | Server-owned data, caching |
-| Hovered chart point | Local component | Ephemeral interaction |
-| Currency and metric semantics | Backend contract | One source of truth |
-| Export job status | Server job + query | Long-running, retryable |
+| State                           | Best owner         | Why                        |
+| ------------------------------- | ------------------ | -------------------------- |
+| Date range, device, granularity | URL                | Shareable, back/forward    |
+| Open filter popover             | Local component    | Temporary UI               |
+| KPI and chart snapshot          | TanStack Query     | Server-owned data, caching |
+| Hovered chart point             | Local component    | Ephemeral interaction      |
+| Currency and metric semantics   | Backend contract   | One source of truth        |
+| Export job status               | Server job + query | Long-running, retryable    |
 
 **Avoid** duplicating query results in a giant Zustand store. A local store is useful only for genuinely shared client-only interactions.
 
@@ -155,8 +155,15 @@ type DashboardSnapshot = {
 };
 
 const overviewKey = (filters: DashboardFilters) =>
-  ["analytics", "overview", filters.tenantId, filters.from, filters.to,
-    filters.device, filters.granularity] as const;
+  [
+    "analytics",
+    "overview",
+    filters.tenantId,
+    filters.from,
+    filters.to,
+    filters.device,
+    filters.granularity,
+  ] as const;
 
 // The fetcher must validate the response at runtime as well as at compile time.
 // queryFn: ({ signal }) => fetchOverview(filters, { signal })
@@ -188,16 +195,16 @@ If panels must be independently loaded, return a shared snapshot token and show 
 
 ## 11. Failure states and security
 
-| Situation | What the user sees | Correct engineering response |
-| --- | --- | --- |
-| First load | Skeleton with labels | Fetch scoped snapshot |
-| No matching data | Empty chart and zero/undefined distinction | Explain filters, offer reset |
-| Slow filter switch | Pending state with current filter | Ignore obsolete response |
-| API failure | Error and Retry | Preserve URL filters |
-| Partial aggregation | Explicit partial-data warning | Do not silently combine versions |
-| Unauthorized tenant | Access denied | Server enforces tenant scope |
-| Stale data | Last-updated timestamp | Refresh and invalidate deliberately |
-| Export still processing | Job status | Poll with bounded backoff |
+| Situation               | What the user sees                         | Correct engineering response        |
+| ----------------------- | ------------------------------------------ | ----------------------------------- |
+| First load              | Skeleton with labels                       | Fetch scoped snapshot               |
+| No matching data        | Empty chart and zero/undefined distinction | Explain filters, offer reset        |
+| Slow filter switch      | Pending state with current filter          | Ignore obsolete response            |
+| API failure             | Error and Retry                            | Preserve URL filters                |
+| Partial aggregation     | Explicit partial-data warning              | Do not silently combine versions    |
+| Unauthorized tenant     | Access denied                              | Server enforces tenant scope        |
+| Stale data              | Last-updated timestamp                     | Refresh and invalidate deliberately |
+| Export still processing | Job status                                 | Poll with bounded backoff           |
 
 **Security:** Row-level tenant authorization happens on the server. Avoid putting private raw events in client logs, analytics trackers, or error traces. Export endpoints must revalidate permissions and filters. CSV exports require safe handling of spreadsheet formula injection.
 
