@@ -54,13 +54,16 @@ export function AnalyticsDashboardLab() {
   const maximum = Math.max(...snapshot.values, 1);
 
   return (
-    <section className="core-panel mdx-interaction web-lab" aria-label="Analytics dashboard workshop">
+    <section
+      className="core-panel mdx-interaction web-lab"
+      aria-label="Analytics dashboard workshop"
+    >
       <div className="story-mission">
         <span className="eyebrow">ShopHub · Analytics</span>
         <strong>Keep every panel on the same snapshot</strong>
         <p>
-          Change filters, simulate a delayed response, then compare the KPI, chart and table.
-          All numbers are illustrative, not live business data.
+          Change filters, simulate a delayed response, then compare the KPI, chart and table. All
+          numbers are illustrative, not live business data.
         </p>
       </div>
       <div className="core-row core-wrap" role="group" aria-label="Dashboard filters">
@@ -112,7 +115,9 @@ export function AnalyticsDashboardLab() {
           </div>
           <div
             role="img"
-            aria-label={"Daily revenue trend for " + snapshot.range + " days, in hundreds of rupees"}
+            aria-label={
+              "Daily revenue trend for " + snapshot.range + " days, in hundreds of rupees"
+            }
             className="core-panel flex min-w-0 items-end gap-1 overflow-hidden p-3"
             style={{ height: 140 }}
           >
@@ -131,7 +136,10 @@ export function AnalyticsDashboardLab() {
               <table>
                 <caption>Daily illustrative revenue, in rupees</caption>
                 <thead>
-                  <tr><th scope="col">Day</th><th scope="col">Revenue (₹)</th></tr>
+                  <tr>
+                    <th scope="col">Day</th>
+                    <th scope="col">Revenue (₹)</th>
+                  </tr>
                 </thead>
                 <tbody>
                   {snapshot.values.map((value, index) => (
@@ -153,9 +161,9 @@ export function AnalyticsDashboardLab() {
         </p>
       )}
       <p>
-        <strong>Why it works:</strong> A response must match the selected range and device.
-        Real applications use a complete query key, server authorization, runtime validation and
-        an as-of timestamp. This is a deterministic teaching simulation.
+        <strong>Why it works:</strong> A response must match the selected range and device. Real
+        applications use a complete query key, server authorization, runtime validation and an as-of
+        timestamp. This is a deterministic teaching simulation.
       </p>
     </section>
   );
