@@ -298,6 +298,13 @@ export const chapters: readonly Chapter[] = [
     title: "Large Analytics Dashboard",
     minutes: 180,
   },
+  {
+    id: "19.29",
+    moduleId: 19,
+    slug: "ecommerce-and-checkout",
+    title: "E-Commerce and Checkout",
+    minutes: 180,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {
