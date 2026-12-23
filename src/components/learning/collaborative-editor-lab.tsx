@@ -4,7 +4,12 @@ import { useState } from "react";
 
 type Op = { id: string; client: "Maya" | "Ravi"; character: string };
 const ordered = (ops: Op[]) =>
-  "C" + [...ops].sort((a, b) => a.id.localeCompare(b.id)).map((op) => op.character).join("") + "AT";
+  "C" +
+  [...ops]
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((op) => op.character)
+    .join("") +
+  "AT";
 
 export function CollaborativeEditorLab() {
   const [ops, setOps] = useState<Op[]>([]);
@@ -40,13 +45,16 @@ export function CollaborativeEditorLab() {
   }
 
   return (
-    <section className="core-panel mdx-interaction web-lab" aria-label="Collaborative editor workshop">
+    <section
+      className="core-panel mdx-interaction web-lab"
+      aria-label="Collaborative editor workshop"
+    >
       <div className="story-mission">
         <span className="eyebrow">Shared document · Simulation</span>
         <strong>Two editors, concurrent insertions</strong>
         <p>
-          Both start with CAT. Insertions use stable IDs and a deterministic ordering rule.
-          This is a teaching model, not a full OT or CRDT implementation.
+          Both start with CAT. Insertions use stable IDs and a deterministic ordering rule. This is
+          a teaching model, not a full OT or CRDT implementation.
         </p>
       </div>
       <div className="core-row core-wrap" role="group" aria-label="Editor actions">
@@ -86,8 +94,8 @@ export function CollaborativeEditorLab() {
       <p>
         <strong>What happened?</strong> Local edits appear immediately. Delivering operations
         updates both replicas to the same deterministic text, even when they were created
-        concurrently. Real editors additionally need stable character identities,
-        causality, acknowledgements, permissions and durable persistence.
+        concurrently. Real editors additionally need stable character identities, causality,
+        acknowledgements, permissions and durable persistence.
       </p>
     </section>
   );

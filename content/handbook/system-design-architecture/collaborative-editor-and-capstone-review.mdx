@@ -13,18 +13,18 @@ This chapter is about **frontend system design**, not writing a complete distrib
 
 ## 02. The vocabulary
 
-| Term | Plain-English meaning | Example |
-| --- | --- | --- |
-| Operation | A small editing action | Insert “hello” at position 5 |
-| Revision | A known version of the document | Revision 42 |
-| Presence | Who is connected right now | Ravi is viewing the page |
-| Awareness | Temporary collaboration information | Cursor location and selection |
-| OT | Operational Transformation | Adjust an edit against concurrent edits |
-| CRDT | Conflict-free Replicated Data Type | Merge independently applied operations |
-| Causal order | An edit depends on earlier edits | Delete a character that was inserted |
-| Snapshot | Saved document state | Complete document at revision 100 |
-| Op log | Ordered record of edits | Revisions 101 through 110 |
-| Convergence | Replicas eventually agree | Both users see the same text |
+| Term         | Plain-English meaning               | Example                                 |
+| ------------ | ----------------------------------- | --------------------------------------- |
+| Operation    | A small editing action              | Insert “hello” at position 5            |
+| Revision     | A known version of the document     | Revision 42                             |
+| Presence     | Who is connected right now          | Ravi is viewing the page                |
+| Awareness    | Temporary collaboration information | Cursor location and selection           |
+| OT           | Operational Transformation          | Adjust an edit against concurrent edits |
+| CRDT         | Conflict-free Replicated Data Type  | Merge independently applied operations  |
+| Causal order | An edit depends on earlier edits    | Delete a character that was inserted    |
+| Snapshot     | Saved document state                | Complete document at revision 100       |
+| Op log       | Ordered record of edits             | Revisions 101 through 110               |
+| Convergence  | Replicas eventually agree           | Both users see the same text            |
 
 ## 03. Requirements and assumptions
 
@@ -65,16 +65,16 @@ Editor model (local immediate update)
 
 ## 05. State ownership
 
-| State | Best owner | Why |
-| --- | --- | --- |
-| Current editor document | Editor engine | Fast edits and selection consistency |
-| Pending local operations | Collaboration client | Retry and acknowledgement tracking |
-| Durable document and history | Server / persistence layer | Recovery and access control |
-| Cursor and selection | Local editor | Changes every keystroke |
-| Other users' cursors | Presence channel | Temporary, can expire |
-| Document ID and share link | URL | Deep linking |
-| User permissions | Server | Must be enforced, not inferred from UI |
-| Save status | Derived from pending/ack state | Avoid contradictory flags |
+| State                        | Best owner                     | Why                                    |
+| ---------------------------- | ------------------------------ | -------------------------------------- |
+| Current editor document      | Editor engine                  | Fast edits and selection consistency   |
+| Pending local operations     | Collaboration client           | Retry and acknowledgement tracking     |
+| Durable document and history | Server / persistence layer     | Recovery and access control            |
+| Cursor and selection         | Local editor                   | Changes every keystroke                |
+| Other users' cursors         | Presence channel               | Temporary, can expire                  |
+| Document ID and share link   | URL                            | Deep linking                           |
+| User permissions             | Server                         | Must be enforced, not inferred from UI |
+| Save status                  | Derived from pending/ack state | Avoid contradictory flags              |
 
 Do **not** mirror every keystroke into a global Zustand store. Integrate the editor model with the collaboration engine, and expose only small UI selectors to React.
 
@@ -90,13 +90,13 @@ OT usually relies on a clear transformation protocol and often a central sequenc
 
 CRDTs give operations stable identities and deterministic merge rules so replicas can converge even when operations arrive in different orders. They are attractive for offline-first editing and peer-like synchronization, but introduce metadata, compaction and integration complexity.
 
-| Question | OT | CRDT |
-| --- | --- | --- |
-| Typical synchronization | Transform against concurrent edits | Merge operations using stable identities |
-| Offline collaboration | Possible, protocol-dependent | Often a natural fit |
-| Complexity | Transformation rules and server revision tracking | Metadata, compaction and document modeling |
-| Rich-text support | Needs operation-specific rules | Needs appropriate rich-text CRDT model |
-| Recommended decision | Choose when server sequencing fits | Choose when offline merge is a priority |
+| Question                | OT                                                | CRDT                                       |
+| ----------------------- | ------------------------------------------------- | ------------------------------------------ |
+| Typical synchronization | Transform against concurrent edits                | Merge operations using stable identities   |
+| Offline collaboration   | Possible, protocol-dependent                      | Often a natural fit                        |
+| Complexity              | Transformation rules and server revision tracking | Metadata, compaction and document modeling |
+| Rich-text support       | Needs operation-specific rules                    | Needs appropriate rich-text CRDT model     |
+| Recommended decision    | Choose when server sequencing fits                | Choose when offline merge is a priority    |
 
 **Neither is automatically better.** Select based on your editor library, backend contract, offline requirements, and team's operational experience.
 
@@ -152,16 +152,16 @@ On the client, batch remote render updates when supported, virtualize large docu
 
 ## 11. Failure and recovery matrix
 
-| Failure | User experience | Correct response |
-| --- | --- | --- |
-| WebSocket disconnect | “Offline — changes pending” | Queue safe local operations |
-| Duplicate delivery | No duplicate character | Deduplicate operation IDs |
-| Out-of-order delivery | No corrupted document | Buffer/reconcile using protocol |
-| Permission revoked | Editing disabled, draft recovery guidance | Server rejects writes |
-| Snapshot too old | Reconnecting status | Load snapshot and rebase pending edits |
-| Large document | Smooth input | Avoid full rerenders |
-| Presence lost | Collaborator disappears after expiry | Do not delete document content |
-| Tab closed with pending edits | Warning where appropriate | Persist safe outbox when supported |
+| Failure                       | User experience                           | Correct response                       |
+| ----------------------------- | ----------------------------------------- | -------------------------------------- |
+| WebSocket disconnect          | “Offline — changes pending”               | Queue safe local operations            |
+| Duplicate delivery            | No duplicate character                    | Deduplicate operation IDs              |
+| Out-of-order delivery         | No corrupted document                     | Buffer/reconcile using protocol        |
+| Permission revoked            | Editing disabled, draft recovery guidance | Server rejects writes                  |
+| Snapshot too old              | Reconnecting status                       | Load snapshot and rebase pending edits |
+| Large document                | Smooth input                              | Avoid full rerenders                   |
+| Presence lost                 | Collaborator disappears after expiry      | Do not delete document content         |
+| Tab closed with pending edits | Warning where appropriate                 | Persist safe outbox when supported     |
 
 **Security:** Every join and write must be authorized on the server. Revalidate permissions after reconnect. Rate-limit operations and presence, validate payload sizes, sanitize rendered rich text, and avoid exposing private document contents in logs.
 
