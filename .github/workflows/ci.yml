@@ -17,6 +17,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: write
+      actions: write
     env:
       HUSKY: 0
       NEXT_TELEMETRY_DISABLED: 1
@@ -37,6 +38,7 @@ jobs:
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         env:
           PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           pnpm exec prettier --write .
           if ! git diff --quiet --exit-code; then
@@ -45,6 +47,9 @@ jobs:
             git add --all
             git commit -m "style: autoformat pull request files"
             git push origin "HEAD:refs/heads/$PR_HEAD_REF"
+            # GITHUB_TOKEN pushes do not start push/PR workflows automatically.
+            # Explicitly dispatch CI against the newly formatted commit.
+            gh workflow run ci.yml --ref "$PR_HEAD_REF"
           fi
       - name: Verify formatting
         run: pnpm format:check
