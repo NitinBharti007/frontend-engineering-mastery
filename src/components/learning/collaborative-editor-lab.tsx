@@ -76,11 +76,11 @@ export function CollaborativeEditorLab() {
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="core-panel min-w-0 p-3">
-          <strong>Maya's document</strong>
+          <strong>Maya&apos;s document</strong>
           <p aria-label={"Maya text " + ordered(maya)}>{ordered(maya)}</p>
         </div>
         <div className="core-panel min-w-0 p-3">
-          <strong>Ravi's document</strong>
+          <strong>Ravi&apos;s document</strong>
           <p aria-label={"Ravi text " + ordered(ravi)}>{ordered(ravi)}</p>
         </div>
       </div>
