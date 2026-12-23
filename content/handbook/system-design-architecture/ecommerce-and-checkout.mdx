@@ -1,0 +1,265 @@
+---
+title: E-Commerce and Checkout
+description: Design an Amazon-like storefront, guest and authenticated carts, inventory-safe checkout, payment confirmation, and failure recovery.
+---
+
+## 01. Story: the last pair of headphones
+
+Aarav adds headphones to his cart while browsing on his phone. He signs in on his laptop and expects the cart to follow him. At checkout, only **one unit remains**. Another customer may purchase it before Aarav pays. If his payment app closes unexpectedly, the website must not invent a successful order or charge him twice.
+
+We are designing the **frontend** of ShopHub, an e-commerce app with products, cart, checkout and orders. The backend is the authority for prices, inventory, reservations and payment status.
+
+**Hinglish:** Cart me item dikhna aur order confirm hona alag cheezein hain. Frontend fast feel kara sakta hai, lekin stock aur payment ka final sach backend batata hai.
+
+## 02. Terms without jargon
+
+| Term | Easy meaning | Example |
+| --- | --- | --- |
+| SKU | Purchasable product variant | Black headphones, 128 GB phone |
+| Optimistic update | Show change before API finishes | Cart badge immediately becomes 2 |
+| Server state | Data owned by backend | Stock, product price, order status |
+| Idempotency key | Stable request identity for retries | Same checkout attempt, one order |
+| Reservation | Temporary stock hold | One unit held for 5 minutes |
+| Payment intent | Server-side payment attempt | Awaiting provider confirmation |
+| Webhook | Server-to-server payment notification | Provider confirms payment |
+| Reconciliation | Resolve disagreement with authority | Cart price refreshed at checkout |
+| State machine | Allowed transitions between states | Reviewing → Paying → Confirmed |
+
+## 03. Requirements and boundaries
+
+**Functional:** browse/search products, filter and paginate with shareable URLs, add/update/remove cart items, persist guest cart, merge after sign-in, review shipping and totals, place order, handle payment redirects, show order status and retry safely.
+
+**Non-functional:** 320px layout, keyboard access, accessible errors, fast cart feedback, clear stale-price warnings, privacy, protection against duplicate orders, and resilience to network loss.
+
+**Example constraints:** 50,000 products, 10,000 daily active users, 8 frontend developers. These are design assumptions, not observed traffic. Split modules by responsibility, not by one global store.
+
+**Not frontend guarantees:** The browser cannot lock stock, guarantee a charge happened, or trust its own cart price. Server-side atomic operations and payment-provider verification are required.
+
+## 04. Capacity and traffic reasoning
+
+Suppose 10,000 daily active users make 20 product views each: **200,000 product views/day**. Averages hide peaks. If 10% of those views happen in a busy 15-minute sale, that is about **22 requests/second** just for product views, before search, cart and checkout requests. Cache public catalog pages carefully, but never cache personalized checkout results as shared public content.
+
+For 50,000 products, request **one page**, not the whole catalog. At 24 items/page, the first screen fetches 24 product summaries. Use a cursor or offset pagination contract according to consistency needs.
+
+## 05. High-level architecture
+
+```text
+Next.js App Router
+  |
+  +-- Catalog module ---- URL search/page/sort
+  |       |                TanStack Query -> GET /products
+  |       +-- Product cards -> Add to cart
+  |
+  +-- Cart module ------- guest local cart / authenticated server cart
+  |       |                validate, merge and reconcile
+  |       +-- Cart summary (derived totals, not separate mutable state)
+  |
+  +-- Checkout module --- address -> quote -> place order -> payment
+  |       |                server validates price, tax, stock, shipping
+  |       +-- Order status <- GET /orders/{id}
+  |
+  +-- Orders module ----- authorized order history and receipts
+
+Backend: Catalog + Inventory + Cart + Order + Payment services
+                    |
+                    +-- Payment provider -> signed webhook -> order state
+```
+
+**Journey:** A product click updates a local badge for speed. The server later validates the cart. Checkout requests an authoritative quote, then creates an idempotent order/payment attempt. Only verified backend order status produces a **Payment successful** screen.
+
+## 06. State ownership and modular boundaries
+
+| Data | Owner | Why |
+| --- | --- | --- |
+| Search, filters, page, sort | URL | Back/forward, sharing, refresh |
+| Product list/details | TanStack Query | Cached server data |
+| Guest cart | Persisted client store | Survives reload before login |
+| Signed-in cart | Backend + query cache | Syncs across devices |
+| Cart item quantity editor | Component or cart module | Fast local interaction |
+| Checkout form values | React Hook Form | Form-specific validation |
+| Address and shipping quote | Backend | Taxes, eligibility and cost |
+| Payment/order status | Backend | Must not be guessed |
+| Cart totals | Derived from validated items | Avoid conflicting copies |
+
+**Avoid:** copying all API responses into Zustand or using the client-side price as the charge amount. Keep module contracts small: `CatalogProduct`, `CartLine`, `CheckoutQuote`, `Order`.
+
+## 07. Product listing: URL and API design
+
+```http
+GET /api/products?search=headphones&sort=price_asc&page=2
+```
+
+```json
+{
+  "items": [
+    { "id": "p-12", "name": "Headphones", "pricePaise": 249900, "available": true }
+  ],
+  "page": 2,
+  "pageSize": 24,
+  "total": 480
+}
+```
+
+The sample response shows only one item to keep it readable; a full page can include 24. Query keys must include search, filters, sort, page and locale/currency where relevant.
+
+```ts
+const productKey = (search: string, sort: string, page: number) =>
+  ["products", { search, sort, page }] as const;
+
+// TanStack Query request must use the AbortSignal.
+// Debounce free-text search, not Add-to-cart clicks.
+```
+
+**Race condition:** Search `head` starts, then `headphones` starts. If the first response arrives last, it must not replace the current search results. Query keys scope the cache to the exact parameters.
+
+## 08. Cart model, limits and guest-to-login merge
+
+```ts
+type CartLine = {
+  productId: string;
+  variantId: string;
+  quantity: number;
+  quotedPricePaise?: number; // display hint, NOT charge authority
+};
+
+type Cart = {
+  lines: CartLine[];
+  revision: string;
+};
+
+const quantity = Math.min(5, Math.max(1, requestedQuantity));
+```
+
+A guest cart may be stored locally with a schema version. After login:
+
+1. Read the guest cart and authenticated server cart.
+2. Send guest items to a **merge endpoint** with a stable merge request ID.
+3. Backend validates SKUs, quantities, limits, stock and current prices.
+4. Return merged cart plus conflicts (removed product, quantity capped, price changed).
+5. Show conflicts clearly; clear the guest copy **only after** the merge is confirmed.
+6. Subsequent cart edits use the server revision or an equivalent conflict contract.
+
+A simple merge policy is `min(maxPerItem, guestQty + serverQty)`, but the product team must decide whether addition or maximum is correct. Never silently overwrite a cart on another device.
+
+## 09. Interactive workshop: inventory and payment
+
+**Predict first:** If the frontend shows 1 unit left, can it guarantee checkout? What happens if the payment response times out after the provider charges the customer?
+
+<EcommerceCheckoutLab />
+
+Try a stock conflict, correct the quantity, create a checkout attempt, simulate an unknown payment outcome and finally confirm from the backend. Observe that the **success state is impossible before server confirmation**.
+
+## 10. Checkout contracts and state machine
+
+```http
+POST /api/checkout/quote
+Content-Type: application/json
+
+{ "cartRevision": "rev-7", "addressId": "addr-2" }
+```
+
+```json
+{
+  "quoteId": "quote-42",
+  "expiresAt": "2026-12-23T10:05:00Z",
+  "currency": "INR",
+  "subtotalPaise": 249900,
+  "shippingPaise": 4000,
+  "taxPaise": 0,
+  "totalPaise": 253900,
+  "availability": "available"
+}
+```
+
+```http
+POST /api/orders
+Idempotency-Key: checkout-attempt-abc
+Content-Type: application/json
+
+{ "quoteId": "quote-42", "addressId": "addr-2" }
+```
+
+```json
+{
+  "orderId": "order-42",
+  "paymentAttemptId": "pay-99",
+  "status": "payment_pending"
+}
+```
+
+**State transitions:**
+
+```text
+cart_review
+   |
+   v
+validating_quote -- price/stock conflict --> needs_review
+   |
+   v
+creating_order -- retry same idempotency key --> creating_order
+   |
+   v
+payment_pending -- redirect/timeout --> payment_unknown
+   |                                   |
+   +----------- backend verified -----+
+                    |
+                    v
+                confirmed
+
+payment_pending -- backend failed/cancelled --> failed
+```
+
+The client may show **Payment processing** or **Checking payment status**, but must never turn a redirect URL parameter into proof of success. Payment provider webhooks are verified by the backend, which exposes the authoritative order status.
+
+## 11. Idempotency and unknown outcomes
+
+Suppose Aarav taps Pay, the provider charges him, but the browser loses connectivity before receiving the response. Retrying with a **new** order ID can create a duplicate. Keep the same idempotency key for the same logical attempt; check `GET /api/orders/{orderId}` or a secure status lookup before deciding whether a retry is appropriate.
+
+The backend must enforce idempotency, inventory atomicity and valid order transitions. A disabled Pay button alone is not sufficient: multiple tabs, refreshes and retries exist.
+
+## 12. Error, empty and accessibility states
+
+| Situation | User-facing behavior | Engineering response |
+| --- | --- | --- |
+| Empty catalog | Explain filters and offer reset | Return valid empty result |
+| Product loading | Stable skeleton | Abort stale search |
+| Guest offline | Keep cart draft | Queue only safe local edits |
+| Price changed | Show old/new quote and ask to review | Never charge old display price |
+| Stock exhausted | Quantity conflict and correction | Backend rechecks atomically |
+| Payment unknown | “Checking payment status” | Poll authorized order endpoint |
+| Payment failed | Clear failure and retry guidance | Reuse or create attempt per contract |
+| Checkout form invalid | Focusable error summary | Link errors to fields |
+| Slow connection | Progress and retry states | Bound backoff, preserve context |
+
+**Mobile and inclusive UX:** keep controls at usable touch sizes; labels, errors and prices readable at 320px; announce cart updates with a polite live region; use a semantic step list; do not trap keyboard focus. Respect reduced motion.
+
+## 13. Security, performance and testing
+
+**Security:** server authorizes cart/order ownership, validates quantities and price, prevents CSRF where cookie sessions are used, and never exposes payment secrets to the browser. Avoid leaking addresses and payment metadata into logs or analytics.
+
+**Performance:** cache product summaries by filter, lazy-load below-fold media, prefetch likely product detail routes, limit checkout JS, and keep payment status polling bounded. Monitor p75/p95 add-to-cart responsiveness, quote latency, checkout drop-off, duplicate-order rate and unknown-payment duration.
+
+**Test matrix:**
+
+- Unit: quantity clamping, derived totals, cart merge policy, quote formatting.
+- Integration: guest persistence, login merge conflicts, stale price, failed mutation rollback.
+- Browser: product filters in URL, 320px cart and checkout, keyboard navigation, unknown payment recovery, no premature success.
+- Contract: price units in paise, idempotency key, server-owned order transitions, signed payment verification.
+- Resilience: slow responses, duplicate taps, refresh during payment, multiple devices, expired quote, unavailable stock.
+
+## 14. Practice and interview answer
+
+1. Two devices edit the same cart revision. Design a conflict-resolution workflow.
+2. A product costs ₹2,499 but checkout shows ₹2,699. Explain where the truth lives and how the UI should respond.
+3. The user refreshes after payment redirection. Explain how you recover the order status.
+4. Design query keys for search, sort, page and category, and describe stale response handling.
+5. Explain why optimistic updates are useful for a wishlist but unsafe for a **Payment successful** message.
+
+**Interview answer:** “I split the frontend into catalog, cart, checkout and orders. Search state lives in the URL; product data in a query cache; guest cart in versioned local persistence; authenticated cart and payment state are server-authoritative. Checkout requests a validated quote, creates an order idempotently, and waits for verified backend payment status. I design for price changes, stock conflicts, refreshes, multi-device sync, accessible recovery and measured performance.”
+
+## Further reading
+
+- [TanStack Query — Mutations](https://tanstack.com/query/latest/docs/framework/react/guides/mutations)
+- [MDN — URLSearchParams](https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams)
+- [OWASP — Transaction Authorization](https://cheatsheetseries.owasp.org/cheatsheets/Transaction_Authorization_Cheat_Sheet.html)
+- [W3C WAI — Form instructions](https://www.w3.org/WAI/tutorials/forms/instructions/)
