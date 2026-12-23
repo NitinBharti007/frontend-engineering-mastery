@@ -1,0 +1,204 @@
+---
+title: Collaborative Editor and Capstone Review
+description: Design a multiplayer document editor with real-time changes, presence, offline recovery, CRDT and OT trade-offs, and a capstone architecture review.
+---
+
+## 01. Story: two people, one document
+
+Maya and Ravi edit the same project brief. Maya inserts a word near the top while Ravi deletes a sentence near the bottom. Their changes should appear quickly without losing either person's work. Ravi briefly goes offline, continues typing, and reconnects later.
+
+**Question:** How can the frontend keep a useful local editor while the network, server, and other clients disagree temporarily?
+
+This chapter is about **frontend system design**, not writing a complete distributed database.
+
+## 02. The vocabulary
+
+| Term         | Plain-English meaning               | Example                                 |
+| ------------ | ----------------------------------- | --------------------------------------- |
+| Operation    | A small editing action              | Insert “hello” at position 5            |
+| Revision     | A known version of the document     | Revision 42                             |
+| Presence     | Who is connected right now          | Ravi is viewing the page                |
+| Awareness    | Temporary collaboration information | Cursor location and selection           |
+| OT           | Operational Transformation          | Adjust an edit against concurrent edits |
+| CRDT         | Conflict-free Replicated Data Type  | Merge independently applied operations  |
+| Causal order | An edit depends on earlier edits    | Delete a character that was inserted    |
+| Snapshot     | Saved document state                | Complete document at revision 100       |
+| Op log       | Ordered record of edits             | Revisions 101 through 110               |
+| Convergence  | Replicas eventually agree           | Both users see the same text            |
+
+## 03. Requirements and assumptions
+
+**Functional:** edit rich text, see collaborators, show remote cursors, reconnect after network loss, preserve unsent changes, display save status, open document links, and recover from conflicts.
+
+**Non-functional:** responsive editing at 320px, keyboard support, accessible status messages, predictable latency, safe permissions, bounded memory, and no lost edits.
+
+**Example scale:** 20,000 active documents, 2–20 concurrent editors per document, and bursty edit traffic. These are estimates to guide the design, not measured production traffic.
+
+**Boundary:** The frontend owns the editing experience and local pending operations. A collaboration backend owns durable document history, authorization, and synchronization rules.
+
+## 04. System diagram
+
+```text
+User typing / keyboard / IME
+          |
+          v
+Editor model (local immediate update)
+          |
+          +---- Pending local operations (outbox)
+          |                  |
+          |                  v
+          |            WebSocket transport
+          |                  |
+          |                  v
+          |       Authenticated collaboration server
+          |                  |
+          |         Document room / sequencing
+          |                  |
+          |          Durable op log + snapshots
+          |                  |
+          +<---- Remote operations + acknowledgements
+          |
+          +---- Presence / cursor awareness (ephemeral)
+```
+
+**Why immediate local edits?** A keypress should not wait for a round trip. The editor applies the change locally, sends an operation, then reconciles acknowledgements and remote edits.
+
+## 05. State ownership
+
+| State                        | Best owner                     | Why                                    |
+| ---------------------------- | ------------------------------ | -------------------------------------- |
+| Current editor document      | Editor engine                  | Fast edits and selection consistency   |
+| Pending local operations     | Collaboration client           | Retry and acknowledgement tracking     |
+| Durable document and history | Server / persistence layer     | Recovery and access control            |
+| Cursor and selection         | Local editor                   | Changes every keystroke                |
+| Other users' cursors         | Presence channel               | Temporary, can expire                  |
+| Document ID and share link   | URL                            | Deep linking                           |
+| User permissions             | Server                         | Must be enforced, not inferred from UI |
+| Save status                  | Derived from pending/ack state | Avoid contradictory flags              |
+
+Do **not** mirror every keystroke into a global Zustand store. Integrate the editor model with the collaboration engine, and expose only small UI selectors to React.
+
+## 06. OT versus CRDT
+
+### Operational Transformation (OT)
+
+OT adjusts concurrent operations against each other. If Maya inserts at position 2 while Ravi inserts at position 5, Ravi's operation may need its position shifted after Maya's edit is accepted.
+
+OT usually relies on a clear transformation protocol and often a central sequencing service. It can be efficient but requires careful transformation rules for every supported operation.
+
+### Conflict-free Replicated Data Types (CRDTs)
+
+CRDTs give operations stable identities and deterministic merge rules so replicas can converge even when operations arrive in different orders. They are attractive for offline-first editing and peer-like synchronization, but introduce metadata, compaction and integration complexity.
+
+| Question                | OT                                                | CRDT                                       |
+| ----------------------- | ------------------------------------------------- | ------------------------------------------ |
+| Typical synchronization | Transform against concurrent edits                | Merge operations using stable identities   |
+| Offline collaboration   | Possible, protocol-dependent                      | Often a natural fit                        |
+| Complexity              | Transformation rules and server revision tracking | Metadata, compaction and document modeling |
+| Rich-text support       | Needs operation-specific rules                    | Needs appropriate rich-text CRDT model     |
+| Recommended decision    | Choose when server sequencing fits                | Choose when offline merge is a priority    |
+
+**Neither is automatically better.** Select based on your editor library, backend contract, offline requirements, and team's operational experience.
+
+## 07. Example: concurrent insertions
+
+Starting text is `CAT`. Maya inserts `R` after `C`; Ravi inserts `S` after `C`. A naive “last full-document save wins” approach drops one insertion.
+
+A collaborative engine must define a deterministic tie-break rule and preserve both edits. One valid merged result is `CRSAT`; another deterministic order is possible. The key guarantee is that **both replicas converge on the same result without losing either operation**.
+
+<CollaborativeEditorLab />
+
+**Try it:** Create two concurrent insertions, deliver them in different orders, and compare both replicas. Then simulate offline edits and reconnect.
+
+## 08. WebSocket protocol and reconnection
+
+```ts
+type ClientOperation = {
+  documentId: string;
+  clientId: string;
+  operationId: string;
+  baseRevision: number;
+  payload: unknown; // validated, editor-specific operation
+};
+
+type ServerAck = {
+  operationId: string;
+  committedRevision: number;
+};
+
+type JoinResponse = {
+  documentId: string;
+  snapshotRevision: number;
+  snapshot: unknown;
+  operationsSinceSnapshot: ClientOperation[];
+};
+```
+
+**Reconnect sequence:** Authenticate, rejoin the document, request changes since the last acknowledged revision, reconcile local pending operations, deduplicate by operation ID, and resume sending. If history is compacted, request a fresh snapshot and use the editor engine's supported rebase/merge procedure.
+
+A plain WebSocket reconnect does not guarantee edits are safely merged.
+
+## 09. Presence is not document history
+
+Cursor positions, user colors, selections and “currently typing” indicators are **ephemeral awareness**. They may be throttled and can expire when a client disconnects. Never require every cursor movement to be written to the durable document log.
+
+For a user with a screen reader, collaborator names and save status should be accessible without announcing every remote keystroke. Provide a concise collaborator list and optional activity summaries.
+
+## 10. Performance and capacity estimates
+
+Assume 10 editors generate 2 operations per second each: **20 operations/second per busy document**. If each operation is broadcast to the other 9 editors, that is approximately **180 outgoing deliveries/second** for that room, before acknowledgements and presence. These estimates are simplified; batching and throttling change actual load.
+
+On the client, batch remote render updates when supported, virtualize large document outlines or side panels, and avoid rebuilding the entire React tree for every operation. Measure input latency, dropped edits, reconnect time and memory growth over long sessions.
+
+## 11. Failure and recovery matrix
+
+| Failure                       | User experience                           | Correct response                       |
+| ----------------------------- | ----------------------------------------- | -------------------------------------- |
+| WebSocket disconnect          | “Offline — changes pending”               | Queue safe local operations            |
+| Duplicate delivery            | No duplicate character                    | Deduplicate operation IDs              |
+| Out-of-order delivery         | No corrupted document                     | Buffer/reconcile using protocol        |
+| Permission revoked            | Editing disabled, draft recovery guidance | Server rejects writes                  |
+| Snapshot too old              | Reconnecting status                       | Load snapshot and rebase pending edits |
+| Large document                | Smooth input                              | Avoid full rerenders                   |
+| Presence lost                 | Collaborator disappears after expiry      | Do not delete document content         |
+| Tab closed with pending edits | Warning where appropriate                 | Persist safe outbox when supported     |
+
+**Security:** Every join and write must be authorized on the server. Revalidate permissions after reconnect. Rate-limit operations and presence, validate payload sizes, sanitize rendered rich text, and avoid exposing private document contents in logs.
+
+## 12. Accessibility and responsive design
+
+The document should remain keyboard-editable, with visible focus, clear collaborator indicators, and readable save states. Do not rely on cursor colors alone. On a 320px viewport, collapse secondary panels and keep the editor full width; no horizontal overflow. Support composition events for international input methods.
+
+## 13. Testing plan
+
+- **Unit:** operation IDs, deterministic merge policy, duplicate suppression, outbox ordering.
+- **Integration:** two editors, concurrent insertions, disconnect/reconnect, permission changes.
+- **Browser:** 320px layout, keyboard navigation, visible pending/synced states, accessible status.
+- **Load:** many users in a room, burst edits, slow receivers, large documents.
+- **Recovery:** refresh while offline, stale snapshot, server restart, expired token.
+
+## 14. Capstone architecture review
+
+Imagine a team proposes: “Store the full document in Zustand, send the entire HTML after every keystroke, overwrite the database row, and use a typing indicator to show collaboration.”
+
+**Review:** This design loses concurrent edits, sends excessive payloads, couples editor input to React renders, and confuses presence with durable document state.
+
+**Better:** Use an editor engine with an OT or CRDT collaboration model, send operations with stable IDs, persist an ordered log and snapshots, keep a retryable local outbox, and handle presence separately.
+
+### Final architecture checklist
+
+1. What does the frontend own versus the backend?
+2. Which operations must be durable, ordered and idempotent?
+3. How do replicas converge after concurrent edits?
+4. How does a client recover after going offline?
+5. How do permissions and privacy remain enforced?
+6. How do you measure responsiveness and data loss?
+7. What does the user see when sync fails?
+
+**Interview answer:** “I would separate the editor model, collaboration transport, presence, and persistence. Local edits render immediately, while operations are synchronized using a proven OT or CRDT protocol. The backend authorizes every document action and persists history and snapshots. Reconnection reconciles pending operations without last-write-wins data loss. Presence stays ephemeral, and I test concurrent edits, offline recovery, accessibility, and performance.”
+
+## Further reading
+
+- [MDN — WebSocket API](https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API)
+- [Yjs documentation](https://docs.yjs.dev/)
+- [W3C — ARIA live regions](https://www.w3.org/WAI/ARIA/apg/)

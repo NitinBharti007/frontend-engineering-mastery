@@ -105,8 +105,10 @@ test("chapter navigation has correct boundaries and no planned dead links", () =
   assert.equal(adjacentChapters("19.28").previous.id, "19.27");
   assert.equal(adjacentChapters("19.28").next.id, "19.29");
   assert.equal(adjacentChapters("19.29").previous.id, "19.28");
-  assert.equal(adjacentChapters("19.29").next, undefined);
-  assert.equal(chaptersForModule(19).length, 29);
+  assert.equal(adjacentChapters("19.29").next.id, "19.30");
+  assert.equal(adjacentChapters("19.30").previous.id, "19.29");
+  assert.equal(adjacentChapters("19.30").next, undefined);
+  assert.equal(chaptersForModule(19).length, 30);
   assert.deepEqual(adjacentChapters("bad"), { previous: undefined, next: undefined });
 });
 

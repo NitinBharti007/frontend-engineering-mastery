@@ -29,6 +29,9 @@ for (const width of [320, 390, 768, 1440]) {
 test("evolution labs pass mobile axe audit", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(chapter);
+  // Wait for the chapter heading before auditing; Next.js may still be streaming
+  // the route when navigation first resolves in a busy CI browser shard.
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });
