@@ -194,6 +194,7 @@ import {
 } from "./social-feed-labs";
 import { MessagingDeliveryLab } from "./messaging-labs";
 import { AnalyticsDashboardLab } from "./analytics-dashboard-lab";
+import { EcommerceCheckoutLab } from "./ecommerce-checkout-lab";
 import { HttpExchangeLab, HttpVersionLab, TcpHandshakeLab, TlsHandshakeLab } from "./http-labs";
 import {
   BrowserRequestLab,
@@ -371,6 +372,7 @@ export const handbookComponents: MDXComponents = {
   FeedCapacityLab,
   MessagingDeliveryLab,
   AnalyticsDashboardLab,
+  EcommerceCheckoutLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
