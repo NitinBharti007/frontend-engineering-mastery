@@ -1,87 +1,81 @@
 "use client";
 
-import { Check, Monitor, Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useRef, useSyncExternalStore } from "react";
 
 const subscribe = () => () => {};
 const clientSnapshot = () => true;
 const serverSnapshot = () => false;
-const options = [
-  { value: "light", label: "Light", Icon: Sun },
-  { value: "dark", label: "Dark", Icon: Moon },
-  { value: "system", label: "System", Icon: Monitor },
-] as const;
 
 export function HeaderThemeToggle() {
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot);
-  const details = useRef<HTMLDetailsElement>(null);
-  const trigger = useRef<HTMLElement>(null);
-  const SelectedIcon = mounted
-    ? (options.find((item) => item.value === theme)?.Icon ?? Monitor)
-    : Monitor;
+  const switching = useRef(false);
+  const isDark = mounted && resolvedTheme === "dark";
 
-  useEffect(() => {
-    function dismiss(event: PointerEvent) {
-      if (event.target instanceof Node && !details.current?.contains(event.target)) {
-        if (details.current) details.current.open = false;
-      }
+  async function toggleTheme(event: React.MouseEvent<HTMLButtonElement>) {
+    if (!mounted || switching.current) return;
+    switching.current = true;
+    const nextTheme = isDark ? "light" : "dark";
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const radius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
+    );
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const root = document.documentElement;
+    const supportsTransition = typeof document.startViewTransition === "function";
+
+    if (reduceMotion || !supportsTransition) {
+      setTheme(nextTheme);
+      switching.current = false;
+      return;
     }
-    document.addEventListener("pointerdown", dismiss);
-    return () => document.removeEventListener("pointerdown", dismiss);
-  }, []);
 
-  function close() {
-    if (details.current) details.current.open = false;
-    trigger.current?.focus({ preventScroll: true });
+    // Keep the new theme on top, revealing it outward from the header button.
+    root.classList.add("theme-reveal-active");
+    try {
+      const transition = document.startViewTransition(() => {
+        setTheme(nextTheme);
+      });
+      await transition.ready;
+      const animation = root.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${radius}px at ${x}px ${y}px)`,
+          ],
+        },
+        {
+          duration: 650,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          pseudoElement: "::view-transition-new(root)",
+        },
+      );
+      await animation.finished;
+      await transition.finished;
+    } catch {
+      // A cancelled view transition should not prevent a future theme change.
+    } finally {
+      root.classList.remove("theme-reveal-active");
+      switching.current = false;
+    }
   }
 
   return (
-    <details
-      ref={details}
-      className="fem-appearance"
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && details.current?.open) {
-          event.preventDefault();
-          close();
-        }
-      }}
-      onBlur={(event) => {
-        // Touch browsers may blur the summary before dispatching an option's click,
-        // without assigning focus to that button. Outside pointerdown is handled above.
-        const next = event.relatedTarget;
-        if (
-          next instanceof HTMLElement &&
-          next !== document.body &&
-          next !== document.documentElement &&
-          !event.currentTarget.contains(next)
-        ) {
-          event.currentTarget.open = false;
-        }
-      }}
+    <button
+      type="button"
+      className="fem-icon-button"
+      aria-label={mounted ? `Switch to ${isDark ? "light" : "dark"} theme` : "Toggle theme"}
+      title={mounted ? `Switch to ${isDark ? "light" : "dark"} theme` : "Toggle theme"}
+      aria-pressed={isDark}
+      disabled={!mounted}
+      onClick={toggleTheme}
     >
-      <summary ref={trigger} className="fem-icon-button" aria-label="Appearance" title="Appearance">
-        <SelectedIcon aria-hidden="true" />
-      </summary>
-      <div className="fem-appearance-panel" role="group" aria-label="Choose appearance">
-        {options.map(({ value, label, Icon }) => (
-          <button
-            key={value}
-            type="button"
-            disabled={!mounted}
-            aria-pressed={mounted && theme === value}
-            onClick={() => {
-              setTheme(value);
-              close();
-            }}
-          >
-            <Icon size={16} aria-hidden="true" />
-            <span>{label}</span>
-            {mounted && theme === value && <Check size={14} aria-hidden="true" />}
-          </button>
-        ))}
-      </div>
-    </details>
+      {isDark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+    </button>
   );
 }
