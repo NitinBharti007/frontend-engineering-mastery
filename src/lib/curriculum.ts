@@ -312,6 +312,13 @@ export const chapters: readonly Chapter[] = [
     title: "Collaborative Editor and Capstone Review",
     minutes: 180,
   },
+  {
+    id: "19.31",
+    moduleId: 19,
+    slug: "complex-forms-and-workflow-systems",
+    title: "Complex Forms and Workflow Systems",
+    minutes: 180,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {
