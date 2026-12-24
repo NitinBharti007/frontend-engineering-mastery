@@ -22,8 +22,10 @@ export function HeaderThemeToggle() {
     const fromDark = document.documentElement.classList.contains("dark");
     const nextTheme = fromDark ? "light" : "dark";
     const rect = event.currentTarget.getBoundingClientRect();
-    const x = rect.left + rect.width / 2;
-    const y = rect.top + rect.height / 2;
+    // The view-transition snapshot uses viewport coordinates. Anchor its circle
+    // to the actual button center, including on scrolled/mobile layouts.
+    const x = Math.max(0, Math.min(window.innerWidth, rect.left + rect.width / 2));
+    const y = Math.max(0, Math.min(window.innerHeight, rect.top + rect.height / 2));
     const radius = Math.hypot(
       Math.max(x, window.innerWidth - x),
       Math.max(y, window.innerHeight - y),
@@ -53,9 +55,9 @@ export function HeaderThemeToggle() {
             : [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`],
         },
         {
-          duration: 650,
+          duration: 850,
           fill: "forwards",
-          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          easing: "cubic-bezier(0.45, 0, 0.55, 1)",
           pseudoElement: fromDark ? "::view-transition-old(root)" : "::view-transition-new(root)",
         },
       );
