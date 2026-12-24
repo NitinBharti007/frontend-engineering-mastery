@@ -132,14 +132,14 @@ Use `AbortController` to stop active requests when pausing. But cancelling a req
 
 Use bounded exponential backoff with jitter for transient 429/5xx failures. Respect `Retry-After` when provided. Do not blindly retry 401, 403, invalid checksums, or expired sessions without first resolving the underlying problem.
 
-| Situation | Correct behavior |
-| --- | --- |
-| Wi-Fi drops mid-chunk | Retry missing part after reconciling server receipts |
-| Signed URL expires | Obtain a fresh authorized URL |
-| File changes locally | Require revalidation or a fresh session |
-| User cancels | Abort requests and ask server to release temporary parts |
-| Finalization fails | Keep recoverable session; do not show file as complete |
-| Duplicate part retry | Server deduplicates by session and part number |
+| Situation             | Correct behavior                                         |
+| --------------------- | -------------------------------------------------------- |
+| Wi-Fi drops mid-chunk | Retry missing part after reconciling server receipts     |
+| Signed URL expires    | Obtain a fresh authorized URL                            |
+| File changes locally  | Require revalidation or a fresh session                  |
+| User cancels          | Abort requests and ask server to release temporary parts |
+| Finalization fails    | Keep recoverable session; do not show file as complete   |
+| Duplicate part retry  | Server deduplicates by session and part number           |
 
 ## 10. Download architecture
 
