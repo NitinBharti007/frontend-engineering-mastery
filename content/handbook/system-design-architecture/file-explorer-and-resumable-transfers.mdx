@@ -1,0 +1,195 @@
+---
+title: File Explorer and Resumable Transfers
+description: Design a responsive file explorer with lazy-loaded trees, safe file operations, chunked uploads, retries, and durable resume support.
+---
+
+## 01. Scenario: build a reliable cloud file explorer
+
+Imagine TaskSpace Drive, where teams browse folders, search documents, rename files, and upload multi-gigabyte videos. A user starts an upload on unreliable Wi-Fi, loses connection at 80%, and returns later. The app should resume instead of starting over.
+
+This is not just a file picker. It is a system with **hierarchical data**, **permissions**, **network transfer state**, and **failure recovery**.
+
+**Functional requirements:** list folders, navigate breadcrumbs, create and rename folders, move and delete files, search, upload and download, show progress, pause and resume uploads.
+
+**Non-functional requirements:** keyboard accessibility, mobile usability, no cross-workspace data leakage, efficient rendering, safe retries, reliable integrity checks, and clear failure states.
+
+## 02. Model files and folders separately from the UI tree
+
+```ts
+type FileNode = {
+  id: string;
+  workspaceId: string;
+  parentId: string | null;
+  name: string;
+  kind: "file" | "folder";
+  sizeBytes?: number;
+  version: number;
+  updatedAt: string;
+};
+type FolderPage = {
+  items: FileNode[];
+  nextCursor: string | null;
+};
+```
+
+Store nodes by stable ID, not by their full path. Renaming a parent folder should not force a rewrite of every descendant's frontend identity. A folder's children can be loaded on demand using `parentId` and a cursor.
+
+**Real-life analogy:** a library catalog identifies each book by a stable catalog number. Moving a book to another shelf changes its location, not its identity.
+
+## 03. Lazy loading and navigation state
+
+A workspace may contain millions of files, but the user typically sees only one folder at a time. Fetch the visible folder's first page and load more as needed.
+
+```ts
+const folderKey = (workspaceId: string, parentId: string | null) =>
+  ["workspace", workspaceId, "folder", parentId] as const;
+```
+
+The URL can contain `/w/:workspaceId/files/:folderId`. The server must verify the authenticated user's workspace membership and that the folder belongs to that workspace. A URL ID is never authorization.
+
+Breadcrumbs should be generated from verified ancestors, not from blindly trusting user-supplied paths. Preserve focus when navigating and provide clear loading, empty, and permission-denied states.
+
+## 04. Tree versus flat list: choose the right interaction
+
+A desktop explorer may show a collapsible sidebar tree and a file list. On narrow screens, use a single-column folder list with breadcrumbs rather than squeezing a three-pane desktop layout into 320px.
+
+Tree items need keyboard navigation, correct expanded states, and focus management. A plain folder list with links is often simpler and more accessible for an MVP.
+
+Use virtualization only when visible lists become genuinely large. A virtualized tree must still handle keyboard focus, dynamic row heights, and off-screen items.
+
+## 05. Upload architecture: the two phases
+
+```text
+Select local file
+      |
+POST /uploads -> session ID, chunk size, signed upload URLs
+      |
+Upload chunks (possibly parallel)
+      |
+Server records acknowledged chunks
+      |
+POST /uploads/:id/complete
+      |
+Server verifies size, checksum, permissions, and storage object
+      |
+File metadata becomes visible in explorer
+```
+
+**Do not** mark a file as uploaded merely because the browser sent the final byte. Finalization and integrity verification must succeed first.
+
+For object storage, the backend may issue short-lived signed URLs. The frontend must not receive permanent storage credentials.
+
+## 06. Chunk sizing and capacity estimation
+
+Suppose a 1.5 GiB file is split into 6 MiB chunks:
+
+```text
+1.5 GiB = 1.5 × 1024 MiB = 1536 MiB
+Number of chunks = 1536 / 6 = 256
+```
+
+A larger chunk reduces request overhead but increases the amount retransmitted after failure. A smaller chunk improves retry granularity but adds requests and metadata. Start with a measured default and adjust based on backend limits, network conditions, and storage provider requirements.
+
+With 3 parallel chunks of 6 MiB, the client can have roughly 18 MiB of upload data in flight, excluding buffers and runtime overhead. Limit concurrency to avoid overwhelming slow devices.
+
+## 07. Interactive lab: acknowledge, fail, and resume
+
+<ResumableTransferLab />
+
+**Try this sequence:** upload chunk 1, acknowledge it, then start chunk 2 and simulate a network failure. The confirmed count stays at 1. Select offline mode and notice that new uploads are disabled. Reconnect and retry chunk 2. Once the server acknowledges it, progress advances.
+
+**What happens?** The browser tracks progress for feedback, but only server receipts represent durable progress. A reconnect should query the server's upload-session status rather than assume all locally sent bytes were saved.
+
+## 08. Resume protocol and idempotency
+
+```ts
+type UploadSession = {
+  id: string;
+  fileName: string;
+  totalBytes: number;
+  chunkBytes: number;
+  confirmedParts: number[];
+  expiresAt: string;
+  status: "active" | "finalizing" | "complete" | "expired";
+};
+```
+
+A robust resume flow is:
+
+1. Persist the upload session ID and non-secret file fingerprint locally.
+2. On reconnect, fetch the session status from the backend.
+3. Verify that the selected local file matches the expected file metadata or fingerprint.
+4. Retry only missing chunks using stable part numbers.
+5. Finalize once every part is acknowledged, then verify the server's result.
+
+A retry should be **idempotent**: uploading the same chunk again must not create a duplicate file or corrupt its position. Use a session ID and part number as stable identifiers.
+
+A browser may not retain permission to read the local file after a full reload. The user might need to reselect it; never promise background resume without the required browser capabilities and permissions.
+
+## 09. Cancellation, pause, and failure handling
+
+Use `AbortController` to stop active requests when pausing. But cancelling a request does not guarantee the server did not receive the bytes. After resuming, ask the server which chunks were committed.
+
+Use bounded exponential backoff with jitter for transient 429/5xx failures. Respect `Retry-After` when provided. Do not blindly retry 401, 403, invalid checksums, or expired sessions without first resolving the underlying problem.
+
+| Situation | Correct behavior |
+| --- | --- |
+| Wi-Fi drops mid-chunk | Retry missing part after reconciling server receipts |
+| Signed URL expires | Obtain a fresh authorized URL |
+| File changes locally | Require revalidation or a fresh session |
+| User cancels | Abort requests and ask server to release temporary parts |
+| Finalization fails | Keep recoverable session; do not show file as complete |
+| Duplicate part retry | Server deduplicates by session and part number |
+
+## 10. Download architecture
+
+For large downloads, prefer a signed, short-lived download URL or a server endpoint supporting HTTP range requests. Range requests can enable partial retrieval and resume, but browser download behavior and file-saving permissions vary.
+
+Always authorize the file before issuing the URL. Avoid exposing permanent public object URLs for private workspace content.
+
+## 11. File operations and concurrency
+
+Renaming and moving a file are server mutations. Use optimistic UI carefully, but roll back on permission failure or version conflict. A move should reject cycles, such as moving folder A into its own descendant.
+
+For a delete action, decide whether the product supports soft delete, undo, or permanent deletion. A trash feature requires a clear retention policy and permission model.
+
+Two users renaming the same file should not silently overwrite each other. Include an expected version and handle a conflict by refetching the canonical metadata.
+
+## 12. Cache, search, and consistency
+
+TanStack Query owns folder pages, search results, and file metadata. Invalidate affected source and destination folders after moves. Search is server-driven for large repositories; use debounced input and include filters in the URL.
+
+Avoid duplicating entire folder trees in Zustand. Local state is suitable for selection, open menus, and in-progress upload controls. Persist only what is necessary for safe resume, not sensitive signed URLs.
+
+## 13. Security and observability
+
+Validate file type and size on the server. Sanitize displayed filenames, prevent path traversal, enforce per-workspace quotas, and scan uploads if the product requires it. Signed upload URLs should be scoped to one session and expire quickly.
+
+Track upload completion rate, retry count, checksum mismatch, resume success, average transfer throughput, and time spent finalizing. Measure separately for mobile and desktop networks.
+
+## 14. Architecture trade-offs and common mistakes
+
+**MVP:** folder-by-folder pagination, accessible file lists, one upload at a time, and a reliable resumable protocol.
+
+**At scale:** concurrent multipart uploads, background status reconciliation, search indexing, virtualization, and observability.
+
+**Common mistakes:** treating a full file path as immutable identity; rendering an entire recursive tree; equating browser progress with server confirmation; storing long-lived signed URLs; retrying a failed upload from byte zero; forgetting tenant authorization.
+
+## 15. Practice assessment and revision
+
+1. Design `FileNode` and a paginated folder response.
+2. Explain why IDs are safer than paths for file identity.
+3. Calculate chunks for a 2 GiB file using 8 MiB parts.
+4. Trace a failed chunk and a safe reconnect.
+5. Explain why server receipts matter more than browser progress.
+6. Design a permission-safe file move across folders.
+7. Describe how you would test a 320px explorer and keyboard navigation.
+
+**Revision summary:** lazy-load folders, keep stable identities, separate upload progress from durable acknowledgment, resume from server receipts, make retries idempotent, and enforce workspace permissions on every operation.
+
+## Further reading
+
+- [MDN: Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API)
+- [MDN: AbortController](https://developer.mozilla.org/en-US/docs/Web/API/AbortController)
+- [MDN: HTTP Range requests](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Range_requests)
+- [TanStack Query: Query Keys](https://tanstack.com/query/latest/docs/framework/react/guides/query-keys)
