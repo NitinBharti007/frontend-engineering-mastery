@@ -28,10 +28,6 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Temporary formatting diagnostics
-        run: |
-          pnpm exec prettier --write content/handbook/system-design-architecture/high-level-architecture-and-production-capstone.mdx src/components/learning/architecture-tradeoff-lab.tsx tests/e2e/architecture-tradeoff.spec.ts
-          git diff -- content/handbook/system-design-architecture/high-level-architecture-and-production-capstone.mdx src/components/learning/architecture-tradeoff-lab.tsx tests/e2e/architecture-tradeoff.spec.ts
       - name: Verify formatting
         run: pnpm format:check
       - run: pnpm lint
