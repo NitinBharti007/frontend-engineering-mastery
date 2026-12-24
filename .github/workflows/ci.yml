@@ -28,10 +28,6 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Print exact formatting diff
-        run: |
-          pnpm exec prettier --write src/components/layout/header-theme-toggle.tsx
-          git diff -- src/components/layout/header-theme-toggle.tsx
       - name: Verify formatting
         run: pnpm format:check
       - run: pnpm lint
