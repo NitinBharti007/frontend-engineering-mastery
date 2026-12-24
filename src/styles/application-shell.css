@@ -1014,29 +1014,48 @@ html.theme-reveal-active *::after {
   transition: none !important;
 }
 
-/* Dark expands from the button; switching back collapses the dark layer inward. */
+/* Animate the view-transition snapshots immediately, with no unmasked dark frame. */
+@keyframes fem-theme-expand {
+  from {
+    clip-path: circle(0px at var(--theme-reveal-x) var(--theme-reveal-y));
+  }
+  to {
+    clip-path: circle(var(--theme-reveal-radius) at var(--theme-reveal-x) var(--theme-reveal-y));
+  }
+}
+
+@keyframes fem-theme-contract {
+  from {
+    clip-path: circle(var(--theme-reveal-radius) at var(--theme-reveal-x) var(--theme-reveal-y));
+  }
+  to {
+    clip-path: circle(0px at var(--theme-reveal-x) var(--theme-reveal-y));
+  }
+}
+
 @supports (view-transition-name: root) {
   html.theme-reveal-active::view-transition-old(root),
   html.theme-reveal-active::view-transition-new(root) {
     animation: none;
     mix-blend-mode: normal;
   }
-  html.theme-reveal-active::view-transition-new(root) {
-    z-index: 1;
-    /* Mask the incoming dark snapshot before JavaScript starts its animation. */
-    clip-path: circle(0px at var(--theme-reveal-x) var(--theme-reveal-y));
-  }
+
   html.theme-reveal-active::view-transition-old(root) {
     z-index: 0;
   }
+
+  html.theme-reveal-active::view-transition-new(root) {
+    z-index: 1;
+    animation: fem-theme-expand 850ms cubic-bezier(0.45, 0, 0.55, 1) both;
+  }
+
   html.theme-reveal-active.theme-reveal-reverse::view-transition-old(root) {
     z-index: 1;
-    clip-path: circle(
-      var(--theme-reveal-radius) at var(--theme-reveal-x) var(--theme-reveal-y)
-    );
+    animation: fem-theme-contract 850ms cubic-bezier(0.45, 0, 0.55, 1) both;
   }
+
   html.theme-reveal-active.theme-reveal-reverse::view-transition-new(root) {
     z-index: 0;
-    clip-path: none;
+    animation: none;
   }
 }
