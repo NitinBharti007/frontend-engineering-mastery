@@ -39,9 +39,8 @@ export function BrowserInteropLab() {
     >
       <h3>Interactive lab: a third-party widget sends a message</h3>
       <p>
-        A parent page embeds a booking widget. The widget asks the parent to
-        resize its frame. Inspect what happens when the origin or payload is
-        untrusted.
+        A parent page embeds a booking widget. The widget asks the parent to resize its frame.
+        Inspect what happens when the origin or payload is untrusted.
       </p>
       <div>
         <label htmlFor="widget-trusted-origin">Trusted origin</label>
@@ -50,12 +49,8 @@ export function BrowserInteropLab() {
           value={trustedOrigin}
           onChange={(event) => setTrustedOrigin(event.target.value)}
         >
-          <option value="https://widgets.example">
-            https://widgets.example
-          </option>
-          <option value="https://booking.example">
-            https://booking.example
-          </option>
+          <option value="https://widgets.example">https://widgets.example</option>
+          <option value="https://booking.example">https://booking.example</option>
         </select>
         <label htmlFor="widget-incoming-origin">Incoming message origin</label>
         <select
@@ -63,23 +58,15 @@ export function BrowserInteropLab() {
           value={incomingOrigin}
           onChange={(event) => setIncomingOrigin(event.target.value)}
         >
-          <option value="https://widgets.example">
-            https://widgets.example
-          </option>
-          <option value="https://booking.example">
-            https://booking.example
-          </option>
-          <option value="https://attacker.example">
-            https://attacker.example
-          </option>
+          <option value="https://widgets.example">https://widgets.example</option>
+          <option value="https://booking.example">https://booking.example</option>
+          <option value="https://attacker.example">https://attacker.example</option>
         </select>
         <label htmlFor="widget-message-type">Message type</label>
         <select
           id="widget-message-type"
           value={messageType}
-          onChange={(event) =>
-            setMessageType(event.target.value as Message["type"])
-          }
+          onChange={(event) => setMessageType(event.target.value as Message["type"])}
         >
           <option value="widget:resize">widget:resize</option>
           <option value="widget:ready">widget:ready</option>
@@ -113,14 +100,13 @@ export function BrowserInteropLab() {
         <strong>Embedded widget preview</strong>
         <p>Approved frame height: {acceptedHeight}px</p>
         <p>
-          This preview is simulated. It does not create a real cross-origin
-          iframe or send browser messages.
+          This preview is simulated. It does not create a real cross-origin iframe or send browser
+          messages.
         </p>
       </div>
       <p>
-        <strong>What changed?</strong> A trusted, valid resize changes the
-        approved height. An unexpected origin or invalid height leaves the
-        existing layout unchanged.
+        <strong>What changed?</strong> A trusted, valid resize changes the approved height. An
+        unexpected origin or invalid height leaves the existing layout unchanged.
       </p>
     </section>
   );
