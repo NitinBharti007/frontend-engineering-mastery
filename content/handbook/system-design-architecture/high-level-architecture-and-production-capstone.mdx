@@ -28,13 +28,13 @@ For this exercise, assume **25,000 daily active users**, **2,000 peak concurrent
 
 ## 03. Functional and non-functional requirement matrix
 
-| User action | Expected behavior | Failure behavior |
-| --- | --- | --- |
-| Open a project | Show current tasks and membership-scoped data | Explain permission denial without exposing other tenants |
-| Move a task | Optimistic feedback, then server confirmation | Roll back and reconcile version conflicts |
-| Upload a large file | Chunked progress and resume | Retry missing chunks without restarting confirmed parts |
-| Stream an AI answer | Display partial output with Stop control | Keep partial answer marked incomplete |
-| Switch workspace | Show new workspace context and data | Never display previous tenant's data under the new heading |
+| User action         | Expected behavior                             | Failure behavior                                           |
+| ------------------- | --------------------------------------------- | ---------------------------------------------------------- |
+| Open a project      | Show current tasks and membership-scoped data | Explain permission denial without exposing other tenants   |
+| Move a task         | Optimistic feedback, then server confirmation | Roll back and reconcile version conflicts                  |
+| Upload a large file | Chunked progress and resume                   | Retry missing chunks without restarting confirmed parts    |
+| Stream an AI answer | Display partial output with Stop control      | Keep partial answer marked incomplete                      |
+| Switch workspace    | Show new workspace context and data           | Never display previous tenant's data under the new heading |
 
 A design is not complete until the failure column is credible.
 
@@ -157,13 +157,13 @@ Always label assumptions, units, peak factors, and where measurement is needed.
 
 Define budgets for key journeys rather than a single global performance score. Example targets for the exercise:
 
-| Journey | Target | Measurement |
-| --- | --- | --- |
-| Initial navigation | LCP at or below 2.5 s | Real-user mobile data |
-| Interaction responsiveness | INP at or below 200 ms | Real-user field data |
-| Layout stability | CLS at or below 0.1 | Real-user field data |
-| Task move feedback | Visible response within 100 ms | Client interaction tracing |
-| Chat first token | p95 under 3 s | Server and browser traces |
+| Journey                    | Target                         | Measurement                |
+| -------------------------- | ------------------------------ | -------------------------- |
+| Initial navigation         | LCP at or below 2.5 s          | Real-user mobile data      |
+| Interaction responsiveness | INP at or below 200 ms         | Real-user field data       |
+| Layout stability           | CLS at or below 0.1            | Real-user field data       |
+| Task move feedback         | Visible response within 100 ms | Client interaction tracing |
+| Chat first token           | p95 under 3 s                  | Server and browser traces  |
 
 These are proposed targets, not claims about current production performance. Lighthouse lab results are useful regression signals but cannot replace real-user monitoring.
 
@@ -187,14 +187,14 @@ Prevent duplicate side effects with idempotency keys where needed. Use CSRF defe
 
 ## 13. Reliability and failure recovery
 
-| Incident | User experience | Engineering response |
-| --- | --- | --- |
-| Project API unavailable | Show retry and cached data when safe | Alert, trace errors, restore service |
-| Task version conflict | Explain conflict and show canonical state | Inspect concurrency metrics |
-| Workspace membership revoked | Stop sensitive actions | Invalidate tenant caches and enforce server denial |
-| Upload interrupted | Resume confirmed parts | Reconcile upload-session receipts |
-| AI stream drops | Mark partial output failed | Reconcile request status before retry |
-| New deployment causes errors | Gracefully degrade | Roll back or disable feature flag |
+| Incident                     | User experience                           | Engineering response                               |
+| ---------------------------- | ----------------------------------------- | -------------------------------------------------- |
+| Project API unavailable      | Show retry and cached data when safe      | Alert, trace errors, restore service               |
+| Task version conflict        | Explain conflict and show canonical state | Inspect concurrency metrics                        |
+| Workspace membership revoked | Stop sensitive actions                    | Invalidate tenant caches and enforce server denial |
+| Upload interrupted           | Resume confirmed parts                    | Reconcile upload-session receipts                  |
+| AI stream drops              | Mark partial output failed                | Reconcile request status before retry              |
+| New deployment causes errors | Gracefully degrade                        | Roll back or disable feature flag                  |
 
 Error boundaries should isolate failures to affected sections where possible. Avoid swallowing errors and silently showing stale success states.
 
