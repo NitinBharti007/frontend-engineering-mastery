@@ -52,11 +52,15 @@ export function HeaderThemeToggle() {
         },
         {
           duration: 650,
+          fill: "forwards",
           easing: "cubic-bezier(0.22, 1, 0.36, 1)",
           pseudoElement: isDark ? "::view-transition-old(root)" : "::view-transition-new(root)",
         },
       );
+      // Keep the final clipping frame until the view-transition snapshots disappear.
+      // Without fill: forwards, the outgoing dark snapshot briefly returns to full size.
       await animation.finished;
+      transition.skipTransition();
       await transition.finished;
     } catch {
       // A cancelled view transition should not prevent a future theme change.
