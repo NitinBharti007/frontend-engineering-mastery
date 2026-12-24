@@ -1,0 +1,187 @@
+---
+title: Collaborative Task Board
+description: Design a collaborative Kanban board with accessible task movement, optimistic updates, ordering, realtime synchronization, and conflict recovery.
+---
+
+## 01. Scenario and scope
+
+A product team needs a Kanban board with **To do**, **In progress**, and **Done** columns. Users can create cards, move them, reorder them, assign people, and see teammates' changes without refreshing. The system must behave predictably on slow networks and small screens.
+
+**Functional requirements:** list boards and tasks; create, edit, assign, move, and reorder tasks; support keyboard operation; display remote changes; handle concurrent edits.
+
+**Non-functional requirements:** responsive at 320px, accessible controls, resilient retries, correct permissions, low perceived latency, and consistent task order across clients.
+
+Do not start with a drag-and-drop library. Start with the data model and mutation contract.
+
+## 02. Data model and ownership
+
+```ts
+type ColumnId = "todo" | "doing" | "done";
+
+type Task = {
+  id: string;
+  boardId: string;
+  title: string;
+  columnId: ColumnId;
+  rank: string;
+  version: number;
+  updatedAt: string;
+};
+
+type MoveTaskInput = {
+  taskId: string;
+  toColumnId: ColumnId;
+  beforeTaskId?: string;
+  expectedVersion: number;
+  mutationId: string;
+};
+```
+
+A **stable task ID** identifies the entity. A **column ID** describes its location. A **rank** describes its order within a column. A **version** supports concurrency checks. A **mutation ID** helps the backend deduplicate retries.
+
+TanStack Query owns server snapshots and mutation state. Local component state owns drag previews, keyboard focus, and open menus. The URL owns board ID and shareable filters. Avoid duplicating all query data into a global Zustand store.
+
+## 03. Data flow: move a card
+
+```text
+User moves task
+    |
+Client validates destination and permission hint
+    |
+Optimistic update in query cache
+    |
+PATCH /boards/:boardId/tasks/:taskId/move
+    |                       |
+  success               failure / 409
+    |                       |
+Commit server snapshot   Roll back / refetch / explain conflict
+    |
+Realtime event reaches other clients
+```
+
+The backend is authoritative. Frontend permissions are only usability hints; every write must be authorized on the server.
+
+## 04. Interactive lab: simulate optimistic updates
+
+<TaskBoardLab />
+
+**Try this:** move **Design search** to **In progress**. It appears there immediately, before confirmation. Click **Confirm server response** to increase the version. Move it again, select the conflict checkbox, and confirm: the simulated server rejects the stale version and the card returns to its previous column.
+
+**What did we learn?** Optimistic UI improves perceived speed, but it requires a rollback strategy. A rejected mutation is not success, even if the card briefly appeared in the destination.
+
+## 05. Query cache mutation and rollback
+
+```ts
+const mutation = useMutation({
+  mutationFn: moveTask,
+  onMutate: async (input) => {
+    await queryClient.cancelQueries({ queryKey: ["board", input.boardId] });
+    const previous = queryClient.getQueryData<Board>(["board", input.boardId]);
+    queryClient.setQueryData<Board>(["board", input.boardId], (board) =>
+      board ? moveTaskInBoard(board, input) : board,
+    );
+    return { previous };
+  },
+  onError: (_error, input, context) => {
+    if (context?.previous) {
+      queryClient.setQueryData(["board", input.boardId], context.previous);
+    }
+  },
+  onSettled: (_result, _error, input) => {
+    queryClient.invalidateQueries({ queryKey: ["board", input.boardId] });
+  },
+});
+```
+
+Here `moveTaskInBoard` is a pure immutable helper. It must preserve unchanged task references. If multiple optimistic moves can overlap, a simple snapshot rollback can erase a later successful edit. Serialize moves for the same task, or use a mutation queue and reconcile by mutation ID.
+
+## 06. Ordering without renumbering every card
+
+A naive array-index strategy renumbers many tasks on every drag. That creates unnecessary writes and conflicts.
+
+A **fractional ranking** approach assigns sortable ranks between neighbors. For example, if ranks are 100 and 200, a card can be inserted at 150. In real systems, use a robust ranking algorithm rather than floating-point arithmetic forever; precision and rank collisions need periodic rebalancing.
+
+Server ordering must be deterministic: sort by rank, then stable ID as a tie-breaker. If two users insert into the same gap, the server resolves the collision and publishes the canonical order.
+
+## 07. Realtime events and reconnects
+
+Use WebSocket or server-sent events to notify clients of board changes. A typical event includes `boardId`, `taskId`, `version`, `mutationId`, and the changed fields.
+
+A client should ignore events older than its current entity version. If it misses events during disconnection, it must refetch a canonical snapshot. Realtime transport is an **update signal**, not a replacement for an authoritative API.
+
+**Example:** Alice moves task A to Done while Bob is offline. Bob reconnects; his stale task must not overwrite Alice's newer version.
+
+## 08. Conflicts and concurrency control
+
+Use optimistic concurrency:
+
+```http
+PATCH /boards/b1/tasks/t1/move
+If-Match: "7"
+Content-Type: application/json
+
+{"toColumnId":"done","beforeTaskId":"t8","mutationId":"m42"}
+```
+
+The server checks version 7 and either applies the change atomically or returns **409 Conflict** (or **412 Precondition Failed** for an HTTP conditional request). The client refetches and explains that the task changed.
+
+**Do not silently last-write-wins** when a move could overwrite important teammate work. For harmless preferences, last-write-wins may be acceptable; for task assignments and workflow state, use domain-specific resolution.
+
+## 09. Drag-and-drop, keyboard, and touch
+
+Pointer dragging is optional enhancement, not the only interaction. Provide a **Move to** menu or buttons that work with keyboard and screen readers. After moving a card, preserve or restore focus and announce the new column.
+
+On touch screens, avoid accidental drags during vertical scrolling. A clear drag handle, activation threshold, and non-drag fallback help. At 320px, show a horizontally scrollable board or stacked columns with readable card content; never clip controls.
+
+## 10. Failure modes and safeguards
+
+| Failure | User experience | System response |
+| --- | --- | --- |
+| Network timeout | Move appears pending | Retry safely with same mutation ID |
+| 403 permission change | Move rejected | Roll back and show permission message |
+| 409 version conflict | Another edit won | Refetch, show latest state, offer retry |
+| Duplicate realtime event | No duplicate cards | Deduplicate by task ID and version |
+| Reconnect after outage | Board may be stale | Fetch canonical board snapshot |
+| Two simultaneous moves | Order is uncertain | Serialize per-task mutations or reconcile |
+
+Avoid promising a task was saved until the backend confirms. Show a distinct pending state when needed.
+
+## 11. Capacity and performance
+
+For 10,000 tasks, rendering every card at once is expensive. Fetch tasks per board or column, use pagination where appropriate, and virtualize long columns if measurements justify it.
+
+Keep normalized entities keyed by ID. Use stable keys in React. Avoid rerendering the whole board on each pointer movement; transient drag coordinates belong in local interaction state.
+
+A rough load example: 2,000 concurrent viewers receiving 2 events per second means up to 4,000 event deliveries per second, before fan-out overhead. Estimate the number of active boards and subscribers, not only total registered users.
+
+## 12. Security and observability
+
+Authorize board membership and task mutations on the server. Validate destination column and rank. Rate-limit mutation endpoints. Do not trust client-supplied versions or mutation IDs as authorization.
+
+Measure mutation latency, 409 conflict rate, reconnect frequency, failed moves, rollback count, and long tasks during drag. These signals distinguish poor connectivity from actual concurrency design problems.
+
+## 13. Architecture trade-offs
+
+**Simple MVP:** HTTP mutations, TanStack Query cache, polling on focus, and accessible move menus.
+
+**Growing team:** add realtime updates, per-task mutation queues, fractional ranks, conflict handling, and more detailed telemetry.
+
+**Avoid:** using a WebSocket as the only source of truth, deep-cloning every task on pointer movement, storing all API responses in Zustand, or assuming drag-and-drop implies accessible keyboard support.
+
+## 14. Practice and revision
+
+1. Model a task with a stable ID, rank, and version. Explain each field.
+2. Trace an optimistic move that fails with 409. What must the UI show?
+3. Explain why overlapping optimistic mutations make snapshot rollback tricky.
+4. Compare fractional ranks with integer indices for frequent reordering.
+5. Design a keyboard-only move flow for a 320px mobile board.
+6. Explain how a reconnecting client catches up after missed events.
+
+**Revision summary:** model identity, ordering, and versioning separately; use the server as authority; provide optimistic feedback with rollback; make movement accessible without dragging; reconcile realtime changes safely.
+
+## Further reading
+
+- [TanStack Query: Optimistic updates](https://tanstack.com/query/latest/docs/framework/react/guides/optimistic-updates)
+- [MDN: HTTP conditional requests](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Conditional_requests)
+- [WAI-ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/)
+- [React: Choosing the state structure](https://react.dev/learn/choosing-the-state-structure)
