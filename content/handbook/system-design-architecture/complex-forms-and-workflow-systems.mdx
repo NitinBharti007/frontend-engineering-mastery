@@ -19,13 +19,13 @@ A form is not simply a collection of inputs. It is a **small workflow system**: 
 
 **Constraints:** draft data is not proof of a completed application; the backend must validate permissions and business rules again.
 
-| Concern | Source of truth | Why |
-| --- | --- | --- |
-| Current input while typing | Form state | Fast feedback without network calls |
-| Current step | Local workflow state or route | Controls which fields are visible |
-| Draft saved remotely | Backend plus query cache | Survives reload and device changes |
-| Submission status | Backend response | Prevents false success |
-| Selected plan in shareable link | URL, when appropriate | Supports deep links without exposing private fields |
+| Concern                         | Source of truth               | Why                                                 |
+| ------------------------------- | ----------------------------- | --------------------------------------------------- |
+| Current input while typing      | Form state                    | Fast feedback without network calls                 |
+| Current step                    | Local workflow state or route | Controls which fields are visible                   |
+| Draft saved remotely            | Backend plus query cache      | Survives reload and device changes                  |
+| Submission status               | Backend response              | Prevents false success                              |
+| Selected plan in shareable link | URL, when appropriate         | Supports deep links without exposing private fields |
 
 Avoid copying every field into Zustand just because the application already uses Zustand. A form library such as React Hook Form can own field state; TanStack Query can own remote draft fetching and mutations.
 
@@ -101,12 +101,12 @@ Autosave is a network protocol, not merely a `setTimeout`.
 
 Consider this timeline:
 
-| Time | Event |
-| --- | --- |
-| 0 ms | User types “Acme”; save A starts |
+| Time   | Event                                 |
+| ------ | ------------------------------------- |
+| 0 ms   | User types “Acme”; save A starts      |
 | 200 ms | User types “Acme Labs”; save B starts |
-| 450 ms | Save B completes |
-| 800 ms | Save A completes late |
+| 450 ms | Save B completes                      |
+| 800 ms | Save A completes late                 |
 
 If the server blindly accepts the last request to arrive, the older “Acme” can overwrite “Acme Labs”.
 
@@ -183,14 +183,14 @@ A component renders the experience; the schema checks shape; API adapters map DT
 
 ## 11. Trade-offs and mistakes
 
-| Choice | Benefit | Cost |
-| --- | --- | --- |
-| One giant component | Quick prototype | Hard to test, fragile conditional logic |
-| Step components + shared form context | Clear boundaries | Requires thoughtful data ownership |
-| Autosave every keystroke | Frequent persistence | Excess requests and ordering risks |
-| Debounced, versioned autosave | Efficient and conflict-aware | More lifecycle handling |
-| Local-only draft | Very simple | Lost on refresh/device switch |
-| Server draft | Recoverable | Authentication and conflict handling |
+| Choice                                | Benefit                      | Cost                                    |
+| ------------------------------------- | ---------------------------- | --------------------------------------- |
+| One giant component                   | Quick prototype              | Hard to test, fragile conditional logic |
+| Step components + shared form context | Clear boundaries             | Requires thoughtful data ownership      |
+| Autosave every keystroke              | Frequent persistence         | Excess requests and ordering risks      |
+| Debounced, versioned autosave         | Efficient and conflict-aware | More lifecycle handling                 |
+| Local-only draft                      | Very simple                  | Lost on refresh/device switch           |
+| Server draft                          | Recoverable                  | Authentication and conflict handling    |
 
 **Common mistakes:** trusting client validation, showing success before server confirmation, storing every input globally, clearing all fields on a network error, and treating debounce as a concurrency guarantee.
 
