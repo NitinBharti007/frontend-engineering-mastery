@@ -1023,14 +1023,20 @@ html.theme-reveal-active *::after {
   }
   html.theme-reveal-active::view-transition-new(root) {
     z-index: 1;
+    /* Mask the incoming dark snapshot before JavaScript starts its animation. */
+    clip-path: circle(0px at var(--theme-reveal-x) var(--theme-reveal-y));
   }
   html.theme-reveal-active::view-transition-old(root) {
     z-index: 0;
   }
   html.theme-reveal-active.theme-reveal-reverse::view-transition-old(root) {
     z-index: 1;
+    clip-path: circle(
+      var(--theme-reveal-radius) at var(--theme-reveal-x) var(--theme-reveal-y)
+    );
   }
   html.theme-reveal-active.theme-reveal-reverse::view-transition-new(root) {
     z-index: 0;
+    clip-path: none;
   }
 }
