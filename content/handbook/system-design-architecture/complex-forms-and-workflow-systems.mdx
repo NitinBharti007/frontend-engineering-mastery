@@ -1,0 +1,213 @@
+---
+title: Complex Forms and Workflow Systems
+description: Design multi-step forms, validation, drafts, autosave, server errors, and reliable workflow transitions with accessible React interfaces.
+---
+
+## 01. Story: the form that takes twenty minutes
+
+Imagine a company onboarding flow. A user enters contact information, chooses a plan, invites colleagues, reviews the details, and submits. They may leave halfway through, lose their connection, or discover that the email is already registered.
+
+A form is not simply a collection of inputs. It is a **small workflow system**: the user progresses through states, rules change depending on earlier answers, and the server remains the final authority.
+
+**The design question:** How can we make the flow recoverable and predictable without creating a giant global state store?
+
+## 02. Requirements before components
+
+**Functional requirements:** collect identity and plan information, conditionally show team seats, validate each step, allow backward navigation, save a draft, review, and submit once.
+
+**Non-functional requirements:** accessible labels and errors, keyboard navigation, responsive layout at 320px, resilience to slow networks, no accidental duplicate submission, and privacy for personal information.
+
+**Constraints:** draft data is not proof of a completed application; the backend must validate permissions and business rules again.
+
+| Concern                         | Source of truth               | Why                                                 |
+| ------------------------------- | ----------------------------- | --------------------------------------------------- |
+| Current input while typing      | Form state                    | Fast feedback without network calls                 |
+| Current step                    | Local workflow state or route | Controls which fields are visible                   |
+| Draft saved remotely            | Backend plus query cache      | Survives reload and device changes                  |
+| Submission status               | Backend response              | Prevents false success                              |
+| Selected plan in shareable link | URL, when appropriate         | Supports deep links without exposing private fields |
+
+Avoid copying every field into Zustand just because the application already uses Zustand. A form library such as React Hook Form can own field state; TanStack Query can own remote draft fetching and mutations.
+
+## 03. Think in states, not button clicks
+
+A workflow might move through:
+
+```text
+editing identity -> editing plan -> reviewing
+       |                 |             |
+       +------ save draft (async) -----+
+                                     |
+                             submitting
+                               /    \
+                          success   rejected
+                                     |
+                                 reviewing
+```
+
+**Important distinction:** a step is where the user is; a submission status is what the network request is doing. Treat them as separate dimensions. Otherwise a single `status` string quickly grows into impossible combinations.
+
+For a larger flow, model transitions explicitly:
+
+```ts
+type Step = "identity" | "plan" | "review";
+type Submission = "idle" | "submitting" | "succeeded" | "failed";
+type Workflow = { step: Step; submission: Submission; draftId?: string };
+```
+
+A state machine can reject illegal transitions such as submitting from an incomplete first step. You do not need a state-machine library for a small flow, but explicit transitions are easier to test than scattered booleans.
+
+## 04. Validation has three layers
+
+1. **Input constraints:** is an email shaped like an email? Is the seat count an integer?
+2. **Cross-field rules:** a team plan needs at least two seats; an individual plan does not.
+3. **Server rules:** is the email already taken? Is the selected plan available to this account?
+
+Client validation improves usability; it is **never a security boundary**. The server must validate the request independently.
+
+Example schema:
+
+```ts
+import { z } from "zod";
+
+const registrationSchema = z.discriminatedUnion("plan", [
+  z.object({
+    plan: z.literal("individual"),
+    name: z.string().trim().min(1),
+    email: z.email(),
+  }),
+  z.object({
+    plan: z.literal("team"),
+    name: z.string().trim().min(1),
+    email: z.email(),
+    seats: z.number().int().min(2).max(20),
+  }),
+]);
+```
+
+**Why a discriminated union?** The plan determines which fields and rules apply. It prevents a team registration with a missing seat count while keeping the individual case simple.
+
+## 05. Interactive lab: make a workflow fail safely
+
+<ComplexFormsLab />
+
+Try this sequence: press **Continue** with empty fields, correct them, select Team, enter an invalid seat count, save the draft, reach Review, enable server rejection, and submit. Observe how the draft remains available after the rejection.
+
+**What the lab simplifies:** saves are in memory, and submission is simulated. A real implementation would use an authenticated API, persisted draft version, loading state, retries, and server-provided error codes.
+
+## 06. Drafts, autosave, and race conditions
+
+Autosave is a network protocol, not merely a `setTimeout`.
+
+Consider this timeline:
+
+| Time   | Event                                 |
+| ------ | ------------------------------------- |
+| 0 ms   | User types “Acme”; save A starts      |
+| 200 ms | User types “Acme Labs”; save B starts |
+| 450 ms | Save B completes                      |
+| 800 ms | Save A completes late                 |
+
+If the server blindly accepts the last request to arrive, the older “Acme” can overwrite “Acme Labs”.
+
+**Safer design:** attach a monotonically increasing revision or ETag to each draft; require `If-Match` or an equivalent expected-version check; reject stale writes with a conflict response. Debounce reduces requests but **does not** guarantee ordering.
+
+An illustrative client flow:
+
+```ts
+type DraftSave = { draftId: string; expectedVersion: number; data: unknown };
+
+async function saveDraft(input: DraftSave) {
+  const response = await fetch(`/api/drafts/${input.draftId}`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      "If-Match": String(input.expectedVersion),
+    },
+    body: JSON.stringify(input.data),
+  });
+  if (response.status === 409 || response.status === 412) {
+    throw new Error("Draft changed elsewhere; resolve the conflict.");
+  }
+  if (!response.ok) throw new Error("Could not save draft.");
+  return response.json();
+}
+```
+
+Do not silently retry a version conflict with the old payload: that may overwrite newer edits. Show a meaningful conflict resolution path.
+
+## 07. Submitting exactly once is harder than it looks
+
+Disabling the Submit button while a request is pending prevents many double clicks, but cannot guarantee one server-side effect. A retry, network timeout, or second browser tab may send the request again.
+
+Use a stable **idempotency key** for a submission attempt. The backend should return the same result for a repeated key instead of creating a second registration. When the network outcome is unknown, query the submission status instead of telling the user that it failed or succeeded.
+
+Keep the confirmation screen tied to a server-confirmed application ID, not to the fact that `fetch` was called.
+
+## 08. Error ownership and accessibility
+
+Field errors should appear near their inputs, be connected with `aria-describedby`, and use `aria-invalid` when invalid. A summary can link to the first invalid field. Move focus to that field or summary after an unsuccessful submission.
+
+Distinguish:
+
+- **Field error:** invalid email or seat count.
+- **Conflict:** the draft changed in another tab.
+- **Authentication error:** session expired; preserve safe draft state and ask the user to sign in.
+- **Transient failure:** network unavailable; allow retry without losing data.
+- **Unknown submission outcome:** verify status using the idempotency key.
+
+Avoid saving secrets, passwords, payment details, or other sensitive information in browser local storage merely to support drafts.
+
+## 09. Performance and large forms
+
+For a form with hundreds of controls, render only the active step, split expensive sections, and subscribe components to the fields they actually need. Avoid validating the entire workflow on every keystroke.
+
+**Example:** if a user types 30 characters and full-form validation costs 20 ms each time, that is about `30 × 20 = 600 ms` of main-thread work spread across the interaction. Validate the affected field promptly; reserve whole-form validation for transitions and submission.
+
+Watch for hidden fields retaining stale values when a parent choice changes. Decide explicitly whether hidden data should be cleared, retained for back navigation, or excluded from the submission payload.
+
+## 10. A practical module boundary
+
+```text
+RegistrationPage
+  -> RegistrationWorkflow (steps + transitions)
+      -> IdentityStep (field UI)
+      -> PlanStep (conditional fields)
+      -> ReviewStep (read-only summary)
+  -> registrationSchema (validation)
+  -> draftApi (load/save/version conflicts)
+  -> submitApi (idempotency + server confirmation)
+```
+
+A component renders the experience; the schema checks shape; API adapters map DTOs; the backend enforces permissions and business invariants. Keep these responsibilities separate.
+
+## 11. Trade-offs and mistakes
+
+| Choice                                | Benefit                      | Cost                                    |
+| ------------------------------------- | ---------------------------- | --------------------------------------- |
+| One giant component                   | Quick prototype              | Hard to test, fragile conditional logic |
+| Step components + shared form context | Clear boundaries             | Requires thoughtful data ownership      |
+| Autosave every keystroke              | Frequent persistence         | Excess requests and ordering risks      |
+| Debounced, versioned autosave         | Efficient and conflict-aware | More lifecycle handling                 |
+| Local-only draft                      | Very simple                  | Lost on refresh/device switch           |
+| Server draft                          | Recoverable                  | Authentication and conflict handling    |
+
+**Common mistakes:** trusting client validation, showing success before server confirmation, storing every input globally, clearing all fields on a network error, and treating debounce as a concurrency guarantee.
+
+## 12. Interview and architecture practice
+
+1. A user changes the plan from Team to Individual and back. What happens to the seat count, and why?
+2. Two tabs edit the same draft. How do you detect a stale write?
+3. A payment-like submission times out after the backend completes it. What should the frontend display?
+4. How would you make an error summary usable with a keyboard and screen reader?
+5. At what point would you introduce a workflow state-machine library?
+
+**Revision sheet:** form state belongs close to the form; remote drafts belong on the server; steps and network status are different; validate on both sides; version autosave writes; use idempotency for submissions; never equate a click with success.
+
+## Further reading
+
+- [React: Managing State](https://react.dev/learn/managing-state)
+- [React Hook Form documentation](https://react-hook-form.com/)
+- [Zod documentation](https://zod.dev/)
+- [WAI: Forms tutorial](https://www.w3.org/WAI/tutorials/forms/)
+- [MDN: HTTP conditional requests](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Conditional_requests)
