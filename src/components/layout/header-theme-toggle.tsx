@@ -36,8 +36,9 @@ export function HeaderThemeToggle() {
       return;
     }
 
-    // Keep the new theme on top, revealing it outward from the header button.
+    // Dark expands outward; on return, the old dark layer collapses inward.
     root.classList.add("theme-reveal-active");
+    root.classList.toggle("theme-reveal-reverse", isDark);
     try {
       const transition = document.startViewTransition(() => {
         flushSync(() => setTheme(nextTheme));
@@ -45,12 +46,14 @@ export function HeaderThemeToggle() {
       await transition.ready;
       const animation = root.animate(
         {
-          clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`],
+          clipPath: isDark
+            ? [`circle(${radius}px at ${x}px ${y}px)`, `circle(0px at ${x}px ${y}px)`]
+            : [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`],
         },
         {
           duration: 650,
           easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-          pseudoElement: "::view-transition-new(root)",
+          pseudoElement: isDark ? "::view-transition-old(root)" : "::view-transition-new(root)",
         },
       );
       await animation.finished;
@@ -58,7 +61,7 @@ export function HeaderThemeToggle() {
     } catch {
       // A cancelled view transition should not prevent a future theme change.
     } finally {
-      root.classList.remove("theme-reveal-active");
+      root.classList.remove("theme-reveal-active", "theme-reveal-reverse");
       switching.current = false;
     }
   }

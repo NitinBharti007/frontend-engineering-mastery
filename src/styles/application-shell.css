@@ -1007,7 +1007,7 @@ body:has(.fem-mobile-drawer[open], .fem-search-dialog[open]) {
   font-size: 12px;
 }
 
-/* The incoming theme expands from the theme button; the outgoing page stays still. */
+/* Dark expands from the button; switching back collapses the dark layer inward. */
 @supports (view-transition-name: root) {
   html.theme-reveal-active::view-transition-old(root),
   html.theme-reveal-active::view-transition-new(root) {
@@ -1018,6 +1018,12 @@ body:has(.fem-mobile-drawer[open], .fem-search-dialog[open]) {
     z-index: 1;
   }
   html.theme-reveal-active::view-transition-old(root) {
+    z-index: 0;
+  }
+  html.theme-reveal-active.theme-reveal-reverse::view-transition-old(root) {
+    z-index: 1;
+  }
+  html.theme-reveal-active.theme-reveal-reverse::view-transition-new(root) {
     z-index: 0;
   }
 }
