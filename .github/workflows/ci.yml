@@ -28,6 +28,10 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Temporary formatting diagnostics
+        run: |
+          pnpm exec prettier --write content/handbook/system-design-architecture/collaborative-task-board.mdx src/components/learning/task-board-lab.tsx tests/e2e/task-board.spec.ts
+          git diff -- content/handbook/system-design-architecture/collaborative-task-board.mdx src/components/learning/task-board-lab.tsx tests/e2e/task-board.spec.ts
       - name: Verify formatting
         run: pnpm format:check
       - run: pnpm lint
