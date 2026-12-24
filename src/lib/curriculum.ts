@@ -347,6 +347,13 @@ export const chapters: readonly Chapter[] = [
     title: "Multi-Tenant Workspace and Entitlements",
     minutes: 180,
   },
+  {
+    id: "19.36",
+    moduleId: 19,
+    slug: "file-explorer-and-resumable-transfers",
+    title: "File Explorer and Resumable Transfers",
+    minutes: 180,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {
