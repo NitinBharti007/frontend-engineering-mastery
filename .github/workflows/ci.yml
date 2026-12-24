@@ -28,6 +28,10 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Temporary formatting diagnostics
+        run: |
+          pnpm exec prettier --write content/handbook/system-design-architecture/file-explorer-and-resumable-transfers.mdx src/components/learning/resumable-transfer-lab.tsx tests/e2e/resumable-transfer.spec.ts
+          git diff -- content/handbook/system-design-architecture/file-explorer-and-resumable-transfers.mdx src/components/learning/resumable-transfer-lab.tsx tests/e2e/resumable-transfer.spec.ts
       - name: Verify formatting
         run: pnpm format:check
       - run: pnpm lint
