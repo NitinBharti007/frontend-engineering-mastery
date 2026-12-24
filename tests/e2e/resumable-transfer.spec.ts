@@ -18,5 +18,7 @@ test("resumable transfer lab retains acknowledged chunks after a failure", async
   await lab.getByRole("button", { name: "Upload next chunk" }).click();
   await lab.getByRole("button", { name: "Server acknowledges" }).click();
   await expect(lab).toContainText("Confirmed: 2 of 4 chunks");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+    true,
+  );
 });
