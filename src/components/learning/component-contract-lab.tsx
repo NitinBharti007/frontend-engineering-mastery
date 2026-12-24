@@ -6,7 +6,7 @@ type Variant = "primary" | "secondary";
 type Size = "small" | "medium";
 type State = "idle" | "loading" | "disabled";
 
-export function ComponentContractLab() {
+export function ReusableButtonLab() {
   const [variant, setVariant] = useState<Variant>("primary");
   const [size, setSize] = useState<Size>("medium");
   const [state, setState] = useState<State>("idle");
