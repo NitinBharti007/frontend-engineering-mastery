@@ -1,0 +1,215 @@
+---
+title: Reusable Component Systems and Low-Level Design
+description: Design component contracts, composition boundaries, accessibility states, and maintainable TypeScript interfaces for growing frontend teams.
+---
+
+## 01. The problem: five teams build five different buttons
+
+Imagine a workspace product with Catalog, Cart, Checkout, Orders, and Admin modules. Every team builds a button. Some buttons submit forms accidentally, some allow duplicate payments, and others cannot be used with a keyboard.
+
+The problem is not that the buttons look different. **The behavior contract is inconsistent.** A component system provides shared, tested building blocks while leaving product-specific business logic inside the owning feature.
+
+**Our goal:** design a small, accessible, predictable component API, not a giant component that knows about every screen.
+
+## 02. Requirements before implementation
+
+Functional requirements: primary and secondary actions, small and medium sizes, loading and disabled states, optional icons, keyboard interaction, and form integration.
+
+Non-functional requirements: predictable API, consistent tokens, accessible focus, minimal bundle cost, responsive layout at 320px, and stable behavior when multiple teams reuse the component.
+
+Ask who owns state: the **button** owns presentation and event wiring; the **feature** owns saving, payment, permissions, and server errors.
+
+## 03. Separate primitives, patterns, and features
+
+```text
+Design tokens: color, spacing, typography, radius
+       |
+Primitives: Button, Input, Dialog, Checkbox
+       |
+Patterns: ConfirmDialog, SearchToolbar, FormField
+       |
+Features: CheckoutPayment, CartSummary, AdminInvite
+```
+
+A primitive should not import checkout services. A checkout feature can compose primitives and pass the appropriate callbacks.
+
+**Real-world analogy:** bricks and doors are shared building materials. A hospital and a school use them differently. Do not put the entire hospital workflow inside a door component.
+
+## 04. Component API design with TypeScript
+
+Prefer a small, explicit contract. Use native HTML props so keyboard and form behavior remain available.
+
+```tsx
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+
+type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
+  variant?: "primary" | "secondary";
+  size?: "small" | "medium";
+  loading?: boolean;
+  children: ReactNode;
+};
+
+export function Button({
+  variant = "primary",
+  size = "medium",
+  loading = false,
+  disabled,
+  children,
+  type = "button",
+  ...rest
+}: ButtonProps) {
+  return (
+    <button
+      {...rest}
+      type={type}
+      disabled={disabled || loading}
+      aria-busy={loading}
+      data-variant={variant}
+      data-size={size}
+    >
+      {loading ? "Working…" : children}
+    </button>
+  );
+}
+```
+
+The code is intentionally focused on the public API. Production styling uses design tokens, and a production loading indicator should preserve an accessible name.
+
+**Why default to `type="button"`?** A plain button inside a form submits by default. Make submission an explicit choice with `type="submit"`.
+
+**Why accept native props?** Consumers can pass `name`, `aria-label`, `onClick`, and `form` without inventing a parallel API.
+
+## 05. Interactive lab: change a contract, not five copies
+
+<ReusableButtonLab />
+
+Try primary vs secondary, then small vs medium. Set the state to loading or disabled and attempt another click.
+
+**What happens?** Visual settings change the appearance. Behavioral settings prevent activation. The click count stays unchanged in non-idle states. This is a simulated contract, not a backend save.
+
+## 06. Composition instead of a giant configuration object
+
+A giant `DataCard` with dozens of flags becomes hard to test. Prefer slots and children for layout composition:
+
+```tsx
+<Card>
+  <CardHeader>
+    <h3>Team plan</h3>
+  </CardHeader>
+  <CardBody>Five seats included</CardBody>
+  <CardFooter>
+    <Button onClick={openUpgrade}>Upgrade</Button>
+  </CardFooter>
+</Card>
+```
+
+The Card controls spacing and semantics. The feature controls `openUpgrade`. Add a variant only when several consumers genuinely share a visual or behavioral pattern.
+
+**Trade-off:** composition adds a few lines of markup but avoids a combinatorial API where every boolean interacts with every other boolean.
+
+## 07. Controlled and uncontrolled components
+
+A controlled component receives a `value` and `onChange` from its parent. The parent owns the source of truth. An uncontrolled component owns its own current value or delegates it to the DOM, often with `defaultValue`.
+
+For a reusable SearchInput, choose a clear contract. Do not silently switch between controlled and uncontrolled behavior after mounting.
+
+```tsx
+type SearchInputProps = {
+  value: string;
+  onValueChange: (value: string) => void;
+};
+
+function SearchInput({ value, onValueChange }: SearchInputProps) {
+  return (
+    <input
+      aria-label="Search products"
+      value={value}
+      onChange={(event) => onValueChange(event.target.value)}
+    />
+  );
+}
+```
+
+The product list may keep search terms in the URL. The reusable input should not import a router just to display text.
+
+## 08. State machines and impossible states
+
+Avoid independent booleans such as `isLoading`, `isSuccess`, and `hasError` that can all become true.
+
+```ts
+type SaveState =
+  | { status: "idle" }
+  | { status: "saving" }
+  | { status: "success"; savedAt: number }
+  | { status: "error"; message: string };
+```
+
+Now a success state always has a timestamp, and an error state always has a message. This improves rendering and tests because impossible combinations are excluded at the type level.
+
+**Important:** TypeScript does not validate API responses at runtime. Validate untrusted network data at the boundary, then map it into your domain model.
+
+## 09. Accessibility is part of the component contract
+
+A reusable component must preserve semantic HTML, visible focus, keyboard activation, labels, and meaningful status updates.
+
+- Use `button` for actions and `a` for navigation.
+- Do not remove the focus outline without a clear replacement.
+- A disabled button must not fire duplicate requests.
+- A loading action needs a readable label and busy state.
+- A dialog must manage focus, escape behavior, and restoration when closed.
+
+**Example:** a payment button may become disabled during submission, but the final payment result must still come from a trusted backend confirmation.
+
+## 10. Tokens, variants, and design-system ownership
+
+Design tokens encode shared decisions: spacing scale, text size, border radius, color roles, and motion duration.
+
+Prefer semantic names like `--color-action-primary` over screen-specific names like `--checkout-blue`. Keep dark-mode and high-contrast requirements in mind.
+
+A component's API is a contract used by other teams. Changing `variant="danger"` or removing a prop may require migration notes and a staged rollout.
+
+## 11. Performance and rendering boundaries
+
+A reusable component should not subscribe to global application state unless the behavior truly requires it. Keep feature data near its owner.
+
+For a table with 5,000 rows, avoid putting expensive effects into every row button. Use virtualization when needed, memoize only measured bottlenecks, and keep stable keys.
+
+**Structural sharing:** updating one product should preserve unchanged object references. That allows selector-based subscriptions and memoized children to avoid unnecessary work. Deep-cloning every item defeats this advantage.
+
+## 12. Testing pyramid and quality gates
+
+| Layer             | Test                               | Why it matters                    |
+| ----------------- | ---------------------------------- | --------------------------------- |
+| TypeScript        | Invalid prop combinations          | Catch API mistakes while coding   |
+| Unit              | Variant and state decisions        | Fast feedback                     |
+| Component         | Keyboard, focus, disabled, loading | Verify behavior and accessibility |
+| Browser           | Narrow screen and real navigation  | Catch integration issues          |
+| Visual regression | Theme and variant snapshots        | Catch unintended styling changes  |
+
+For the lab, check that the button is enabled when idle, disabled when loading, and that the click counter does not increase when disabled. Test the page at 320px for horizontal overflow.
+
+## 13. Architecture review: when _not_ to abstract
+
+Do not extract a shared component after seeing a single similar screenshot. First identify genuinely repeated behavior and a stable contract.
+
+**Bad abstraction:** one `UniversalWidget` with 30 boolean props, direct API calls, and screen-specific CSS.
+
+**Better design:** a few accessible primitives, composed patterns, and feature-owned orchestration. Review consumers before changing a shared prop, and keep a changelog for breaking updates.
+
+## 14. Practice assessment
+
+1. Design a Button API supporting loading, variants, and native button props. Explain the default `type`.
+2. Compare controlled and uncontrolled SearchInput designs. Who owns URL search state?
+3. Explain why a Card should not fetch cart data itself.
+4. How would you prevent duplicate checkout submissions without trusting frontend state as payment confirmation?
+5. When does extracting a shared component make a codebase harder to maintain?
+
+**Revision:** reuse stable contracts, not business workflows. Favor semantic HTML, composition, explicit state ownership, and tests that cover real user behavior.
+
+## Further reading
+
+- [React: Passing props](https://react.dev/learn/passing-props-to-a-component)
+- [React: Sharing state](https://react.dev/learn/sharing-state-between-components)
+- [React: Composition with children](https://react.dev/learn/passing-props-to-a-component#passing-jsx-as-children)
+- [WAI-ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/)
+- [TypeScript: Everyday types](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)
