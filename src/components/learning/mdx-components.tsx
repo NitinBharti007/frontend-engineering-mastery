@@ -196,6 +196,7 @@ import { MessagingDeliveryLab } from "./messaging-labs";
 import { AnalyticsDashboardLab } from "./analytics-dashboard-lab";
 import { EcommerceCheckoutLab } from "./ecommerce-checkout-lab";
 import { CollaborativeEditorLab } from "./collaborative-editor-lab";
+import { ComplexFormsLab } from "./complex-forms-lab";
 import { HttpExchangeLab, HttpVersionLab, TcpHandshakeLab, TlsHandshakeLab } from "./http-labs";
 import {
   BrowserRequestLab,
@@ -375,6 +376,7 @@ export const handbookComponents: MDXComponents = {
   AnalyticsDashboardLab,
   EcommerceCheckoutLab,
   CollaborativeEditorLab,
+  ComplexFormsLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
