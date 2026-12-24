@@ -199,6 +199,7 @@ import { CollaborativeEditorLab } from "./collaborative-editor-lab";
 import { ComplexFormsLab } from "./complex-forms-lab";
 import { BrowserInteropLab } from "./browser-interop-lab";
 import { ReusableButtonLab } from "./component-contract-lab";
+import { TaskBoardLab } from "./task-board-lab";
 import { HttpExchangeLab, HttpVersionLab, TcpHandshakeLab, TlsHandshakeLab } from "./http-labs";
 import {
   BrowserRequestLab,
@@ -381,6 +382,7 @@ export const handbookComponents: MDXComponents = {
   ComplexFormsLab,
   BrowserInteropLab,
   ReusableButtonLab,
+  TaskBoardLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,
