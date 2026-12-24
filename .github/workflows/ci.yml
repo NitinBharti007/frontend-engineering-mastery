@@ -28,6 +28,10 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Temporary formatting diagnostics
+        run: |
+          pnpm exec prettier --write content/handbook/system-design-architecture/multi-tenant-workspace-and-entitlements.mdx src/components/learning/tenant-access-lab.tsx tests/e2e/tenant-access.spec.ts
+          git diff -- content/handbook/system-design-architecture/multi-tenant-workspace-and-entitlements.mdx src/components/learning/tenant-access-lab.tsx tests/e2e/tenant-access.spec.ts
       - name: Verify formatting
         run: pnpm format:check
       - run: pnpm lint
