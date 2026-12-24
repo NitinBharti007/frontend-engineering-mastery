@@ -1,0 +1,209 @@
+---
+title: Browser Interoperability and Embedded Experiences
+description: Design resilient cross-browser interfaces, secure iframe integrations, postMessage contracts, third-party widgets, and responsive embedded experiences.
+---
+
+## 01. Story: the booking widget that breaks the checkout
+
+Your team builds a ticket-booking site. The checkout works in your main desktop browser. On a phone, an embedded payment widget is cut off. In another browser, a modern feature is unavailable. After a vendor update, the widget starts sending unexpected messages.
+
+The important question is not **which CSS property fixes the screenshot?** It is **who owns each boundary, which browser capabilities can we rely on, and what happens when an external component fails?**
+
+This chapter focuses on frontend architecture: the browser is a runtime with different capabilities, and an embedded widget is a separate application with its own deployment cycle.
+
+## 02. Requirements and failure cases
+
+**Functional:** load a booking widget, exchange readiness and resize events, show a loading state, and allow a safe fallback when embedding fails.
+
+**Non-functional:** usable at 320px, keyboard-accessible, secure across origins, resilient to unsupported APIs, observable without exposing personal data, and fast enough that the host page remains interactive.
+
+**Failure scenarios:** widget script blocked, iframe never becomes ready, third-party cookies unavailable, a browser lacks an optional feature, or an attacker sends a forged resize event.
+
+| Boundary | Owner | Example failure | Response |
+| --- | --- | --- | --- |
+| Host layout | Your frontend | Narrow screen clips iframe | Fluid width and bounded height |
+| Browser capability | Browser | Optional API missing | Feature detection and fallback |
+| Embedded application | Vendor | Widget never signals ready | Timeout, explanation, alternative route |
+| Cross-origin message | Both applications | Forged or malformed payload | Validate origin, source, type and values |
+| Authentication | Backend and vendor | Cookies blocked | Supported redirect or token flow |
+
+## 03. Progressive enhancement beats browser guessing
+
+Do not make core behavior depend on a user-agent string. Browser versions, embedded webviews, privacy modes, and feature flags make that unreliable.
+
+Prefer capability checks:
+
+```ts
+if ("ResizeObserver" in window) {
+  // Observe a local element and update layout when it changes.
+} else {
+  // Use a simpler layout that does not require observation.
+}
+```
+
+A feature check answers **can this runtime do it?** It does not guarantee every implementation behaves identically. Test actual user journeys in Chromium, Firefox, and WebKit where the project supports them.
+
+**Progressive enhancement:** begin with semantic HTML that works, then add advanced interaction when supported. For example, a normal checkout link remains usable even if an embedded booking widget cannot load.
+
+## 04. How iframe boundaries work
+
+An iframe loads another document. Its origin is defined by **scheme + hostname + port**. The parent cannot freely read or modify a cross-origin child document because of the same-origin policy.
+
+```text
+Parent: https://shop.example
+    |
+    | iframe loads
+    v
+Child: https://payments.example
+    |
+    | postMessage event (explicit contract)
+    v
+Parent validates origin + source + payload
+```
+
+**Key distinction:** iframe `sandbox`, `allow`, `referrerPolicy`, and Content Security Policy are separate controls. A sandbox can restrict navigation, forms, scripts, and origin behavior. Grant only the capabilities the widget actually needs. Some combinations, especially `allow-scripts` and `allow-same-origin` for a same-origin untrusted document, undermine sandbox isolation.
+
+Use a descriptive `title` on an iframe so assistive technology can identify its purpose.
+
+## 05. postMessage is a protocol, not a shortcut
+
+A child can send structured data to its parent with `postMessage`. The sender should use an exact `targetOrigin` rather than `*` when the destination origin is known.
+
+The receiver must check:
+
+1. `event.origin` matches the expected origin.
+2. `event.source` matches the specific iframe window.
+3. `event.data` has the expected message type and shape.
+4. Numeric values, URLs, and commands are bounded and allowed.
+
+```ts
+type ResizeEvent = { type: "widget:resize"; height: number };
+
+function isResizeEvent(value: unknown): value is ResizeEvent {
+  if (typeof value !== "object" || value === null) return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    candidate.type === "widget:resize" &&
+    typeof candidate.height === "number" &&
+    Number.isInteger(candidate.height) &&
+    candidate.height >= 120 &&
+    candidate.height <= 800
+  );
+}
+
+function listenForResize(
+  iframe: HTMLIFrameElement,
+  expectedOrigin: string,
+  onHeight: (height: number) => void,
+) {
+  function onMessage(event: MessageEvent<unknown>) {
+    if (event.origin !== expectedOrigin) return;
+    if (event.source !== iframe.contentWindow) return;
+    if (!isResizeEvent(event.data)) return;
+    onHeight(event.data.height);
+  }
+
+  window.addEventListener("message", onMessage);
+  return () => window.removeEventListener("message", onMessage);
+}
+```
+
+**Security note:** a valid message is still not authorization. Never let an iframe message directly confirm a payment, grant an entitlement, or execute a privileged operation. Verify those results through your own trusted backend.
+
+## 06. Interactive lab: decide whether to trust a widget
+
+<BrowserInteropLab />
+
+**Try these experiments:**
+
+1. Keep the origins equal and deliver a valid resize. Observe the approved frame height.
+2. Change the incoming origin to the attacker origin. Deliver again. The frame height must not change.
+3. Restore the trusted origin, enter a height of 5000, and deliver. The payload must be rejected.
+4. Select the ready event. Notice that readiness does not require a height.
+
+**What the simulation leaves out:** a production listener also checks `event.source`, attaches and removes real event handlers, and uses a versioned message contract. The lab deliberately models only the decision logic, not a live cross-origin iframe.
+
+## 07. Loading, timeout, and failure recovery
+
+A widget lifecycle is more than `loaded: boolean`.
+
+```text
+not-started -> loading -> ready
+                 |          |
+                 v          v
+               timeout    failed
+                 |          |
+                 +----> fallback
+```
+
+An iframe `load` event does not prove that the application inside is ready to accept input. Prefer an explicit `widget:ready` handshake. Start a bounded timer and offer an alternative checkout path when readiness never arrives.
+
+**Example:** a user on a weak network waits five seconds. Rather than an indefinite spinner, show a clear message and a link to continue with a hosted checkout. Do not automatically retry a payment submission whose outcome is unknown.
+
+## 08. Responsive embedding without layout surprises
+
+Set iframe width to `100%` of a constrained container, not a fixed desktop pixel width. Use `min-width: 0` where flex/grid children otherwise overflow. Apply a reasonable height cap to untrusted resize requests.
+
+When the widget needs more space than the available viewport, choose an explicit strategy: internal scrolling, a full-page hosted flow, or a modal with managed focus. Avoid trapping users inside nested scrolling regions without visible controls.
+
+**Accessibility:** give the iframe a meaningful title, maintain focus order, announce important loading failures, and ensure keyboard users can reach the fallback. Do not assume the vendor's iframe automatically meets your accessibility requirements.
+
+## 09. Third-party scripts and performance budgets
+
+Every external script adds a dependency to your critical path and potentially a privacy or security risk.
+
+| Strategy | Advantage | Trade-off |
+| --- | --- | --- |
+| Load widget on initial page load | Fast availability | Can delay your own UI |
+| Lazy-load near interaction | Better initial performance | User may wait on first use |
+| Open hosted checkout | Stronger isolation | Navigation interrupts the page |
+| Self-host approved assets | More control | Licensing and update responsibilities |
+
+Track **widget ready time**, **fallback rate**, **load failure rate**, and **long tasks** caused by integrations. Measure on real low-end devices, not just your development laptop.
+
+Example: if your page becomes interactive at 1.4 seconds but the vendor adds 700 ms of main-thread work, the user may feel the delay even though your own bundle did not change.
+
+## 10. Security and privacy checklist
+
+- Restrict iframe sources using a suitable Content Security Policy.
+- Use the smallest iframe sandbox and permissions policy needed.
+- Check `origin`, `source`, and runtime message shape before acting.
+- Avoid `targetOrigin: "*"` for known destinations.
+- Never send secrets or personal data to untrusted frames.
+- Use backend confirmation for payment and account changes.
+- Treat vendor code and its update process as a supply-chain dependency.
+
+Cross-origin isolation headers such as COOP and COEP serve different purposes from iframe sandboxing; do not enable them blindly without testing embedded dependencies.
+
+## 11. Architecture and testing strategy
+
+```text
+CheckoutPage
+  -> WidgetBoundary
+      -> WidgetLoader (loading / ready / timeout / fallback)
+      -> MessageAdapter (origin + source + schema)
+      -> ResponsiveFrame (bounded dimensions)
+  -> CheckoutAPI (server-confirmed payment result)
+```
+
+Test three layers: pure message validation unit tests, host-page interaction tests with a fake widget, and a small number of real browser integration tests against a stable vendor sandbox.
+
+Test keyboard navigation, 320px reflow, blocked third-party resources, malformed messages, and a vendor that never sends `ready`. For external vendors, maintain contract tests and an emergency disable switch.
+
+## 12. Interview questions and revision sheet
+
+1. Why is checking only `event.data.type` unsafe?
+2. Why can a cross-origin iframe send a message but not read the parent's DOM?
+3. How would you design a fallback when third-party cookies are blocked?
+4. What does an iframe `load` event guarantee, and what does it not guarantee?
+5. When is hosted checkout a better choice than embedding?
+
+**Remember:** detect features rather than guessing browsers; isolate third-party code; validate both sender and payload; keep privileged decisions on the backend; and provide a real fallback when an embed fails.
+
+## Further reading
+
+- [MDN: Window.postMessage](https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage)
+- [MDN: iframe element](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe)
+- [MDN: Same-origin policy](https://developer.mozilla.org/en-US/docs/Web/Security/Same-origin_policy)
+- [MDN: Feature detection](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Testing/Feature_detection)
+- [WAI: Accessibility fundamentals](https://www.w3.org/WAI/fundamentals/accessibility-intro/)
