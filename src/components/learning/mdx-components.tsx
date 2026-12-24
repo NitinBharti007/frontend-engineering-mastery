@@ -202,6 +202,7 @@ import { ReusableButtonLab } from "./component-contract-lab";
 import { TaskBoardLab } from "./task-board-lab";
 import { TenantAccessLab } from "./tenant-access-lab";
 import { ResumableTransferLab } from "./resumable-transfer-lab";
+import { StreamingChatLab } from "./streaming-chat-lab";
 import { HttpExchangeLab, HttpVersionLab, TcpHandshakeLab, TlsHandshakeLab } from "./http-labs";
 import {
   BrowserRequestLab,
@@ -387,6 +388,7 @@ export const handbookComponents: MDXComponents = {
   TaskBoardLab,
   TenantAccessLab,
   ResumableTransferLab,
+  StreamingChatLab,
   ArchitectureImpactLab,
   BoundaryWorkshop,
   ProviderSwitchLab,

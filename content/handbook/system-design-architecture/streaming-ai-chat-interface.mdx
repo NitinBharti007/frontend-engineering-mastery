@@ -1,0 +1,201 @@
+---
+title: Streaming AI Chat Interface
+description: Design a production AI chat frontend with streaming, message state, cancellation, retries, persistence, and safe rendering.
+---
+
+## 01. Scenario: a chat interface that feels immediate
+
+Imagine TaskSpace Assistant: users ask questions about their projects and see an answer appear as it is generated. A response may take 20 seconds. Waiting for a complete response feels broken, but streaming introduces its own problems: incomplete messages, dropped connections, duplicate retries, and navigation while a request is active.
+
+Our goal is a chat experience that feels responsive **without pretending a partial answer is final**.
+
+**Functional requirements:** send messages, stream assistant output, cancel generation, retry failed requests, revisit conversations, render formatted responses, and show useful errors.
+
+**Non-functional requirements:** accessible status announcements, responsive layouts at 320px, secure conversation ownership, bounded memory use, reliable recovery, and measurable first-token latency.
+
+## 02. Separate the conversation model from transport state
+
+```ts
+type MessageStatus = "queued" | "sending" | "streaming" | "complete" | "failed" | "cancelled";
+type ChatMessage = {
+  id: string;
+  conversationId: string;
+  role: "user" | "assistant" | "tool";
+  content: string;
+  status: MessageStatus;
+  createdAt: string;
+  requestId?: string;
+};
+type Conversation = { id: string; title: string; updatedAt: string };
+```
+
+Stable message IDs prevent duplicate rendering. A request ID helps correlate retries and server events. Do not use the text content as an identity key: two messages can contain the same words.
+
+Store persisted conversation history as server state (for example in TanStack Query). Keep transient stream buffers and input drafts in component or feature state. Do not append each token to a global store that forces unrelated pages to rerender.
+
+## 03. Request and streaming data flow
+
+```text
+User submits prompt
+      |
+Create local user message + pending assistant placeholder
+      |
+POST /conversations/:id/responses (authenticated)
+      |
+Server validates conversation ownership and usage limits
+      |
+SSE / streamed fetch response
+      |
+Parse complete frames -> append deltas -> update visible answer
+      |
+Terminal completion event -> reconcile canonical saved message
+```
+
+The server is authoritative about conversation history and billing. A successful HTTP connection is not proof that generation completed. The client needs an explicit terminal event or a final server reconciliation.
+
+## 04. Interactive lab: see a partial answer fail
+
+<StreamingChatLab />
+
+Click **Start / retry**, then **Receive next chunk** twice. The answer is visible but still marked streaming. Click **Simulate disconnect**. The partial text stays on screen, now marked failed. Click **Start / retry** to begin a fresh attempt.
+
+**What changed?** Streaming progress and message completion are separate facts. The UI should never label a partial message as complete merely because some text arrived.
+
+## 05. Transport: SSE versus WebSocket versus polling
+
+| Transport            | Strength                                    | Trade-off                                         |
+| -------------------- | ------------------------------------------- | ------------------------------------------------- |
+| HTTP streaming / SSE | Natural server-to-client token flow         | Must handle framing, reconnects, and cancellation |
+| WebSocket            | Bidirectional events and live collaboration | More connection lifecycle complexity              |
+| Polling              | Simple fallback for job status              | More latency and request overhead                 |
+
+For a conventional prompt-response product, an authenticated POST returning a streamed response is often sufficient. SSE framing uses event boundaries; a network read can contain half an event or several events together. **Never assume one read equals one token or one JSON message.**
+
+## 06. Read the stream safely
+
+```ts
+async function readStream(response: Response, onText: (chunk: string) => void) {
+  if (!response.ok || !response.body) throw new Error("Stream unavailable");
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (value) onText(decoder.decode(value, { stream: true }));
+    }
+    const tail = decoder.decode();
+    if (tail) onText(tail);
+  } finally {
+    reader.releaseLock();
+  }
+}
+```
+
+This helper decodes a **raw text stream**, not SSE or JSON frames. For SSE, buffer decoded bytes until complete event delimiters are available, then parse the event type, ID, and data. Validate the server event schema at runtime.
+
+For performance, batch visual updates rather than calling React state setters for every tiny token. Avoid repeatedly copying enormous strings in multiple components.
+
+## 07. Cancellation and cleanup
+
+```ts
+const controller = new AbortController();
+await fetch("/api/chat", {
+  method: "POST",
+  body: JSON.stringify({ conversationId, prompt }),
+  signal: controller.signal,
+});
+// On Stop:
+controller.abort();
+```
+
+Abort stops the client's request, but it does **not guarantee** that the server stopped generation or billing. The backend may need an explicit cancellation contract and a way to query final request status.
+
+On conversation switch or component unmount, cancel or detach stale listeners. Use request IDs so a late response from Conversation A cannot append to Conversation B.
+
+## 08. Retry and idempotency
+
+A disconnect may occur after the server saved the answer but before the browser received the completion event. Blindly retrying can generate two assistant replies and double-charge usage.
+
+Send a stable client request ID. On retry, ask the backend for the request's authoritative status. If the request is complete, load its saved message. If it is still running, reattach if supported. Only start a new generation when the product contract allows it.
+
+Distinguish a transient network error from rate limits, expired authentication, content-policy denials, and exhausted quotas. Retry policies must match the error.
+
+## 09. Conversation persistence and pagination
+
+Persist completed messages and their canonical IDs on the server. Load older messages in pages or with a cursor, keeping scroll position stable when prepending history.
+
+A draft prompt belongs to the active conversation. A user switching chats should not accidentally send it to another thread. URL routes such as `/chat/:conversationId` are shareable, but the backend must authorize every conversation access.
+
+Avoid storing entire private conversations in unencrypted browser storage by default.
+
+## 10. Scrolling, focus, and accessibility
+
+Auto-scroll only while the user is near the bottom. If they scroll up to read earlier content, new tokens must not yank the viewport downward.
+
+Use a visible Stop button, a clear pending indicator, and accessible labels. Avoid announcing every token to screen readers; use concise status updates and announce completion or failure. Respect reduced-motion preferences.
+
+At 320px, keep composer controls reachable, prevent long code blocks from overflowing the viewport, and make messages wrap naturally.
+
+## 11. Rendering untrusted model output
+
+Model-generated text is untrusted. Render Markdown with safe components and sanitization; do not inject raw HTML using `dangerouslySetInnerHTML` without a rigorous sanitizer and policy.
+
+Treat model-generated links as untrusted destinations. Tool results and retrieved documents may contain prompt-injection attempts; they must not become privileged instructions. Keep API keys and provider credentials on the server, never in browser JavaScript.
+
+If the assistant cites external documents, keep citation identifiers grounded in server-provided references rather than inventing URLs.
+
+## 12. Tool calls and structured events
+
+Some assistants call tools while answering. Model the stream as typed events:
+
+```ts
+type ChatEvent =
+  | { type: "text_delta"; messageId: string; text: string }
+  | { type: "tool_started"; callId: string; label: string }
+  | { type: "tool_finished"; callId: string; success: boolean }
+  | { type: "message_complete"; messageId: string }
+  | { type: "error"; code: string; message: string };
+```
+
+A tool result should not be shown as a completed assistant answer unless the product explicitly defines it that way. Show clear progress, and reconcile tool status with server events after reconnect.
+
+## 13. Capacity and performance estimation
+
+Suppose 500 concurrent conversations each receive 25 tokens per second. That is approximately **12,500 tokens per second delivered** across active streams, before protocol overhead. If the UI renders once per token, that can mean 25 state updates per second per conversation.
+
+Batch updates into short intervals or animation frames, profile long responses, and virtualize history only if needed. Measure **time to first token**, stream interruption rate, completion rate, cancellation latency, and frontend long tasks.
+
+Do not optimize for tokens per second alone. Users care about a fast first response and reliable completion.
+
+## 14. Failure modes and design trade-offs
+
+| Failure                                  | UI behavior                         | Recovery                                     |
+| ---------------------------------------- | ----------------------------------- | -------------------------------------------- |
+| Stream drops halfway                     | Keep partial text marked incomplete | Reconcile request ID with server             |
+| User clicks Stop                         | Mark cancelled or stopping          | Abort client and request server cancellation |
+| 429 rate limit                           | Explain wait time                   | Respect retry policy and `Retry-After`       |
+| Old conversation responds late           | Ignore mismatched request ID        | Cancel or isolate per-conversation streams   |
+| Server saved answer but client missed it | Avoid duplicate generation          | Fetch canonical saved message                |
+| Unsafe HTML in output                    | Render safely                       | Sanitize and restrict supported markup       |
+
+**MVP:** one active stream, simple history, cancellation, retry reconciliation, and safe Markdown. **At scale:** resumable event IDs, tool events, stream observability, usage budgets, and robust concurrent conversation management.
+
+## 15. Practice assessment and revision
+
+1. Explain why a stream read is not necessarily a complete SSE event.
+2. Design a message state machine for queued, streaming, complete, failed, and cancelled.
+3. Trace a disconnect after the server saves the final answer.
+4. Explain how request IDs prevent stale messages from crossing conversations.
+5. Design accessible auto-scroll behavior for a user reading earlier messages.
+6. Estimate token delivery for 800 active streams at 20 tokens per second.
+7. Explain why client-side abort alone cannot guarantee server cancellation.
+
+**Revision summary:** keep transport state separate from persisted messages, parse complete frames, distinguish partial from complete output, reconcile retries by ID, render untrusted text safely, and preserve accessible user control.
+
+## Further reading
+
+- [MDN: Streams API](https://developer.mozilla.org/en-US/docs/Web/API/Streams_API)
+- [MDN: AbortController](https://developer.mozilla.org/en-US/docs/Web/API/AbortController)
+- [MDN: Server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events)
+- [TanStack Query: Query Keys](https://tanstack.com/query/latest/docs/framework/react/guides/query-keys)
