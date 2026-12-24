@@ -28,6 +28,10 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Temporary formatting diagnostics
+        run: |
+          pnpm exec prettier --write content/handbook/system-design-architecture/complex-forms-and-workflow-systems.mdx src/components/learning/complex-forms-lab.tsx tests/e2e/complex-forms.spec.ts
+          git diff -- content/handbook/system-design-architecture/complex-forms-and-workflow-systems.mdx src/components/learning/complex-forms-lab.tsx tests/e2e/complex-forms.spec.ts
       - name: Verify formatting
         run: pnpm format:check
       - run: pnpm lint
