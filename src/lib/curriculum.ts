@@ -333,6 +333,13 @@ export const chapters: readonly Chapter[] = [
     title: "Reusable Component Systems and Low-Level Design",
     minutes: 180,
   },
+  {
+    id: "19.34",
+    moduleId: 19,
+    slug: "collaborative-task-board",
+    title: "Collaborative Task Board",
+    minutes: 180,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {
