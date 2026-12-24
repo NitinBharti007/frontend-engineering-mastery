@@ -1006,3 +1006,18 @@ body:has(.fem-mobile-drawer[open], .fem-search-dialog[open]) {
 .fem-tree-topic .fem-tree-chapter {
   font-size: 12px;
 }
+
+/* The incoming theme expands from the theme button; the outgoing page stays still. */
+@supports (view-transition-name: root) {
+  html.theme-reveal-active::view-transition-old(root),
+  html.theme-reveal-active::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  html.theme-reveal-active::view-transition-new(root) {
+    z-index: 1;
+  }
+  html.theme-reveal-active::view-transition-old(root) {
+    z-index: 0;
+  }
+}
