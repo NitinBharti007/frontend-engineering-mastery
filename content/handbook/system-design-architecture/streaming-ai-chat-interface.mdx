@@ -63,11 +63,11 @@ Click **Start / retry**, then **Receive next chunk** twice. The answer is visibl
 
 ## 05. Transport: SSE versus WebSocket versus polling
 
-| Transport | Strength | Trade-off |
-| --- | --- | --- |
-| HTTP streaming / SSE | Natural server-to-client token flow | Must handle framing, reconnects, and cancellation |
-| WebSocket | Bidirectional events and live collaboration | More connection lifecycle complexity |
-| Polling | Simple fallback for job status | More latency and request overhead |
+| Transport            | Strength                                    | Trade-off                                         |
+| -------------------- | ------------------------------------------- | ------------------------------------------------- |
+| HTTP streaming / SSE | Natural server-to-client token flow         | Must handle framing, reconnects, and cancellation |
+| WebSocket            | Bidirectional events and live collaboration | More connection lifecycle complexity              |
+| Polling              | Simple fallback for job status              | More latency and request overhead                 |
 
 For a conventional prompt-response product, an authenticated POST returning a streamed response is often sufficient. SSE framing uses event boundaries; a network read can contain half an event or several events together. **Never assume one read equals one token or one JSON message.**
 
@@ -170,14 +170,14 @@ Do not optimize for tokens per second alone. Users care about a fast first respo
 
 ## 14. Failure modes and design trade-offs
 
-| Failure | UI behavior | Recovery |
-| --- | --- | --- |
-| Stream drops halfway | Keep partial text marked incomplete | Reconcile request ID with server |
-| User clicks Stop | Mark cancelled or stopping | Abort client and request server cancellation |
-| 429 rate limit | Explain wait time | Respect retry policy and `Retry-After` |
-| Old conversation responds late | Ignore mismatched request ID | Cancel or isolate per-conversation streams |
-| Server saved answer but client missed it | Avoid duplicate generation | Fetch canonical saved message |
-| Unsafe HTML in output | Render safely | Sanitize and restrict supported markup |
+| Failure                                  | UI behavior                         | Recovery                                     |
+| ---------------------------------------- | ----------------------------------- | -------------------------------------------- |
+| Stream drops halfway                     | Keep partial text marked incomplete | Reconcile request ID with server             |
+| User clicks Stop                         | Mark cancelled or stopping          | Abort client and request server cancellation |
+| 429 rate limit                           | Explain wait time                   | Respect retry policy and `Retry-After`       |
+| Old conversation responds late           | Ignore mismatched request ID        | Cancel or isolate per-conversation streams   |
+| Server saved answer but client missed it | Avoid duplicate generation          | Fetch canonical saved message                |
+| Unsafe HTML in output                    | Render safely                       | Sanitize and restrict supported markup       |
 
 **MVP:** one active stream, simple history, cancellation, retry reconciliation, and safe Markdown. **At scale:** resumable event IDs, tool events, stream observability, usage budgets, and robust concurrent conversation management.
 
