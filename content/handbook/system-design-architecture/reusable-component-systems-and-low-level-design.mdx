@@ -178,17 +178,17 @@ For a table with 5,000 rows, avoid putting expensive effects into every row butt
 
 ## 12. Testing pyramid and quality gates
 
-| Layer | Test | Why it matters |
-| --- | --- | --- |
-| TypeScript | Invalid prop combinations | Catch API mistakes while coding |
-| Unit | Variant and state decisions | Fast feedback |
-| Component | Keyboard, focus, disabled, loading | Verify behavior and accessibility |
-| Browser | Narrow screen and real navigation | Catch integration issues |
-| Visual regression | Theme and variant snapshots | Catch unintended styling changes |
+| Layer             | Test                               | Why it matters                    |
+| ----------------- | ---------------------------------- | --------------------------------- |
+| TypeScript        | Invalid prop combinations          | Catch API mistakes while coding   |
+| Unit              | Variant and state decisions        | Fast feedback                     |
+| Component         | Keyboard, focus, disabled, loading | Verify behavior and accessibility |
+| Browser           | Narrow screen and real navigation  | Catch integration issues          |
+| Visual regression | Theme and variant snapshots        | Catch unintended styling changes  |
 
 For the lab, check that the button is enabled when idle, disabled when loading, and that the click counter does not increase when disabled. Test the page at 320px for horizontal overflow.
 
-## 13. Architecture review: when *not* to abstract
+## 13. Architecture review: when _not_ to abstract
 
 Do not extract a shared component after seeing a single similar screenshot. First identify genuinely repeated behavior and a stable contract.
 
