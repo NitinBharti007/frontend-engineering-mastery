@@ -14,5 +14,7 @@ test("task board optimistic move, conflict rollback, and narrow viewport", async
   await lab.getByRole("button", { name: "Confirm server response" }).click();
   await expect(lab.getByRole("status")).toContainText("Version conflict");
   await expect(lab.getByLabel("Move Design search")).toHaveValue("doing");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+    true,
+  );
 });
