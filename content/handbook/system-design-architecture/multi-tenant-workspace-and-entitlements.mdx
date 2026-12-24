@@ -1,0 +1,204 @@
+---
+title: Multi-Tenant Workspace and Entitlements
+description: Design secure workspace switching, tenant-scoped data access, roles, subscriptions, and frontend permission boundaries.
+---
+
+## 01. Scenario: one application, many workspaces
+
+Imagine TaskSpace, a SaaS product used by hundreds of independent companies. Each company has its own projects, tasks, members, subscription plan, and billing information. A consultant may belong to more than one workspace.
+
+The UI must make switching workspaces easy, but **data from Workspace Alpha must never appear in Workspace Beta**.
+
+The main distinction: **authentication** answers _who are you?_; **tenant membership** answers _which workspace are you part of?_; **authorization** answers _may you do this action?_; **entitlements** answer _has this workspace purchased this capability?_
+
+A paid plan is not a permission. A workspace owner may have permission to export, but the plan may not include export. A Pro subscriber who is only a viewer still cannot manage billing.
+
+## 02. Requirements and trust boundaries
+
+Functional requirements: workspace selection, membership invitation, role changes, plan-aware navigation, feature gating, billing status, and safe deep links.
+
+Non-functional requirements: isolation, auditable decisions, fast workspace switching, correct cache partitioning, consistent permission changes, accessible denial states, and protection from stale data.
+
+**Threat model:** a user modifies the workspace ID in a URL or network request. A frontend check cannot stop this. The backend must derive the authenticated identity and verify membership and resource ownership before every sensitive read or write.
+
+## 03. Entity model
+
+```ts
+type Workspace = { id: string; name: string; planId: string };
+type Membership = {
+  userId: string;
+  workspaceId: string;
+  role: "owner" | "admin" | "member" | "viewer";
+  status: "active" | "invited" | "suspended";
+};
+type Project = { id: string; workspaceId: string; name: string };
+type Entitlements = {
+  workspaceId: string;
+  version: number;
+  exportsEnabled: boolean;
+  memberLimit: number;
+};
+```
+
+Membership is a relationship between a user and a workspace. A user can be an admin in Alpha and a viewer in Beta. Do not store one global `user.role` for a multi-workspace application.
+
+Resources carry tenant ownership, and backend queries must be scoped to the authorized workspace.
+
+## 04. Request flow and server enforcement
+
+```text
+Authenticated user
+      |
+Choose workspace /w/alpha/projects
+      |
+Server checks active membership in Alpha
+      |
+Server checks requested project's workspaceId
+      |
+Server checks role permission + current entitlement
+      |
+Authorized response OR 403 / 404
+```
+
+For a request such as `GET /workspaces/alpha/projects/p17`, the backend must ensure project `p17` actually belongs to Alpha. Filtering only by `projectId` can expose another tenant's data (an insecure direct object reference).
+
+A 404 may be preferable to avoid revealing that another tenant's resource exists. The security policy must be consistent.
+
+## 05. Interactive lab: role, plan, and tenant are separate checks
+
+<TenantAccessLab />
+
+Start with an Alpha member on Free requesting export: denied by the plan. Upgrade to Pro: allowed. Change the resource owner to Beta: denied even if you become an owner.
+
+**What happens?** The decision is the intersection of three checks. The lab is a teaching simulation, not an authorization engine. Production APIs must enforce the same policy using trusted server-side data.
+
+## 06. Permissions: RBAC and fine-grained rules
+
+Role-based access control (RBAC) maps roles to actions. For example:
+
+| Action         | Owner | Admin | Member | Viewer |
+| -------------- | ----- | ----- | ------ | ------ |
+| View project   | Yes   | Yes   | Yes    | Yes    |
+| Edit project   | Yes   | Yes   | Yes    | No     |
+| Invite members | Yes   | Yes   | No     | No     |
+| Manage billing | Yes   | No    | No     | No     |
+
+Some products also need resource-specific rules: a member can edit tasks only in projects they belong to. This is an attribute-based or policy-based check layered on top of the role.
+
+Keep a shared policy vocabulary between UI and backend, but do not assume a shared TypeScript helper is sufficient security enforcement. Server-side authorization must use authoritative membership and resource data.
+
+## 07. Entitlements and billing consistency
+
+Entitlements are not simply `plan === "pro"`. Trials, grandfathered plans, add-ons, usage limits, failed payments, and temporary grace periods can all affect capability access.
+
+Prefer a server-issued entitlement snapshot:
+
+```ts
+type FeatureAccess = {
+  canExport: boolean;
+  remainingSeats: number;
+  expiresAt?: string;
+  version: number;
+};
+```
+
+The UI may hide or disable unavailable actions and explain upgrades. The server must still reject an unauthorized operation. For metered features, enforce limits atomically to avoid two concurrent requests consuming the final seat.
+
+**Example:** two admins invite the last available member at the same time. Both clients may show one remaining seat, but only the backend can enforce the final limit correctly.
+
+## 08. Cache keys and workspace switching
+
+Never use a shared key like `["projects"]` when the response depends on the tenant.
+
+```ts
+const projectsKey = (workspaceId: string) => ["workspace", workspaceId, "projects"] as const;
+
+const entitlementsKey = (workspaceId: string) =>
+  ["workspace", workspaceId, "entitlements"] as const;
+```
+
+When switching from Alpha to Beta, update the active workspace, cancel irrelevant in-flight requests, and render Beta-specific loading state until its data arrives. Avoid showing Alpha's projects under Beta's heading.
+
+Workspace-specific keys prevent accidental cache collisions. On sign-out or account change, clear user-sensitive cached data. Persisting a shared query cache without identity partitioning can leak data across sessions on the same device.
+
+## 09. URL state, navigation, and deep links
+
+Use explicit routes such as `/w/[workspaceId]/projects/[projectId]`. The workspace ID is a selector, not proof of access.
+
+A user opening a deep link should see the correct workspace context after server validation. If membership was revoked, show a safe access-denied or not-found state. Never silently switch to a different tenant and reuse the same resource ID.
+
+The workspace switcher should have a clear accessible name and keyboard support. Confirm destructive context changes when there are unsaved edits.
+
+## 10. Handling permission changes while a page is open
+
+Suppose an admin removes a user's membership while the user has the project editor open. The UI may be stale for a few seconds.
+
+A subsequent write must fail on the server. On 403, stop editing, invalidate membership and project queries, and explain the change without exposing hidden data. Realtime membership events can speed up UI updates, but they are not a security boundary.
+
+For especially sensitive screens, revalidate membership on navigation and before critical mutations.
+
+## 11. Frontend architecture and state ownership
+
+```text
+App shell
+  └─ Workspace context (selected workspace ID)
+       ├─ Workspace navigation and switcher
+       ├─ Query cache (workspace-scoped server data)
+       ├─ Feature pages (projects, tasks, members)
+       └─ Permission-aware UI (presentation hints)
+Backend authorization (source of truth for access)
+```
+
+Keep the selected workspace ID in URL or lightweight app state. Membership and entitlements are server state. Local form inputs remain local. Avoid a single global store containing every workspace's projects and permission snapshots.
+
+A reusable `Can` component may improve readability, but it must never replace authorization checks at API boundaries.
+
+## 12. Failure handling and observability
+
+| Situation                | Frontend response                    | Backend responsibility         |
+| ------------------------ | ------------------------------------ | ------------------------------ |
+| Membership revoked       | Show access denied, invalidate cache | Reject reads and writes        |
+| Plan downgraded          | Disable paid feature, explain reason | Enforce new entitlement        |
+| Cross-tenant resource ID | Show not found or denied             | Never return other tenant data |
+| Slow workspace switch    | Show tenant-specific loading state   | Scope every response           |
+| Two seat invites race    | Reconcile updated seat count         | Atomic seat-limit enforcement  |
+| Expired session          | Sign in again                        | Verify authenticated identity  |
+
+Track authorization denials, entitlement denials, stale-cache incidents, and workspace-switch latency. Avoid logging secrets or personal data unnecessarily.
+
+## 13. Capacity and scaling
+
+For 10,000 workspaces with an average of 20 members, there are roughly 200,000 membership relationships. Index membership lookups by user and workspace. This is a backend concern that directly affects the latency of frontend navigation and permission checks.
+
+Use pagination for large member lists. Do not load every workspace's projects into memory just because a user belongs to multiple workspaces. Fetch on demand and prefetch only likely next routes.
+
+## 14. Common mistakes and trade-offs
+
+**Mistake:** trusting `workspaceId` from a browser request without verifying membership.
+
+**Mistake:** treating subscription tier as an authorization role.
+
+**Mistake:** using one TanStack Query key for projects across every workspace.
+
+**Mistake:** leaving previous-tenant data visible during switching.
+
+**Trade-off:** fine-grained permissions are flexible but increase policy complexity. Start with a clear role matrix and add resource-level conditions when real requirements demand them.
+
+## 15. Practice assessment and revision
+
+1. Model users, workspaces, memberships, projects, and entitlements.
+2. Explain why `user.role` is insufficient for multi-tenant SaaS.
+3. Trace a cross-tenant project request and identify every server-side check.
+4. Design query keys and loading behavior for workspace switching.
+5. Explain how seat limits are enforced when two admins invite simultaneously.
+6. Distinguish a 403 role denial from a subscription entitlement denial.
+7. Describe how the UI should react when membership is revoked mid-session.
+
+**Revision summary:** tenant isolation comes first; roles and entitlements are separate; server authorization is mandatory; cache keys and URLs must include workspace identity; permission-aware UI improves usability but never grants access.
+
+## Further reading
+
+- [OWASP: Broken Access Control](https://owasp.org/Top10/A01_2021-Broken_Access_Control/)
+- [TanStack Query: Query Keys](https://tanstack.com/query/latest/docs/framework/react/guides/query-keys)
+- [Next.js: Authentication](https://nextjs.org/docs/app/guides/authentication)
+- [React: Sharing State](https://react.dev/learn/sharing-state-between-components)

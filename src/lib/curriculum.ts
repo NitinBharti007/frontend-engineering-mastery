@@ -340,6 +340,13 @@ export const chapters: readonly Chapter[] = [
     title: "Collaborative Task Board",
     minutes: 180,
   },
+  {
+    id: "19.35",
+    moduleId: 19,
+    slug: "multi-tenant-workspace-and-entitlements",
+    title: "Multi-Tenant Workspace and Entitlements",
+    minutes: 180,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {
