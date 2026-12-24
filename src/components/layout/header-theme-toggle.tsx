@@ -2,7 +2,8 @@
 
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useRef, useSyncExternalStore } from "react";
+import { useRef, useSyncExternalStore, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
 
 const subscribe = () => () => {};
 const clientSnapshot = () => true;
@@ -14,7 +15,7 @@ export function HeaderThemeToggle() {
   const switching = useRef(false);
   const isDark = mounted && resolvedTheme === "dark";
 
-  async function toggleTheme(event: React.MouseEvent<HTMLButtonElement>) {
+  async function toggleTheme(event: MouseEvent<HTMLButtonElement>) {
     if (!mounted || switching.current) return;
     switching.current = true;
     const nextTheme = isDark ? "light" : "dark";
@@ -39,7 +40,7 @@ export function HeaderThemeToggle() {
     root.classList.add("theme-reveal-active");
     try {
       const transition = document.startViewTransition(() => {
-        setTheme(nextTheme);
+        flushSync(() => setTheme(nextTheme));
       });
       await transition.ready;
       const animation = root.animate(
