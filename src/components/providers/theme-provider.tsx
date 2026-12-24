@@ -11,7 +11,6 @@ export function ThemeProvider({ children, ...props }: ComponentProps<typeof Next
       enableSystem
       enableColorScheme
       storageKey="fem-theme"
-      disableTransitionOnChange
       {...props}
     >
       {children}
