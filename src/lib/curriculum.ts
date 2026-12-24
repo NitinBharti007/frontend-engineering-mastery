@@ -354,6 +354,13 @@ export const chapters: readonly Chapter[] = [
     title: "File Explorer and Resumable Transfers",
     minutes: 180,
   },
+  {
+    id: "19.37",
+    moduleId: 19,
+    slug: "streaming-ai-chat-interface",
+    title: "Streaming AI Chat Interface",
+    minutes: 180,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {
