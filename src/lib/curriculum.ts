@@ -361,6 +361,13 @@ export const chapters: readonly Chapter[] = [
     title: "Streaming AI Chat Interface",
     minutes: 180,
   },
+  {
+    id: "19.38",
+    moduleId: 19,
+    slug: "high-level-architecture-and-production-capstone",
+    title: "High-Level Architecture and Production Capstone",
+    minutes: 210,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {

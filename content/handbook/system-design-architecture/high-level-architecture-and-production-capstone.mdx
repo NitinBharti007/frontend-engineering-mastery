@@ -1,0 +1,259 @@
+---
+title: High-Level Architecture and Production Capstone
+description: Bring the frontend system design pillars together in a production-ready architecture exercise, with capacity estimates, trade-offs, rollout, and failure recovery.
+---
+
+## 01. The final challenge: design TaskSpace at production scale
+
+TaskSpace is a collaborative SaaS application with projects, tasks, a real-time board, file uploads, workspace memberships, and an AI assistant. It serves organizations of different sizes, from small teams to enterprise customers.
+
+Your assignment is to design the **frontend architecture**, explain its boundaries, and defend it in a system design review. The goal is not to list every library you know. It is to show why the design meets product requirements, what can fail, and how you would operate it.
+
+**Functional requirements:** sign in, switch workspaces, browse projects, edit tasks, collaborate on boards, upload files, and use a streaming assistant.
+
+**Non-functional requirements:** accessible mobile experience, secure tenant isolation, reliable mutations, fast navigation, resilient uploads, predictable state, and safe production releases.
+
+## 02. Clarify constraints before choosing technologies
+
+Ask the interviewer or product team:
+
+- How many daily active users, concurrent sessions, and workspaces?
+- Which interactions need real-time updates?
+- What is the acceptable latency for search, board moves, and chat first token?
+- What happens when users lose connectivity?
+- Which workflows require audit trails or historical records?
+- How many frontend engineers own the product, and how quickly must it ship?
+
+For this exercise, assume **25,000 daily active users**, **2,000 peak concurrent sessions**, **500 workspaces**, **100,000 tasks**, **50,000 files**, and **8 frontend engineers**. These are scenario assumptions, not measured production facts.
+
+## 03. Functional and non-functional requirement matrix
+
+| User action         | Expected behavior                             | Failure behavior                                           |
+| ------------------- | --------------------------------------------- | ---------------------------------------------------------- |
+| Open a project      | Show current tasks and membership-scoped data | Explain permission denial without exposing other tenants   |
+| Move a task         | Optimistic feedback, then server confirmation | Roll back and reconcile version conflicts                  |
+| Upload a large file | Chunked progress and resume                   | Retry missing chunks without restarting confirmed parts    |
+| Stream an AI answer | Display partial output with Stop control      | Keep partial answer marked incomplete                      |
+| Switch workspace    | Show new workspace context and data           | Never display previous tenant's data under the new heading |
+
+A design is not complete until the failure column is credible.
+
+## 04. Draw the high-level architecture
+
+```text
+Browser / Next.js App Router
+  ├─ Server-rendered shell and route boundaries
+  ├─ Feature modules
+  │    ├─ Projects + task board
+  │    ├─ Files + resumable transfers
+  │    ├─ Workspace membership + entitlements
+  │    └─ AI chat + streaming UI
+  ├─ TanStack Query: tenant-scoped server state
+  ├─ Zustand: narrow shared client state
+  ├─ URL: workspace, search, filters, pagination
+  └─ Local state: drafts, dialogs, selection
+              |
+       Authenticated BFF / APIs
+  ├─ Identity, authorization, and tenant checks
+  ├─ Projects and task mutations with versions
+  ├─ Upload sessions and signed storage operations
+  ├─ Realtime event delivery
+  └─ AI stream orchestration
+              |
+       Database / object storage / providers
+```
+
+The browser cannot enforce security boundaries. Backend APIs validate membership, resource ownership, quotas, and mutations.
+
+## 05. Choose ownership before picking state libraries
+
+**Server state:** projects, tasks, memberships, entitlements, file metadata, persisted conversations. Cache using TanStack Query and keys that include workspace identity.
+
+**URL state:** active workspace, selected project, search, filters, and pagination. URLs should be shareable and navigable.
+
+**Shared client state:** only genuinely cross-feature UI state such as a narrow upload manager or a global command palette. Avoid duplicating entire API responses into Zustand.
+
+**Local state:** form inputs, modal visibility, hover state, and temporary selection.
+
+Derived values such as cart totals or task counts should be calculated from authoritative source data instead of maintained as unrelated mutable copies.
+
+## 06. Interactive lab: defend the trade-off
+
+<ArchitectureTradeoffLab />
+
+Start with MVP + Delivery speed. A modular monolith is a reasonable choice because a small team benefits from one deployment and well-defined feature boundaries. Switch to Enterprise + Production reliability: now staged rollout, observability, and recovery become more important.
+
+**What happens?** The recommendation changes with constraints. The lab illustrates trade-offs, not a rule that enterprise scale automatically requires microfrontends.
+
+## 07. Module boundaries and contracts
+
+Organize by product capability rather than by arbitrary folders of hooks and components:
+
+```text
+features/
+  projects/
+    api/
+    model/
+    ui/
+  task-board/
+    api/
+    model/
+    ui/
+  files/
+    api/
+    model/
+    ui/
+  workspace/
+    api/
+    model/
+    ui/
+  assistant/
+    api/
+    model/
+    ui/
+shared/
+  ui/
+  lib/
+```
+
+Each feature owns its API adapters, domain types, and presentation components. Shared UI contains genuinely reusable primitives, not business logic from every module.
+
+A backend DTO can change independently of a React component when the adapter layer converts it into a stable domain model.
+
+## 08. Data flow and consistency
+
+A task move follows this flow:
+
+```text
+User drags task
+   -> optimistic local update
+   -> PATCH with expected version and request ID
+   -> server validates membership + version
+   -> success: reconcile canonical order
+   -> conflict: roll back or merge and explain
+```
+
+Do not optimistically show payment confirmation or privileged access changes as final. The product must distinguish low-risk responsive actions from high-risk authoritative operations.
+
+For collaboration, realtime events may arrive out of order. Use entity versions or sequence IDs to avoid overwriting newer data with stale events.
+
+## 09. Capacity estimates with units
+
+**Task listing:** if 2,000 concurrent users each trigger one list request every 30 seconds, the average is approximately:
+
+```text
+2000 / 30 = 66.7 requests per second
+```
+
+This is an illustrative average, not a peak. Navigation bursts, retries, and refreshes can multiply traffic.
+
+**File transfer:** 200 simultaneous uploads at 10 MiB/s each would require about 2,000 MiB/s of aggregate ingress if the network and backend sustained those rates. Prefer direct-to-object-storage uploads with short-lived scoped URLs where appropriate.
+
+**Chat:** 100 concurrent streams at 20 tokens/s produce about 2,000 delivered tokens/s. Batch UI updates and measure time to first token separately from completion.
+
+Always label assumptions, units, peak factors, and where measurement is needed.
+
+## 10. Performance budgets and UX
+
+Define budgets for key journeys rather than a single global performance score. Example targets for the exercise:
+
+| Journey                    | Target                         | Measurement                |
+| -------------------------- | ------------------------------ | -------------------------- |
+| Initial navigation         | LCP at or below 2.5 s          | Real-user mobile data      |
+| Interaction responsiveness | INP at or below 200 ms         | Real-user field data       |
+| Layout stability           | CLS at or below 0.1            | Real-user field data       |
+| Task move feedback         | Visible response within 100 ms | Client interaction tracing |
+| Chat first token           | p95 under 3 s                  | Server and browser traces  |
+
+These are proposed targets, not claims about current production performance. Lighthouse lab results are useful regression signals but cannot replace real-user monitoring.
+
+Use route-level code splitting, defer expensive interactions, paginate lists, and profile before adding memoization everywhere.
+
+## 11. Accessibility and responsive design
+
+At 320px, navigation and primary actions must remain usable without horizontal page overflow. File tables may scroll inside a clearly labeled region; never force long unbroken text into unreadable narrow columns.
+
+Keyboard users need an alternative to drag-and-drop task moves. Streaming messages should not announce every token. Focus must move predictably after dialogs close and route transitions complete.
+
+Test with keyboard navigation, screen readers, reduced motion, and touch input. Accessibility is an architectural requirement, not a final cosmetic pass.
+
+## 12. Security and trust boundaries
+
+The API must verify workspace membership and resource ownership on every sensitive request. A client-side role check is only a usability hint.
+
+Do not expose AI provider keys, storage secrets, or privileged database credentials in browser bundles. Validate DTOs at runtime, sanitize untrusted rendered content, and use short-lived signed URLs for private files.
+
+Prevent duplicate side effects with idempotency keys where needed. Use CSRF defenses appropriate to the authentication mechanism, and audit privileged actions.
+
+## 13. Reliability and failure recovery
+
+| Incident                     | User experience                           | Engineering response                               |
+| ---------------------------- | ----------------------------------------- | -------------------------------------------------- |
+| Project API unavailable      | Show retry and cached data when safe      | Alert, trace errors, restore service               |
+| Task version conflict        | Explain conflict and show canonical state | Inspect concurrency metrics                        |
+| Workspace membership revoked | Stop sensitive actions                    | Invalidate tenant caches and enforce server denial |
+| Upload interrupted           | Resume confirmed parts                    | Reconcile upload-session receipts                  |
+| AI stream drops              | Mark partial output failed                | Reconcile request status before retry              |
+| New deployment causes errors | Gracefully degrade                        | Roll back or disable feature flag                  |
+
+Error boundaries should isolate failures to affected sections where possible. Avoid swallowing errors and silently showing stale success states.
+
+## 14. Observability and production rollout
+
+Track Core Web Vitals, client exceptions, API error rates, request latency, upload resume success, chat stream interruption, and authorization denials.
+
+Attach correlation IDs across frontend actions and backend requests, without logging secrets or unnecessary personal information.
+
+A safe rollout sequence:
+
+1. Verify lint, type checking, unit tests, integration tests, and end-to-end journeys.
+2. Run accessibility and performance budgets on representative devices.
+3. Deploy to a staging environment with production-like configuration.
+4. Release to a small cohort or behind a feature flag.
+5. Monitor key signals and roll back on regressions.
+6. Expand gradually and record lessons from incidents.
+
+A green CI pipeline is necessary but not sufficient for production confidence.
+
+## 15. Design review: questions you must answer
+
+1. Why did you choose a modular monolith instead of microfrontends?
+2. Where is each kind of state owned, and how do you prevent duplication?
+3. What stops Alpha's data appearing when a user switches to Beta?
+4. How do you handle optimistic task moves when server versions conflict?
+5. What happens when a 4 GiB upload fails at 95%?
+6. How do you avoid duplicate AI responses after a disconnect?
+7. Which metrics tell you the app is slow or unreliable?
+8. How do you deploy and roll back safely?
+9. Which choices would you revisit if DAU grew by 10 times?
+10. What would you deliberately leave out of the first release?
+
+Explain each decision in terms of user experience, complexity, security, and measurable constraints.
+
+## 16. Final submission template
+
+Your capstone submission should include:
+
+- **Problem statement:** users, journeys, scope, and assumptions.
+- **FR/NFR table:** requirements and measurable acceptance criteria.
+- **Architecture diagram:** browser, modules, APIs, storage, and external services.
+- **State ownership map:** local, URL, server, and shared client state.
+- **Data contracts:** key entities, adapters, query keys, and mutation semantics.
+- **Critical flows:** task move, workspace switch, file resume, and chat stream.
+- **Failure plan:** retries, conflicts, permission changes, and rollbacks.
+- **Capacity math:** assumptions, formulas, units, and bottlenecks.
+- **Quality plan:** accessibility, responsive behavior, tests, security, and observability.
+- **Trade-offs:** alternatives rejected, why, and when to reconsider.
+
+## 17. Revision sheet: the complete mental model
+
+A reliable frontend system design starts with requirements, not libraries. Identify the main entities and user journeys, assign state ownership, define server contracts, model failure states, choose architecture boundaries, and measure outcomes.
+
+**Core principle:** the best design is the simplest architecture that satisfies current constraints while leaving a safe path to evolve. A diagram without failure recovery is incomplete; an interactive UI without server authorization is insecure; and a green build without production monitoring is not the finish line.
+
+## Further reading
+
+- [web.dev: Core Web Vitals](https://web.dev/articles/vitals)
+- [OWASP: Broken Access Control](https://owasp.org/Top10/A01_2021-Broken_Access_Control/)
+- [TanStack Query: Query Keys](https://tanstack.com/query/latest/docs/framework/react/guides/query-keys)
+- [React: Choosing the State Structure](https://react.dev/learn/choosing-the-state-structure)
