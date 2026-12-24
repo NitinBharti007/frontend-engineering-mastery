@@ -1007,6 +1007,13 @@ body:has(.fem-mobile-drawer[open], .fem-search-dialog[open]) {
   font-size: 12px;
 }
 
+/* Freeze CSS transitions during the snapshot swap; next-themes must not inject a delayed cleanup style. */
+html.theme-reveal-active *,
+html.theme-reveal-active *::before,
+html.theme-reveal-active *::after {
+  transition: none !important;
+}
+
 /* Dark expands from the button; switching back collapses the dark layer inward. */
 @supports (view-transition-name: root) {
   html.theme-reveal-active::view-transition-old(root),
