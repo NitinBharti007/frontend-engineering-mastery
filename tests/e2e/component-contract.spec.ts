@@ -24,5 +24,7 @@ test("component contract preserves disabled behavior on mobile", async ({ page }
   await button.click();
   await expect(lab.getByRole("status")).toHaveText("Successful clicks: 2");
 
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+    true,
+  );
 });
