@@ -18,7 +18,9 @@ export function HeaderThemeToggle() {
   async function toggleTheme(event: MouseEvent<HTMLButtonElement>) {
     if (!mounted || switching.current) return;
     switching.current = true;
-    const nextTheme = isDark ? "light" : "dark";
+    // Read the actual rendered theme, not a potentially stale React snapshot.
+    const fromDark = document.documentElement.classList.contains("dark");
+    const nextTheme = fromDark ? "light" : "dark";
     const rect = event.currentTarget.getBoundingClientRect();
     const x = rect.left + rect.width / 2;
     const y = rect.top + rect.height / 2;
@@ -38,7 +40,7 @@ export function HeaderThemeToggle() {
 
     // Dark expands outward; on return, the old dark layer collapses inward.
     root.classList.add("theme-reveal-active");
-    root.classList.toggle("theme-reveal-reverse", isDark);
+    root.classList.toggle("theme-reveal-reverse", fromDark);
     try {
       const transition = document.startViewTransition(() => {
         flushSync(() => setTheme(nextTheme));
@@ -46,7 +48,7 @@ export function HeaderThemeToggle() {
       await transition.ready;
       const animation = root.animate(
         {
-          clipPath: isDark
+          clipPath: fromDark
             ? [`circle(${radius}px at ${x}px ${y}px)`, `circle(0px at ${x}px ${y}px)`]
             : [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`],
         },
@@ -54,7 +56,7 @@ export function HeaderThemeToggle() {
           duration: 650,
           fill: "forwards",
           easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-          pseudoElement: isDark ? "::view-transition-old(root)" : "::view-transition-new(root)",
+          pseudoElement: fromDark ? "::view-transition-old(root)" : "::view-transition-new(root)",
         },
       );
       // Keep the final clipping frame until the view-transition snapshots disappear.
