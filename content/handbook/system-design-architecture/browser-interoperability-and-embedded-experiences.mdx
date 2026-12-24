@@ -19,13 +19,13 @@ This chapter focuses on frontend architecture: the browser is a runtime with dif
 
 **Failure scenarios:** widget script blocked, iframe never becomes ready, third-party cookies unavailable, a browser lacks an optional feature, or an attacker sends a forged resize event.
 
-| Boundary | Owner | Example failure | Response |
-| --- | --- | --- | --- |
-| Host layout | Your frontend | Narrow screen clips iframe | Fluid width and bounded height |
-| Browser capability | Browser | Optional API missing | Feature detection and fallback |
-| Embedded application | Vendor | Widget never signals ready | Timeout, explanation, alternative route |
-| Cross-origin message | Both applications | Forged or malformed payload | Validate origin, source, type and values |
-| Authentication | Backend and vendor | Cookies blocked | Supported redirect or token flow |
+| Boundary             | Owner              | Example failure             | Response                                 |
+| -------------------- | ------------------ | --------------------------- | ---------------------------------------- |
+| Host layout          | Your frontend      | Narrow screen clips iframe  | Fluid width and bounded height           |
+| Browser capability   | Browser            | Optional API missing        | Feature detection and fallback           |
+| Embedded application | Vendor             | Widget never signals ready  | Timeout, explanation, alternative route  |
+| Cross-origin message | Both applications  | Forged or malformed payload | Validate origin, source, type and values |
+| Authentication       | Backend and vendor | Cookies blocked             | Supported redirect or token flow         |
 
 ## 03. Progressive enhancement beats browser guessing
 
@@ -152,12 +152,12 @@ When the widget needs more space than the available viewport, choose an explicit
 
 Every external script adds a dependency to your critical path and potentially a privacy or security risk.
 
-| Strategy | Advantage | Trade-off |
-| --- | --- | --- |
-| Load widget on initial page load | Fast availability | Can delay your own UI |
-| Lazy-load near interaction | Better initial performance | User may wait on first use |
-| Open hosted checkout | Stronger isolation | Navigation interrupts the page |
-| Self-host approved assets | More control | Licensing and update responsibilities |
+| Strategy                         | Advantage                  | Trade-off                             |
+| -------------------------------- | -------------------------- | ------------------------------------- |
+| Load widget on initial page load | Fast availability          | Can delay your own UI                 |
+| Lazy-load near interaction       | Better initial performance | User may wait on first use            |
+| Open hosted checkout             | Stronger isolation         | Navigation interrupts the page        |
+| Self-host approved assets        | More control               | Licensing and update responsibilities |
 
 Track **widget ready time**, **fallback rate**, **load failure rate**, and **long tasks** caused by integrations. Measure on real low-end devices, not just your development laptop.
 
