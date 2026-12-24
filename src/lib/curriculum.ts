@@ -326,6 +326,13 @@ export const chapters: readonly Chapter[] = [
     title: "Browser Interoperability and Embedded Experiences",
     minutes: 180,
   },
+  {
+    id: "19.33",
+    moduleId: 19,
+    slug: "reusable-component-systems-and-low-level-design",
+    title: "Reusable Component Systems and Low-Level Design",
+    minutes: 180,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {
