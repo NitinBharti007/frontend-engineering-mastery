@@ -1,6 +1,7 @@
-/* A compact handbook index. Scope the landing layout without changing lesson widths. */
-.fem-page:has(> .doc-overview) {
-  max-width: 1100px;
+/* Align overview and library page widths with the chapter shell. */
+.fem-page:has(> .doc-overview),
+.fem-page:has(> .doc-library-page) {
+  max-width: 1500px;
   padding: 22px clamp(16px, 2.4vw, 32px) 28px;
 }
 .doc-overview,
@@ -9,10 +10,10 @@
   margin-inline: auto;
 }
 .doc-overview {
-  max-width: 1036px;
+  width: 100%;
 }
 .doc-library-page {
-  max-width: 960px;
+  width: 100%;
 }
 .doc-overview > .fem-breadcrumb {
   margin: 0 0 12px;
