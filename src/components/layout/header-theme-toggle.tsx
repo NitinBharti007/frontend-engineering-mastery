@@ -41,6 +41,9 @@ export function HeaderThemeToggle() {
     }
 
     // Dark expands outward; on return, the old dark layer collapses inward.
+    root.style.setProperty("--theme-reveal-x", `${x}px`);
+    root.style.setProperty("--theme-reveal-y", `${y}px`);
+    root.style.setProperty("--theme-reveal-radius", `${radius}px`);
     root.classList.add("theme-reveal-active");
     root.classList.toggle("theme-reveal-reverse", fromDark);
     try {
@@ -69,6 +72,9 @@ export function HeaderThemeToggle() {
       // A cancelled view transition should not prevent a future theme change.
     } finally {
       root.classList.remove("theme-reveal-active", "theme-reveal-reverse");
+      root.style.removeProperty("--theme-reveal-x");
+      root.style.removeProperty("--theme-reveal-y");
+      root.style.removeProperty("--theme-reveal-radius");
       switching.current = false;
     }
   }
