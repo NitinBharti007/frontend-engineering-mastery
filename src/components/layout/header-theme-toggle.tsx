@@ -50,23 +50,8 @@ export function HeaderThemeToggle() {
       const transition = document.startViewTransition(() => {
         flushSync(() => setTheme(nextTheme));
       });
-      await transition.ready;
-      const animation = root.animate(
-        {
-          clipPath: fromDark
-            ? [`circle(${radius}px at ${x}px ${y}px)`, `circle(0px at ${x}px ${y}px)`]
-            : [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`],
-        },
-        {
-          duration: 850,
-          fill: "forwards",
-          easing: "cubic-bezier(0.45, 0, 0.55, 1)",
-          pseudoElement: fromDark ? "::view-transition-old(root)" : "::view-transition-new(root)",
-        },
-      );
-      // Keep the final clipping frame until the view-transition snapshots disappear.
-      // Without fill: forwards, the outgoing dark snapshot briefly returns to full size.
-      await animation.finished;
+      // CSS animates the view-transition snapshots from their very first frame.
+      // Avoid starting a second JS animation after the dark snapshot is visible.
       await transition.finished;
     } catch {
       // A cancelled view transition should not prevent a future theme change.
