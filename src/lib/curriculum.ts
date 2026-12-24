@@ -319,6 +319,13 @@ export const chapters: readonly Chapter[] = [
     title: "Complex Forms and Workflow Systems",
     minutes: 180,
   },
+  {
+    id: "19.32",
+    moduleId: 19,
+    slug: "browser-interoperability-and-embedded-experiences",
+    title: "Browser Interoperability and Embedded Experiences",
+    minutes: 180,
+  },
 ];
 
 export function chapterHref(chapter: Chapter): string {
