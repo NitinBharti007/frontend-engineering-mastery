@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-test("streaming chat lab handles partial response, failure, and retry on mobile", async ({ page }) => {
+test("streaming chat lab handles partial response, failure, and retry on mobile", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto("/learn/system-design-architecture/streaming-ai-chat-interface");
   const lab = page.getByRole("region", { name: "Streaming chat lab" });
@@ -13,5 +15,7 @@ test("streaming chat lab handles partial response, failure, and retry on mobile"
   await lab.getByRole("button", { name: "Start / retry" }).click();
   await expect(lab.getByRole("status")).toContainText("Attempt: 2");
   await expect(lab.getByRole("status")).toContainText("Chunks received: 0");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+    true,
+  );
 });
