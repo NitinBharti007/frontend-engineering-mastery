@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-test("multi-step workflow validates, saves, rejects and recovers at mobile width", async ({ page }) => {
+test("multi-step workflow validates, saves, rejects and recovers at mobile width", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto("/learn/system-design-architecture/complex-forms-and-workflow-systems");
   const lab = page.getByRole("region", { name: "Multi-step workflow lab" });
@@ -24,5 +26,7 @@ test("multi-step workflow validates, saves, rejects and recovers at mobile width
   await lab.getByLabel("Simulate server rejection").uncheck();
   await lab.getByRole("button", { name: "Submit request" }).click();
   await expect(lab.getByRole("status")).toContainText("Completed");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+    true,
+  );
 });
