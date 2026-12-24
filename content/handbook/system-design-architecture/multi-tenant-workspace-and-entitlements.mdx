@@ -9,7 +9,7 @@ Imagine TaskSpace, a SaaS product used by hundreds of independent companies. Eac
 
 The UI must make switching workspaces easy, but **data from Workspace Alpha must never appear in Workspace Beta**.
 
-The main distinction: **authentication** answers *who are you?*; **tenant membership** answers *which workspace are you part of?*; **authorization** answers *may you do this action?*; **entitlements** answer *has this workspace purchased this capability?*
+The main distinction: **authentication** answers _who are you?_; **tenant membership** answers _which workspace are you part of?_; **authorization** answers _may you do this action?_; **entitlements** answer _has this workspace purchased this capability?_
 
 A paid plan is not a permission. A workspace owner may have permission to export, but the plan may not include export. A Pro subscriber who is only a viewer still cannot manage billing.
 
@@ -76,12 +76,12 @@ Start with an Alpha member on Free requesting export: denied by the plan. Upgrad
 
 Role-based access control (RBAC) maps roles to actions. For example:
 
-| Action | Owner | Admin | Member | Viewer |
-| --- | --- | --- | --- | --- |
-| View project | Yes | Yes | Yes | Yes |
-| Edit project | Yes | Yes | Yes | No |
-| Invite members | Yes | Yes | No | No |
-| Manage billing | Yes | No | No | No |
+| Action         | Owner | Admin | Member | Viewer |
+| -------------- | ----- | ----- | ------ | ------ |
+| View project   | Yes   | Yes   | Yes    | Yes    |
+| Edit project   | Yes   | Yes   | Yes    | No     |
+| Invite members | Yes   | Yes   | No     | No     |
+| Manage billing | Yes   | No    | No     | No     |
 
 Some products also need resource-specific rules: a member can edit tasks only in projects they belong to. This is an attribute-based or policy-based check layered on top of the role.
 
@@ -111,8 +111,7 @@ The UI may hide or disable unavailable actions and explain upgrades. The server 
 Never use a shared key like `["projects"]` when the response depends on the tenant.
 
 ```ts
-const projectsKey = (workspaceId: string) =>
-  ["workspace", workspaceId, "projects"] as const;
+const projectsKey = (workspaceId: string) => ["workspace", workspaceId, "projects"] as const;
 
 const entitlementsKey = (workspaceId: string) =>
   ["workspace", workspaceId, "entitlements"] as const;
@@ -156,14 +155,14 @@ A reusable `Can` component may improve readability, but it must never replace au
 
 ## 12. Failure handling and observability
 
-| Situation | Frontend response | Backend responsibility |
-| --- | --- | --- |
-| Membership revoked | Show access denied, invalidate cache | Reject reads and writes |
-| Plan downgraded | Disable paid feature, explain reason | Enforce new entitlement |
-| Cross-tenant resource ID | Show not found or denied | Never return other tenant data |
-| Slow workspace switch | Show tenant-specific loading state | Scope every response |
-| Two seat invites race | Reconcile updated seat count | Atomic seat-limit enforcement |
-| Expired session | Sign in again | Verify authenticated identity |
+| Situation                | Frontend response                    | Backend responsibility         |
+| ------------------------ | ------------------------------------ | ------------------------------ |
+| Membership revoked       | Show access denied, invalidate cache | Reject reads and writes        |
+| Plan downgraded          | Disable paid feature, explain reason | Enforce new entitlement        |
+| Cross-tenant resource ID | Show not found or denied             | Never return other tenant data |
+| Slow workspace switch    | Show tenant-specific loading state   | Scope every response           |
+| Two seat invites race    | Reconcile updated seat count         | Atomic seat-limit enforcement  |
+| Expired session          | Sign in again                        | Verify authenticated identity  |
 
 Track authorization denials, entitlement denials, stale-cache incidents, and workspace-switch latency. Avoid logging secrets or personal data unnecessarily.
 
