@@ -135,14 +135,14 @@ On touch screens, avoid accidental drags during vertical scrolling. A clear drag
 
 ## 10. Failure modes and safeguards
 
-| Failure | User experience | System response |
-| --- | --- | --- |
-| Network timeout | Move appears pending | Retry safely with same mutation ID |
-| 403 permission change | Move rejected | Roll back and show permission message |
-| 409 version conflict | Another edit won | Refetch, show latest state, offer retry |
-| Duplicate realtime event | No duplicate cards | Deduplicate by task ID and version |
-| Reconnect after outage | Board may be stale | Fetch canonical board snapshot |
-| Two simultaneous moves | Order is uncertain | Serialize per-task mutations or reconcile |
+| Failure                  | User experience      | System response                           |
+| ------------------------ | -------------------- | ----------------------------------------- |
+| Network timeout          | Move appears pending | Retry safely with same mutation ID        |
+| 403 permission change    | Move rejected        | Roll back and show permission message     |
+| 409 version conflict     | Another edit won     | Refetch, show latest state, offer retry   |
+| Duplicate realtime event | No duplicate cards   | Deduplicate by task ID and version        |
+| Reconnect after outage   | Board may be stale   | Fetch canonical board snapshot            |
+| Two simultaneous moves   | Order is uncertain   | Serialize per-task mutations or reconcile |
 
 Avoid promising a task was saved until the backend confirms. Show a distinct pending state when needed.
 
