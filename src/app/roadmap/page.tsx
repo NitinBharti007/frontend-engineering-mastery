@@ -15,13 +15,13 @@ export default function RoadmapPage() {
       <header className="doc-study-header">
         <h1>Learning roadmap</h1>
         <p>
-          Follow the complete curriculum from web fundamentals to senior engineering. Choose a study
-          schedule that fits your time.
+          See how the skills connect, from your first web page to production architecture. Explore
+          the phases, choose a study pace, and pick up where you left off.
         </p>
       </header>
       <CurriculumRoadmap />
       <CoreFooter
-        note="Published lessons and planned modules are identified separately."
+        note="The roadmap shows the full learning path. Open any available lesson to start studying."
         href="/dashboard"
         label="Review progress"
       />
