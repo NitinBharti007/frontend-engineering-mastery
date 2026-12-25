@@ -106,13 +106,13 @@ export function AppShell({
           <button
             type="button"
             className="fem-search-trigger"
-            aria-label="Search handbook Ctrl K"
             aria-keyshortcuts="Control+K Meta+K"
             onClick={openSearch}
           >
             <Search size={17} aria-hidden="true" />
+            <span className="sr-only">Search handbook</span>
             <span className="fem-search-label">Search handbook</span>
-            <kbd aria-hidden="true">Ctrl K</kbd>
+            <kbd>Ctrl K</kbd>
           </button>
           <a
             href="https://github.com/NitinBharti007/frontend-engineering-mastery"
