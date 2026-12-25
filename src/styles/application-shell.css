@@ -147,7 +147,7 @@
   display: flex;
   min-height: 100%;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
   padding: 18px 12px 14px;
 }
 .fem-side-group {
@@ -155,7 +155,7 @@
   gap: 3px;
 }
 .fem-side-group .eyebrow {
-  padding: 0 9px 6px;
+  padding: 0 9px 8px;
   font: 600 12px/1.5 var(--font-interface);
   text-transform: none;
   letter-spacing: normal;
@@ -164,9 +164,9 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  min-height: 35px;
-  padding: 7px 9px;
-  border-radius: 5px;
+  min-height: 38px;
+  padding: 8px 9px;
+  border-radius: 6px;
   font-size: 13px;
   font-weight: 500;
   color: var(--muted-foreground);
@@ -202,7 +202,9 @@
 .fem-handbook-tree {
   min-width: 0;
   display: grid;
-  gap: 9px;
+  gap: 12px;
+  border-top: 1px solid var(--sidebar-border);
+  padding-top: 16px;
 }
 .fem-nav-caption {
   padding: 0 9px;
@@ -227,9 +229,9 @@
 .fem-tree-folder > summary {
   display: flex;
   align-items: center;
-  min-height: 36px;
-  gap: 6px;
-  padding: 6px 8px;
+  min-height: 38px;
+  gap: 7px;
+  padding: 7px 8px;
   border-radius: 5px;
   list-style: none;
   cursor: pointer;
@@ -283,6 +285,7 @@
 .fem-tree-chapter[aria-current="page"] {
   background: var(--sidebar-accent);
   color: var(--sidebar-accent-foreground);
+  box-shadow: inset 3px 0 0 var(--sidebar-primary);
   font-weight: 600;
 }
 .fem-tree-completed {
