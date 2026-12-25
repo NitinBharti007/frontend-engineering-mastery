@@ -20,7 +20,7 @@ const tracks = [
     id: "standard",
     label: "Standard",
     title: "28 weeks · Learn at your pace",
-    detail: "1–2 hours/day · Employee onboarding",
+    detail: "1–2 hours/day · Steady, flexible progress",
   },
 ] as const;
 
@@ -33,19 +33,19 @@ export function CurriculumRoadmap() {
   return (
     <div className="doc-roadmap">
       <section
-        className="rounded-xl border border-border bg-card p-4 sm:p-6"
+        className="rounded-xl border border-border bg-card p-5 sm:p-6"
         aria-labelledby="roadmap-start-title"
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             <h2 id="roadmap-start-title" className="text-lg font-semibold">
-              Your route through frontend engineering
+              Your learning journey
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              Work through the phases in order, open lessons when they are available, and mark a
-              module complete once you are comfortable with its topics.
+              Follow the phases from fundamentals to architecture. Open a lesson to learn, then
+              mark a module complete when you feel confident with its topics.
             </p>
-            <p className="mt-3 text-sm font-medium">
+            <p className="mt-4 text-sm font-medium">
               {completedCount} of {modules.length} modules complete
             </p>
             <div
@@ -67,7 +67,7 @@ export function CurriculumRoadmap() {
               href={"#" + moduleAnchor(nextModule.id)}
               className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
             >
-              Jump to module {formatNumber(nextModule.id)}{" "}
+              Continue with module {formatNumber(nextModule.id)}{" "}
               <ArrowRight size={16} aria-hidden="true" />
             </a>
           ) : (
@@ -96,7 +96,7 @@ export function CurriculumRoadmap() {
           </p>
         </div>
       </section>
-      <nav className="doc-phase-index" aria-label="Curriculum phases">
+      <nav className="doc-phase-index" aria-label="Jump to a learning phase">
         {phases.map((phase, i) => (
           <a href={"#phase-" + (i + 1)} key={phase.name}>
             <span>{formatNumber(i + 1)}</span>
@@ -105,13 +105,13 @@ export function CurriculumRoadmap() {
         ))}
       </nav>
       <div className="doc-section-heading doc-roadmap-heading">
-        <h2>Curriculum</h2>
+        <h2>Learning phases</h2>
         <span className="doc-quiet-label" role="status">
-          {progress.modules.length}/{modules.length} complete
+          {completedCount}/{modules.length} complete
         </span>
       </div>
       <p className="doc-roadmap-help">
-        Module checkmarks track your roadmap progress. Lessons have their own completion status.
+        Explore the lessons in each module. Use the checkmark to track modules you have finished.
       </p>
       <div className="doc-roadmap-phases">
         {phases.map((phase, i) => {
@@ -158,8 +158,8 @@ export function CurriculumRoadmap() {
                               " upcoming"
                             : published.length
                               ? published.length + " chapters available"
-                              : "Planned"}
-                          {published.length > 0 && " · " + chapterCount + " read"}
+                              : "Lessons coming soon"}
+                          {published.length > 0 && " · " + chapterCount + " completed"}
                         </p>
                         {published.length > 0 &&
                           (id === 19 ? (
@@ -174,7 +174,7 @@ export function CurriculumRoadmap() {
                                     <summary>
                                       <span>{group.title}</span>
                                       <small>
-                                        {read}/{group.chapters.length} read
+                                        {read}/{group.chapters.length} completed
                                       </small>
                                     </summary>
                                     <ul className="doc-module-chapters">
