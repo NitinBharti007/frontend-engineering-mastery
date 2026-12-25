@@ -1,4 +1,4 @@
-/* Quiet documentation palette: neutral reading surfaces and restrained copper-brown accents. */
+/* Quiet documentation palette: neutral reading surfaces and restrained forest-green accents. */
 :root {
   color-scheme: light;
   --background: hsl(220, 20%, 98%);
@@ -8,17 +8,17 @@
   --panel: hsl(220, 20%, 99%);
   --popover: hsl(220, 20%, 99%);
   --popover-foreground: hsl(222, 25%, 15%);
-  --primary: #945735;
+  --primary: #287453;
   --primary-foreground: #ffffff;
   --secondary: hsl(220, 15%, 90%);
   --secondary-foreground: hsl(222, 25%, 10%);
   --muted: hsl(220, 14%, 94%);
   --muted-foreground: hsl(220, 10%, 40%);
-  --accent: #f3eae3;
-  --accent-foreground: #784126;
+  --accent: #e7f2eb;
+  --accent-foreground: #205d43;
   --border: hsla(220, 13%, 67%, 40%);
   --input: #777e88;
-  --ring: #945735;
+  --ring: #287453;
   --success: #14734d;
   --success-soft: #e5f1e9;
   --amber: #a65c23;
@@ -30,12 +30,12 @@
   --code-muted: #abbace;
   --sidebar: hsl(220, 20%, 98%);
   --sidebar-foreground: hsl(222, 25%, 10%);
-  --sidebar-primary: #945735;
+  --sidebar-primary: #287453;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f3eae3;
-  --sidebar-accent-foreground: #784126;
+  --sidebar-accent: #e7f2eb;
+  --sidebar-accent-foreground: #205d43;
   --sidebar-border: hsla(220, 13%, 67%, 40%);
-  --sidebar-ring: #945735;
+  --sidebar-ring: #287453;
   --radius: 9px;
   --shadow-panel: 0 10px 30px #16233109;
   --header-height: 60px;
@@ -56,17 +56,17 @@
   --panel: hsl(220, 12%, 14%);
   --popover: hsl(220, 12%, 13%);
   --popover-foreground: hsl(220, 20%, 88%);
-  --primary: #c99a76;
+  --primary: #79b995;
   --primary-foreground: hsl(220, 15%, 8%);
   --secondary: hsl(220, 10%, 16%);
   --secondary-foreground: hsl(220, 20%, 92%);
   --muted: hsl(220, 11%, 17%);
   --muted-foreground: hsl(220, 10%, 74%);
-  --accent: #403026;
-  --accent-foreground: #e9c7ab;
+  --accent: #243c31;
+  --accent-foreground: #b6dfc8;
   --border: hsla(220, 10%, 62%, 25%);
   --input: #78838f;
-  --ring: #c99a76;
+  --ring: #79b995;
   --success: #9ce7ba;
   --success-soft: #243d32;
   --amber: #ebbe81;
@@ -78,11 +78,11 @@
   --code-muted: #a3b5af;
   --sidebar: hsl(220, 13%, 10%);
   --sidebar-foreground: hsl(220, 20%, 92%);
-  --sidebar-primary: #c99a76;
+  --sidebar-primary: #79b995;
   --sidebar-primary-foreground: hsl(220, 15%, 8%);
-  --sidebar-accent: #403026;
-  --sidebar-accent-foreground: #e9c7ab;
+  --sidebar-accent: #243c31;
+  --sidebar-accent-foreground: #b6dfc8;
   --sidebar-border: hsla(220, 10%, 62%, 25%);
-  --sidebar-ring: #c99a76;
+  --sidebar-ring: #79b995;
   --shadow-panel: 0 10px 30px #0002;
 }
