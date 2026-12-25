@@ -50,11 +50,7 @@ test("shared select and disclosure work in dark mode without hiding keyboard foc
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(capacity);
-  await page.locator(".fem-appearance > summary").click();
-  await page
-    .getByRole("group", { name: "Choose appearance" })
-    .getByRole("button", { name: "Dark", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   const lab = page.getByRole("region", { name: "Capacity estimate lab" });
   const assumptions = lab.locator("summary").filter({ hasText: "Change the assumptions" });
@@ -123,11 +119,7 @@ test.describe("touchscreen lesson dropdowns", () => {
     await expect(trigger).toHaveAccessibleDescription("POST /tasks/t-1/move");
     await expect(workshop.getByLabel("JSON request body")).toBeVisible();
     await expect(trigger).toBeFocused();
-    await page.locator(".fem-appearance > summary").click();
-    await page
-      .getByRole("group", { name: "Choose appearance" })
-      .getByRole("button", { name: "Dark", exact: true })
-      .click();
+    await page.getByRole("button", { name: "Switch to dark theme" }).click();
     await trigger.tap();
     await expect(picker.getByRole("button", { name: "POST /tasks/t-1/move" })).toHaveAttribute(
       "aria-pressed",
