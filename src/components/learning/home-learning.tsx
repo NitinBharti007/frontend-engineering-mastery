@@ -4,14 +4,21 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, CheckCircle2, Clock, Map, MessageSquareText } from "lucide-react";
 import { chapters, chapterHref, chaptersForModule } from "@/lib/curriculum";
 import { useLearningProgress } from "@/lib/learning-progress";
-import { groupedSystemDesignChapters } from "@/lib/system-design-groups";
+import { modules } from "@/lib/navigation";
 
 export function HomeLearning() {
   const progress = useLearningProgress();
   const completed = chapters.filter((chapter) => progress.chapters.includes(chapter.id)).length;
   const next = chapters.find((chapter) => !progress.chapters.includes(chapter.id));
   const suggested = next ?? chapters[0];
-  const pillars = groupedSystemDesignChapters(chaptersForModule(19));
+  const learningAreas = [
+    { title: "Web foundations", description: "Understand browsers, HTML, CSS, JavaScript, and the DOM.", ids: [1, 2, 3, 4, 5, 6, 7] },
+    { title: "TypeScript and tooling", description: "Write safer code and learn everyday developer tools.", ids: [8, 9, 10] },
+    { title: "React and modern apps", description: "Build interfaces with React, state management, and Next.js.", ids: [11, 12, 13, 14] },
+    { title: "Quality and production", description: "Learn UI systems, testing, performance, and security.", ids: [15, 16, 17, 18] },
+    { title: "System design", description: "Plan scalable frontend architecture and make informed trade-offs.", ids: [19] },
+    { title: "Engineering growth", description: "Practice interviews, collaboration, and senior-level decisions.", ids: [20] },
+  ];
   const percent = chapters.length ? Math.round((completed / chapters.length) * 100) : 0;
 
   return (
@@ -49,24 +56,51 @@ export function HomeLearning() {
           </div>
         </div>
       </section>
-      <section className="doc-home-section" aria-labelledby="pillars-title">
+      <section className="doc-home-section" aria-labelledby="about-title">
         <div className="doc-section-heading">
-          <h2 id="pillars-title">Frontend system design: 12 pillars</h2>
-          <Link href="/roadmap">Full roadmap</Link>
+          <h2 id="about-title">What you will find here</h2>
         </div>
         <p className="doc-overview-supporting">
-          Build your skills from understanding requirements to designing reliable, production-ready applications.
+          This is a structured handbook for learning frontend engineering, not just a collection
+          of tutorials. Follow the roadmap at your own pace, read published chapters, try the
+          interactive examples, and revisit topics as your skills grow.
+        </p>
+        <div className="doc-overview-benefits">
+          <p><strong>Understand</strong> concepts through plain-English explanations.</p>
+          <p><strong>Practice</strong> with examples, exercises, and design scenarios.</p>
+          <p><strong>Improve</strong> with revision, interview preparation, and saved progress.</p>
+        </div>
+      </section>
+      <section className="doc-home-section" aria-labelledby="path-title">
+        <div className="doc-section-heading">
+          <h2 id="path-title">Your learning path</h2>
+          <Link href="/roadmap">See all {modules.length} modules</Link>
+        </div>
+        <p className="doc-overview-supporting">
+          Start with the basics, build modern applications, then learn how to make them
+          reliable, secure, and ready for real users. The roadmap includes planned topics;
+          the handbook contains the chapters published so far.
         </p>
         <ol className="doc-overview-pillars">
-          {pillars.map((pillar, index) => (
-            <li key={pillar.id}>
-              <Link href={pillar.chapters[0] ? chapterHref(pillar.chapters[0]) : "/roadmap#module-19"} className="doc-overview-pillar">
-                <span className="doc-overview-pillar-number">{String(index + 1).padStart(2, "0")}</span>
-                <span>{pillar.title.replace(/^\\d+ · /, "")}</span>
-                <ArrowRight size={15} aria-hidden="true" />
-              </Link>
-            </li>
-          ))}
+          {learningAreas.map((area, index) => {
+            const firstModule = area.ids[0];
+            const firstPublished = area.ids.flatMap((id) => chaptersForModule(id))[0];
+            return (
+              <li key={area.title}>
+                <Link
+                  href={firstPublished ? chapterHref(firstPublished) : "/roadmap#module-" + String(firstModule).padStart(2, "0")}
+                  className="doc-overview-pillar"
+                >
+                  <span className="doc-overview-pillar-number">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="doc-overview-area-text">
+                    <strong>{area.title}</strong>
+                    <small>{area.description}</small>
+                  </span>
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              </li>
+            );
+          })}
         </ol>
       </section>
       <section className="doc-home-section" aria-labelledby="explore-title">
