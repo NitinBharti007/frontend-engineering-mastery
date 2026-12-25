@@ -16,8 +16,9 @@ export default function Home() {
       <section className="fem-hero doc-introduction" aria-labelledby="hero-title">
         <h1 id="hero-title">Frontend Engineering Mastery</h1>
         <p className="doc-intro-description">
-          Learn frontend engineering step by step with clear explanations, practical examples,
-          and interactive lessons.
+          A practical learning handbook for becoming a stronger frontend engineer. Start with
+          web fundamentals, HTML, CSS, and JavaScript, then move into TypeScript, React,
+          Next.js, testing, performance, security, and frontend system design.
         </p>
         <div className="fem-hero-actions">
           <Link href="/learn" className="fem-action fem-action-primary">
