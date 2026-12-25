@@ -1061,3 +1061,75 @@ html.theme-reveal-active *::after {
     animation: none;
   }
 }
+
+/* Overview: a short, focused landing page. */
+.doc-overview-progress {
+  height: 6px;
+  max-width: 360px;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--muted);
+}
+.doc-overview-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transition: width 180ms ease;
+}
+.doc-overview-links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.doc-overview-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px 16px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--foreground);
+  transition: border-color 150ms ease, background 150ms ease;
+}
+.doc-overview-link:hover {
+  border-color: var(--primary);
+  background: var(--accent);
+}
+.doc-overview-link > svg:first-child {
+  flex-shrink: 0;
+  color: var(--primary);
+}
+.doc-overview-link > svg:last-child {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+}
+.doc-overview-link > span {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.doc-overview-link strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.doc-overview-link small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.doc-overview-complete {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--primary);
+  font-size: 13px;
+}
+@media (max-width: 1000px) {
+  .doc-overview-links {
+    grid-template-columns: 1fr;
+  }
+}
