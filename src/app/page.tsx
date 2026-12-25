@@ -18,17 +18,17 @@ export default function Home() {
           <p className="fem-landing-kicker">FRONTEND ENGINEERING MASTERY</p>
           <h1 id="hero-title">Understand the web. Build better interfaces. Engineer for scale.</h1>
           <p className="doc-intro-description">
-          A hands-on handbook that connects frontend fundamentals with the decisions behind real
-          applications. Learn the tools, understand why patterns work, and practice building
-          interfaces that are accessible, fast, and maintainable.
-        </p>
+            A hands-on handbook that connects frontend fundamentals with the decisions behind real
+            applications. Learn the tools, understand why patterns work, and practice building
+            interfaces that are accessible, fast, and maintainable.
+          </p>
           <div className="fem-hero-actions">
-          <Link href="/learn" className="fem-action fem-action-primary">
-            Start learning <ArrowRight size={16} aria-hidden="true" />
-          </Link>
-          <Link href="/roadmap" className="doc-inline-link doc-roadmap-link">
-            Explore roadmap <ArrowRight size={14} aria-hidden="true" />
-          </Link>
+            <Link href="/learn" className="fem-action fem-action-primary">
+              Start learning <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+            <Link href="/roadmap" className="doc-inline-link doc-roadmap-link">
+              Explore roadmap <ArrowRight size={14} aria-hidden="true" />
+            </Link>
           </div>
         </div>
         <div className="fem-landing-watermark" aria-hidden="true">
