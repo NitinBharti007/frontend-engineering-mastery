@@ -1195,3 +1195,41 @@ html.theme-reveal-active *::after {
     min-height: 56px;
   }
 }
+
+.doc-overview-benefits {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.doc-overview-benefits p {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.doc-overview-benefits strong {
+  color: var(--foreground);
+}
+.doc-overview-area-text {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+.doc-overview-area-text strong {
+  font-size: 13px;
+  font-weight: 650;
+}
+.doc-overview-area-text small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+@media (max-width: 750px) {
+  .doc-overview-benefits {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
