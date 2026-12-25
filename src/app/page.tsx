@@ -31,20 +31,9 @@ export default function Home() {
           </Link>
         </div>
         </div>
-        <div className="fem-landing-code" aria-hidden="true">
-          <div className="fem-landing-code-top">
-            <span />
-            <span />
-            <span />
-            <small>frontend.tsx</small>
-          </div>
-          <div className="fem-landing-code-lines">
-            <div><span>01</span><code>const frontend = {"{"}</code></div>
-            <div><span>02</span><code>  learn: "deeply",</code></div>
-            <div><span>03</span><code>  build: "thoughtfully",</code></div>
-            <div><span>04</span><code>  ship: "confidently"</code></div>
-            <div><span>05</span><code>{"}"};</code></div>
-          </div>
+        <div className="fem-landing-watermark" aria-hidden="true">
+          <span>{"{ }"}</span>
+          <span>{"</>"}</span>
         </div>
         <div className="fem-landing-highlights" aria-label="What this handbook offers">
           <span>20-module roadmap</span>
