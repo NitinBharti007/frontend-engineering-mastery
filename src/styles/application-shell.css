@@ -1633,3 +1633,53 @@ html.theme-reveal-active *::after {
     font-size: 48px;
   }
 }
+
+/* Keep both marks in the decorative space to the right of the hero copy. */
+.fem-landing .fem-landing-hero-copy {
+  max-width: min(65%, 760px);
+}
+.fem-landing-watermark {
+  left: 66%;
+  right: 0;
+  width: 34%;
+}
+.fem-landing-watermark span:first-child {
+  top: 12%;
+  left: 8%;
+  right: auto;
+  font-size: clamp(52px, 6vw, 100px);
+}
+.fem-landing-watermark span:last-child {
+  top: auto;
+  left: auto;
+  right: 9%;
+  bottom: 12%;
+  font-size: clamp(52px, 6vw, 100px);
+}
+@media (max-width: 850px) {
+  .fem-landing .fem-landing-hero-copy {
+    max-width: 100%;
+  }
+  .fem-landing-watermark {
+    left: 65%;
+    width: 35%;
+    opacity: 0.45;
+  }
+}
+@media (max-width: 650px) {
+  .fem-landing-watermark {
+    left: 72%;
+    width: 28%;
+    opacity: 0.25;
+  }
+  .fem-landing-watermark span:first-child {
+    top: 12%;
+    left: 0;
+    font-size: 42px;
+  }
+  .fem-landing-watermark span:last-child {
+    right: 0;
+    bottom: 12%;
+    font-size: 42px;
+  }
+}
