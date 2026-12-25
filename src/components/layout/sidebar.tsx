@@ -71,7 +71,6 @@ export function Sidebar({
         })}
       </nav>
       <HandbookNavigation
-        key={pathname}
         pathname={pathname}
         completed={progress.chapters}
         onNavigate={onNavigate}
