@@ -86,7 +86,7 @@ jobs:
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_fixture
   browser-shards:
     name: Browser shard ${{ matrix.shard }}/2
-    needs: validate
+    # Browser shards run alongside validation instead of waiting for four builds.
     strategy:
       fail-fast: false
       matrix:
