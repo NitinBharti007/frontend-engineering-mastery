@@ -106,7 +106,7 @@ export function AppShell({
           <button
             type="button"
             className="fem-search-trigger"
-            aria-label="Search handbook"
+            aria-label="Search handbook Ctrl K"
             aria-keyshortcuts="Control+K Meta+K"
             onClick={openSearch}
           >
