@@ -1603,3 +1603,33 @@ html.theme-reveal-active *::after {
     right: -5%;
   }
 }
+
+/* Keep the two decorative code symbols in opposite hero corners. */
+.fem-landing-watermark span:first-child {
+  top: 5%;
+  right: auto;
+  left: 3%;
+  font-size: clamp(52px, 7vw, 110px);
+  transform: rotate(-12deg);
+}
+.fem-landing-watermark span:last-child {
+  top: auto;
+  right: 4%;
+  bottom: 5%;
+  left: auto;
+  font-size: clamp(52px, 7vw, 110px);
+  transform: rotate(9deg);
+}
+@media (max-width: 650px) {
+  .fem-landing-watermark span:first-child {
+    top: 3%;
+    right: auto;
+    left: 2%;
+    font-size: 48px;
+  }
+  .fem-landing-watermark span:last-child {
+    right: 2%;
+    bottom: 3%;
+    font-size: 48px;
+  }
+}
