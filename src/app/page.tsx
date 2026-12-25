@@ -1,6 +1,6 @@
 import { publicMetadata, siteDescription } from "@/lib/site-metadata";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, BookOpen, Code2, Layers3, Map, Target, Trophy } from "lucide-react";
 import { HomeLearning } from "@/components/learning/home-learning";
 
 export const metadata = publicMetadata("/", "Frontend Engineering Mastery", siteDescription);
@@ -13,33 +13,34 @@ export default function Home() {
         <span aria-hidden="true">/</span>
         <span aria-current="page">Overview</span>
       </div>
-      <section className="fem-hero doc-introduction fem-landing-hero" aria-labelledby="hero-title">
+      <section className="fem-landing-hero" aria-labelledby="hero-title">
         <div className="fem-landing-hero-copy">
-          <p className="fem-landing-kicker">FRONTEND ENGINEERING MASTERY</p>
-        <h1 id="hero-title">Understand the web. Build better interfaces. Engineer for scale.</h1>
-        <p className="doc-intro-description">
-          A hands-on handbook that connects frontend fundamentals with the decisions behind real
-          applications. Learn the tools, understand why patterns work, and practice building
-          interfaces that are accessible, fast, and maintainable.
-        </p>
-        <div className="fem-hero-actions">
-          <Link href="/learn" className="fem-action fem-action-primary">
-            Start learning <ArrowRight size={16} aria-hidden="true" />
-          </Link>
-          <Link href="/roadmap" className="doc-inline-link doc-roadmap-link">
-            Explore roadmap <ArrowRight size={14} aria-hidden="true" />
-          </Link>
+          <p className="fem-landing-kicker"><BookOpen size={15} aria-hidden="true" /> Frontend Engineering Mastery</p>
+          <h1 id="hero-title">Learn the skills behind <span>real frontend work.</span></h1>
+          <p className="fem-landing-description">
+            Start with how the web works, then build interfaces, manage application data,
+            test your work, and make sound architecture decisions. Learn by doing, from
+            fundamentals to production-ready frontend engineering.
+          </p>
+          <div className="fem-landing-actions">
+            <Link href="/learn" className="fem-action fem-action-primary">
+              Start learning <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+            <Link href="/roadmap" className="fem-landing-secondary">
+              <Map size={17} aria-hidden="true" /> View roadmap
+            </Link>
+          </div>
         </div>
+        <div className="fem-landing-art" aria-hidden="true">
+          <span className="fem-landing-art-dots" />
+          <span className="fem-landing-art-tile fem-landing-art-code"><Code2 strokeWidth={1.8} /></span>
+          <span className="fem-landing-art-tile fem-landing-art-braces">{"{ }"}</span>
         </div>
-        <div className="fem-landing-watermark" aria-hidden="true">
-          <span>{"{ }"}</span>
-          <span>{"</>"}</span>
-        </div>
-        <div className="fem-landing-highlights" aria-label="What this handbook offers">
-          <span>20-module roadmap</span>
-          <span>Real-world scenarios</span>
-          <span>Interactive explanations</span>
-          <span>Architecture and interviews</span>
+        <div className="fem-landing-features" aria-label="Learning highlights">
+          <div><Layers3 size={21} aria-hidden="true" /><span><strong>Structured learning</strong><small>A clear, practical path</small></span></div>
+          <div><Target size={21} aria-hidden="true" /><span><strong>Real-world context</strong><small>Learn through examples</small></span></div>
+          <div><Code2 size={21} aria-hidden="true" /><span><strong>Build and design</strong><small>From features to systems</small></span></div>
+          <div><Trophy size={21} aria-hidden="true" /><span><strong>Career focused</strong><small>Practice and interviews</small></span></div>
         </div>
       </section>
       <HomeLearning />
