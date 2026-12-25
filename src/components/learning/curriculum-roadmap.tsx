@@ -32,24 +32,48 @@ export function CurriculumRoadmap() {
 
   return (
     <div className="doc-roadmap">
-      <section className="rounded-xl border border-border bg-card p-4 sm:p-6" aria-labelledby="roadmap-start-title">
+      <section
+        className="rounded-xl border border-border bg-card p-4 sm:p-6"
+        aria-labelledby="roadmap-start-title"
+      >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <h2 id="roadmap-start-title" className="text-lg font-semibold">Your route through frontend engineering</h2>
+            <h2 id="roadmap-start-title" className="text-lg font-semibold">
+              Your route through frontend engineering
+            </h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              Work through the phases in order, open lessons when they are available, and mark a module complete once you are comfortable with its topics.
+              Work through the phases in order, open lessons when they are available, and mark a
+              module complete once you are comfortable with its topics.
             </p>
-            <p className="mt-3 text-sm font-medium">{completedCount} of {modules.length} modules complete</p>
-            <div className="mt-2 h-1.5 w-full max-w-md overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Roadmap completion" aria-valuemin={0} aria-valuemax={modules.length} aria-valuenow={completedCount}>
-              <div className="h-full rounded-full bg-primary" style={{ width: (completedCount / modules.length) * 100 + "%" }} />
+            <p className="mt-3 text-sm font-medium">
+              {completedCount} of {modules.length} modules complete
+            </p>
+            <div
+              className="mt-2 h-1.5 w-full max-w-md overflow-hidden rounded-full bg-muted"
+              role="progressbar"
+              aria-label="Roadmap completion"
+              aria-valuemin={0}
+              aria-valuemax={modules.length}
+              aria-valuenow={completedCount}
+            >
+              <div
+                className="h-full rounded-full bg-primary"
+                style={{ width: (completedCount / modules.length) * 100 + "%" }}
+              />
             </div>
           </div>
           {nextModule ? (
-            <a href={"#" + moduleAnchor(nextModule.id)} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90">
-              Jump to module {formatNumber(nextModule.id)} <ArrowRight size={16} aria-hidden="true" />
+            <a
+              href={"#" + moduleAnchor(nextModule.id)}
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
+            >
+              Jump to module {formatNumber(nextModule.id)}{" "}
+              <ArrowRight size={16} aria-hidden="true" />
             </a>
           ) : (
-            <Link href="/dashboard" className="doc-inline-link">Review your progress <ArrowRight size={15} aria-hidden="true" /></Link>
+            <Link href="/dashboard" className="doc-inline-link">
+              Review your progress <ArrowRight size={15} aria-hidden="true" />
+            </Link>
           )}
         </div>
       </section>
