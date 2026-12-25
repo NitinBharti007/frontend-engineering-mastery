@@ -23,6 +23,53 @@ export function HomeLearning() {
 
   return (
     <>
+      <section className="doc-home-section" aria-labelledby="about-title">
+        <div className="doc-section-heading">
+          <h2 id="about-title">Everything you need to grow as a frontend engineer</h2>
+        </div>
+        <p className="doc-overview-supporting">
+          This is a structured handbook for learning frontend engineering, not just a collection
+          of tutorials. Follow the roadmap at your own pace, read published chapters, try the
+          interactive examples, and revisit topics as your skills grow.
+        </p>
+        <div className="doc-overview-benefits">
+          <p><strong>Understand</strong> concepts through plain-English explanations.</p>
+          <p><strong>Practice</strong> with examples, exercises, and design scenarios.</p>
+          <p><strong>Improve</strong> with revision, interview preparation, and saved progress.</p>
+        </div>
+      </section>
+      <section className="doc-home-section" aria-labelledby="path-title">
+        <div className="doc-section-heading">
+          <h2 id="path-title">From fundamentals to real-world engineering</h2>
+          <Link href="/roadmap">See all {modules.length} modules</Link>
+        </div>
+        <p className="doc-overview-supporting">
+          Start with the basics, build modern applications, then learn how to make them
+          reliable, secure, and ready for real users. The roadmap includes planned topics;
+          the handbook contains the chapters published so far.
+        </p>
+        <ol className="doc-overview-pillars">
+          {learningAreas.map((area, index) => {
+            const firstModule = area.ids[0];
+            const firstPublished = area.ids.flatMap((id) => chaptersForModule(id))[0];
+            return (
+              <li key={area.title}>
+                <Link
+                  href={firstPublished ? chapterHref(firstPublished) : "/roadmap#module-" + String(firstModule).padStart(2, "0")}
+                  className="doc-overview-pillar"
+                >
+                  <span className="doc-overview-pillar-number">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="doc-overview-area-text">
+                    <strong>{area.title}</strong>
+                    <small>{area.description}</small>
+                  </span>
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
       <section className="doc-home-section doc-next-section" aria-labelledby="continue-title">
         <div className="doc-section-heading">
           <h2 id="continue-title">{next ? "Continue learning" : "Handbook completed"}</h2>
@@ -56,56 +103,9 @@ export function HomeLearning() {
           </div>
         </div>
       </section>
-      <section className="doc-home-section" aria-labelledby="about-title">
-        <div className="doc-section-heading">
-          <h2 id="about-title">What you will find here</h2>
-        </div>
-        <p className="doc-overview-supporting">
-          This is a structured handbook for learning frontend engineering, not just a collection
-          of tutorials. Follow the roadmap at your own pace, read published chapters, try the
-          interactive examples, and revisit topics as your skills grow.
-        </p>
-        <div className="doc-overview-benefits">
-          <p><strong>Understand</strong> concepts through plain-English explanations.</p>
-          <p><strong>Practice</strong> with examples, exercises, and design scenarios.</p>
-          <p><strong>Improve</strong> with revision, interview preparation, and saved progress.</p>
-        </div>
-      </section>
-      <section className="doc-home-section" aria-labelledby="path-title">
-        <div className="doc-section-heading">
-          <h2 id="path-title">Your learning path</h2>
-          <Link href="/roadmap">See all {modules.length} modules</Link>
-        </div>
-        <p className="doc-overview-supporting">
-          Start with the basics, build modern applications, then learn how to make them
-          reliable, secure, and ready for real users. The roadmap includes planned topics;
-          the handbook contains the chapters published so far.
-        </p>
-        <ol className="doc-overview-pillars">
-          {learningAreas.map((area, index) => {
-            const firstModule = area.ids[0];
-            const firstPublished = area.ids.flatMap((id) => chaptersForModule(id))[0];
-            return (
-              <li key={area.title}>
-                <Link
-                  href={firstPublished ? chapterHref(firstPublished) : "/roadmap#module-" + String(firstModule).padStart(2, "0")}
-                  className="doc-overview-pillar"
-                >
-                  <span className="doc-overview-pillar-number">{String(index + 1).padStart(2, "0")}</span>
-                  <span className="doc-overview-area-text">
-                    <strong>{area.title}</strong>
-                    <small>{area.description}</small>
-                  </span>
-                  <ArrowRight size={15} aria-hidden="true" />
-                </Link>
-              </li>
-            );
-          })}
-        </ol>
-      </section>
       <section className="doc-home-section" aria-labelledby="explore-title">
         <div className="doc-section-heading">
-          <h2 id="explore-title">Explore</h2>
+          <h2 id="explore-title">Ready to get started?</h2>
         </div>
         <div className="doc-overview-links">
           <Link href="/learn" className="doc-overview-link">
