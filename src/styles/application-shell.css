@@ -1092,7 +1092,9 @@ html.theme-reveal-active *::after {
   border: 1px solid var(--border);
   border-radius: 9px;
   color: var(--foreground);
-  transition: border-color 150ms ease, background 150ms ease;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease;
 }
 .doc-overview-link:hover {
   border-color: var(--primary);
@@ -1165,7 +1167,9 @@ html.theme-reveal-active *::after {
   font-size: 13px;
   font-weight: 550;
   line-height: 1.45;
-  transition: background 150ms ease, border-color 150ms ease;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease;
 }
 .doc-overview-pillar:hover {
   background: var(--accent);
@@ -1258,7 +1262,9 @@ html.theme-reveal-active *::after {
   border: 1px solid var(--primary);
   border-radius: 50%;
   opacity: 0.12;
-  box-shadow: 0 0 0 52px var(--accent), 0 0 0 53px var(--primary);
+  box-shadow:
+    0 0 0 52px var(--accent),
+    0 0 0 53px var(--primary);
   pointer-events: none;
 }
 .fem-landing-kicker {
