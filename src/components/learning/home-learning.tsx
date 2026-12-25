@@ -47,6 +47,64 @@ export function HomeLearning() {
 
   return (
     <>
+      <section className="doc-home-section" aria-labelledby="about-title">
+        <div className="doc-section-heading">
+          <h2 id="about-title">How you will learn</h2>
+        </div>
+        <p className="doc-overview-supporting">
+          Start with how the web works, then learn to build interfaces, manage application data,
+          test your work, and make sound architecture decisions. Each stage connects the concepts to
+          situations you will face while building real applications.
+        </p>
+        <div className="doc-overview-benefits">
+          <p>
+            <strong>Understand</strong> concepts through plain-English explanations.
+          </p>
+          <p>
+            <strong>Practice</strong> with examples, exercises, and design scenarios.
+          </p>
+          <p>
+            <strong>Improve</strong> with revision, interview preparation, and saved progress.
+          </p>
+        </div>
+      </section>
+      <section className="doc-home-section" aria-labelledby="path-title">
+        <div className="doc-section-heading">
+          <h2 id="path-title">Explore the learning tracks</h2>
+          <Link href="/roadmap">See all {modules.length} modules</Link>
+        </div>
+        <p className="doc-overview-supporting">
+          Start with the basics, build modern applications, then learn how to make them reliable,
+          secure, and ready for real users. Follow the roadmap to see what comes next.
+        </p>
+        <ol className="doc-overview-pillars">
+          {learningAreas.map((area, index) => {
+            const firstModule = area.ids[0];
+            const firstPublished = area.ids.flatMap((id) => chaptersForModule(id))[0];
+            return (
+              <li key={area.title}>
+                <Link
+                  href={
+                    firstPublished
+                      ? chapterHref(firstPublished)
+                      : "/roadmap#module-" + String(firstModule).padStart(2, "0")
+                  }
+                  className="doc-overview-pillar"
+                >
+                  <span className="doc-overview-pillar-number">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <span className="doc-overview-area-text">
+                    <strong>{area.title}</strong>
+                    <small>{area.description}</small>
+                  </span>
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
       <section className="doc-home-section doc-next-section" aria-labelledby="continue-title">
         <div className="doc-section-heading">
           <h2 id="continue-title">Your progress</h2>
@@ -116,65 +174,6 @@ export function HomeLearning() {
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
-      </section>
-      <section className="doc-home-section" aria-labelledby="about-title">
-        <div className="doc-section-heading">
-          <h2 id="about-title">How you will learn</h2>
-        </div>
-        <p className="doc-overview-supporting">
-          Start with how the web works, then learn to build interfaces, manage application data,
-          test your work, and make sound architecture decisions. Each stage connects the concepts to
-          situations you will face while building real applications.
-        </p>
-        <div className="doc-overview-benefits">
-          <p>
-            <strong>Understand</strong> concepts through plain-English explanations.
-          </p>
-          <p>
-            <strong>Practice</strong> with examples, exercises, and design scenarios.
-          </p>
-          <p>
-            <strong>Improve</strong> with revision, interview preparation, and saved progress.
-          </p>
-        </div>
-      </section>
-      <section className="doc-home-section" aria-labelledby="path-title">
-        <div className="doc-section-heading">
-          <h2 id="path-title">Explore the learning tracks</h2>
-          <Link href="/roadmap">See all {modules.length} modules</Link>
-        </div>
-        <p className="doc-overview-supporting">
-          Start with the basics, build modern applications, then learn how to make them reliable,
-          secure, and ready for real users. The roadmap includes planned topics; the handbook
-          contains the chapters published so far.
-        </p>
-        <ol className="doc-overview-pillars">
-          {learningAreas.map((area, index) => {
-            const firstModule = area.ids[0];
-            const firstPublished = area.ids.flatMap((id) => chaptersForModule(id))[0];
-            return (
-              <li key={area.title}>
-                <Link
-                  href={
-                    firstPublished
-                      ? chapterHref(firstPublished)
-                      : "/roadmap#module-" + String(firstModule).padStart(2, "0")
-                  }
-                  className="doc-overview-pillar"
-                >
-                  <span className="doc-overview-pillar-number">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <span className="doc-overview-area-text">
-                    <strong>{area.title}</strong>
-                    <small>{area.description}</small>
-                  </span>
-                  <ArrowRight size={15} aria-hidden="true" />
-                </Link>
-              </li>
-            );
-          })}
-        </ol>
       </section>
       {completed === chapters.length && chapters.length > 0 ? (
         <p className="doc-overview-complete">
