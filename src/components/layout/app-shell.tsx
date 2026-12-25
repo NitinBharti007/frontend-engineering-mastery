@@ -1,6 +1,6 @@
 "use client";
 
-import { Github, Menu, Search, UserRound } from "lucide-react";
+import { Menu, Search, UserRound } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -122,7 +122,7 @@ export function AppShell({
             aria-label="View source on GitHub (opens in a new tab)"
             title="View source on GitHub"
           >
-            <Github size={19} aria-hidden="true" />
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.54v-2.08c-3.09.67-3.74-1.31-3.74-1.31-.5-1.28-1.23-1.62-1.23-1.62-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15 1 .1.82 1.6 3.21 1.15.1-.73.39-1.23.71-1.51-2.47-.28-5.07-1.23-5.07-5.49 0-1.21.43-2.2 1.14-2.98-.11-.28-.49-1.41.11-2.94 0 0 .93-.3 3.05 1.14a10.6 10.6 0 0 1 5.55 0c2.12-1.44 3.05-1.14 3.05-1.14.6 1.53.22 2.66.11 2.94.71.78 1.14 1.77 1.14 2.98 0 4.27-2.61 5.2-5.09 5.48.4.35.75 1.02.75 2.06v3.06c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z" /></svg>
           </a>
           <HeaderThemeToggle />
           <Link href="/account" prefetch={false} className="fem-avatar" aria-label="My account">
