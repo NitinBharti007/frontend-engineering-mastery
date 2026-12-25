@@ -1,9 +1,9 @@
-/* Milestone 14 documentation palette: warm neutrals, blue accents and semantic status colors. */
+/* Quiet documentation palette: neutral reading surfaces and restrained blue accents. */
 :root {
   color-scheme: light;
-  --background: hsl(48, 33%, 97%);
+  --background: hsl(220, 20%, 98%);
   --foreground: hsl(222, 25%, 10%);
-  --card: hsl(53, 29%, 95%);
+  --card: hsl(220, 18%, 97%);
   --card-foreground: hsl(222, 25%, 10%);
   --panel: hsl(220, 20%, 99%);
   --popover: hsl(220, 20%, 99%);
@@ -12,11 +12,11 @@
   --primary-foreground: #ffffff;
   --secondary: hsl(220, 15%, 90%);
   --secondary-foreground: hsl(222, 25%, 10%);
-  --muted: hsl(220, 15%, 93%);
+  --muted: hsl(220, 14%, 94%);
   --muted-foreground: hsl(220, 10%, 40%);
   --accent: hsl(222, 70%, 92%);
   --accent-foreground: hsl(222, 72%, 39%);
-  --border: hsla(220, 12%, 70%, 45%);
+  --border: hsla(220, 13%, 67%, 40%);
   --input: #777e88;
   --ring: hsl(222, 72%, 47%);
   --success: #14734d;
@@ -28,13 +28,13 @@
   --code: #182332;
   --code-foreground: #e6edf5;
   --code-muted: #abbace;
-  --sidebar: hsl(48, 33%, 97%);
+  --sidebar: hsl(220, 20%, 98%);
   --sidebar-foreground: hsl(222, 25%, 10%);
   --sidebar-primary: hsl(222, 72%, 47%);
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: hsl(222, 70%, 92%);
   --sidebar-accent-foreground: hsl(222, 72%, 39%);
-  --sidebar-border: hsla(220, 12%, 70%, 45%);
+  --sidebar-border: hsla(220, 13%, 67%, 40%);
   --sidebar-ring: hsl(222, 72%, 47%);
   --radius: 9px;
   --shadow-panel: 0 10px 30px #16233109;
@@ -49,18 +49,18 @@
 
 .dark {
   color-scheme: dark;
-  --background: hsl(220, 15%, 9%);
+  --background: hsl(220, 13%, 10%);
   --foreground: hsl(220, 20%, 92%);
-  --card: hsl(220, 10%, 11%);
+  --card: hsl(220, 12%, 12%);
   --card-foreground: hsl(220, 20%, 98%);
-  --panel: hsl(220, 10%, 13%);
-  --popover: hsl(220, 10%, 12%);
+  --panel: hsl(220, 12%, 14%);
+  --popover: hsl(220, 12%, 13%);
   --popover-foreground: hsl(220, 20%, 88%);
   --primary: hsl(222, 85%, 72%);
   --primary-foreground: hsl(220, 15%, 8%);
   --secondary: hsl(220, 10%, 16%);
   --secondary-foreground: hsl(220, 20%, 92%);
-  --muted: hsl(220, 10%, 14%);
+  --muted: hsl(220, 11%, 17%);
   --muted-foreground: hsl(220, 10%, 74%);
   --accent: hsl(222, 28%, 22%);
   --accent-foreground: hsl(222, 85%, 83%);
@@ -76,7 +76,7 @@
   --code: #101719;
   --code-foreground: #e7f2eb;
   --code-muted: #a3b5af;
-  --sidebar: hsl(220, 15%, 9%);
+  --sidebar: hsl(220, 13%, 10%);
   --sidebar-foreground: hsl(220, 20%, 92%);
   --sidebar-primary: hsl(222, 85%, 72%);
   --sidebar-primary-foreground: hsl(220, 15%, 8%);
