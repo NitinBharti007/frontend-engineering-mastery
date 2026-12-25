@@ -29,6 +29,16 @@ export default function Home() {
             Explore roadmap <ArrowRight size={14} aria-hidden="true" />
           </Link>
         </div>
+        <div className="fem-landing-code" aria-hidden="true">
+          <div className="fem-landing-code-top"><span /><span /><span /><small>frontend.tsx</small></div>
+          <div className="fem-landing-code-lines">
+            <p><span>01</span> const app = {"{"}</p>
+            <p><span>02</span>   learn: true,</p>
+            <p><span>03</span>   build: "better",</p>
+            <p><span>04</span>   ship: "confidently"</p>
+            <p><span>05</span> {"}"};</p>
+          </div>
+        </div>
         <div className="fem-landing-highlights" aria-label="What this handbook offers">
           <span>20-module roadmap</span>
           <span>Real-world scenarios</span>
