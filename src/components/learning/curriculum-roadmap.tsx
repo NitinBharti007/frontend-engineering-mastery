@@ -29,8 +29,6 @@ export function CurriculumRoadmap() {
   const progress = useLearningProgress();
   const nextModule = modules.find((module) => !progress.modules.includes(module.id));
   const completedCount = progress.modules.length;
-  const completedModuleIds = new Set(progress.modules);
-  const completedChapterIds = new Set(progress.chapters);
 
   return (
     <div className="doc-roadmap">
@@ -117,7 +115,7 @@ export function CurriculumRoadmap() {
       </p>
       <div className="doc-roadmap-phases">
         {phases.map((phase, i) => {
-          const phaseComplete = phase.ids.filter((id) => completedModuleIds.has(id)).length;
+          const phaseComplete = phase.ids.filter((id) => progress.modules.includes(id)).length;
           return (
             <section
               key={phase.name}
@@ -143,7 +141,7 @@ export function CurriculumRoadmap() {
                   const complete = progress.modules.includes(id);
                   const published = chaptersForModule(id);
                   const chapterCount = published.filter((chapter) =>
-                    completedChapterIds.has(chapter.id),
+                    progress.chapters.includes(chapter.id),
                   ).length;
 
                   return (
