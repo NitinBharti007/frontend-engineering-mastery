@@ -1,6 +1,6 @@
 import { publicMetadata, siteDescription } from "@/lib/site-metadata";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Code2, Layers3, Map, Target, Trophy } from "lucide-react";
+import { ArrowRight, BookOpen, Map } from "lucide-react";
 import { HomeLearning } from "@/components/learning/home-learning";
 
 export const metadata = publicMetadata("/", "Frontend Engineering Mastery", siteDescription);
@@ -31,16 +31,9 @@ export default function Home() {
             </Link>
           </div>
         </div>
-        <div className="fem-landing-art" aria-hidden="true">
-          <span className="fem-landing-art-dots" />
-          <span className="fem-landing-art-tile fem-landing-art-code"><Code2 strokeWidth={1.8} /></span>
-          <span className="fem-landing-art-tile fem-landing-art-braces">{"{ }"}</span>
-        </div>
-        <div className="fem-landing-features" aria-label="Learning highlights">
-          <div><Layers3 size={21} aria-hidden="true" /><span><strong>Structured learning</strong><small>A clear, practical path</small></span></div>
-          <div><Target size={21} aria-hidden="true" /><span><strong>Real-world context</strong><small>Learn through examples</small></span></div>
-          <div><Code2 size={21} aria-hidden="true" /><span><strong>Build and design</strong><small>From features to systems</small></span></div>
-          <div><Trophy size={21} aria-hidden="true" /><span><strong>Career focused</strong><small>Practice and interviews</small></span></div>
+        <div className="fem-landing-watermark" aria-hidden="true">
+          <span>{"{ }"}</span>
+          <span>{"</>"}</span>
         </div>
       </section>
       <HomeLearning />
