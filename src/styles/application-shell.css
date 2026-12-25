@@ -115,8 +115,10 @@
 .fem-header-repository {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
-  padding: 0 8px;
+  min-height: 40px;
+  width: 40px;
+  justify-content: center;
+  padding: 0;
   color: var(--muted-foreground);
   border-radius: 6px;
   font-size: 13px;
@@ -1057,75 +1059,5 @@ html.theme-reveal-active *::after {
   html.theme-reveal-active.theme-reveal-reverse::view-transition-new(root) {
     z-index: 0;
     animation: none;
-  }
-}
-
-/* Navbar refinement: consistent controls without changing the page layout. */
-.fem-header {
-  gap: 18px;
-}
-.fem-header-tools {
-  gap: 6px;
-}
-.fem-header-repository {
-  width: 40px;
-  height: 40px;
-  min-height: 40px;
-  padding: 0;
-  justify-content: center;
-}
-.fem-header-repository svg {
-  stroke-width: 1.7;
-}
-.fem-header .fem-icon-button,
-.fem-header .fem-avatar,
-.fem-header .fem-header-repository {
-  color: var(--muted-foreground);
-  transition: color 160ms ease, background-color 160ms ease;
-}
-.fem-header .fem-icon-button:hover,
-.fem-header .fem-avatar:hover,
-.fem-header .fem-header-repository:hover {
-  color: var(--foreground);
-  background: var(--muted);
-}
-.fem-header .fem-search-trigger {
-  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
-}
-.fem-brand {
-  gap: 10px;
-}
-@media (max-width: 560px) {
-  .fem-header {
-    gap: 8px;
-  }
-  .fem-header-tools {
-    gap: 2px;
-  }
-  .fem-brand {
-    gap: 7px;
-  }
-}
-@media (max-width: 350px) {
-  .fem-header {
-    gap: 4px;
-    padding-inline: 8px;
-  }
-  .fem-brand {
-    flex: 1 1 auto;
-    overflow: hidden;
-  }
-  .fem-brand strong {
-    font-size: 11px;
-  }
-  .fem-header-tools {
-    flex-shrink: 0;
-    gap: 0;
-  }
-  .fem-header .fem-icon-button,
-  .fem-header .fem-search-trigger,
-  .fem-header .fem-avatar {
-    width: 34px;
-    height: 38px;
   }
 }
