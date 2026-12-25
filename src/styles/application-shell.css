@@ -202,9 +202,8 @@
 .fem-handbook-tree {
   min-width: 0;
   display: grid;
-  gap: 12px;
-  border-top: 1px solid var(--sidebar-border);
-  padding-top: 16px;
+  gap: 8px;
+  padding-top: 8px;
 }
 .fem-nav-caption {
   padding: 0 9px;
@@ -214,7 +213,7 @@
 }
 .fem-tree-volume {
   display: grid;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
 }
 .fem-tree-volume-label {
@@ -261,9 +260,8 @@
 .fem-tree-children {
   display: grid;
   gap: 2px;
-  margin-inline-start: 15px;
-  padding-inline-start: 8px;
-  border-inline-start: 1px solid var(--border);
+  margin-inline-start: 14px;
+  padding-inline-start: 6px;
 }
 .fem-tree-chapter {
   display: flex;
@@ -285,7 +283,6 @@
 .fem-tree-chapter[aria-current="page"] {
   background: var(--sidebar-accent);
   color: var(--sidebar-accent-foreground);
-  box-shadow: inset 3px 0 0 var(--sidebar-primary);
   font-weight: 600;
 }
 .fem-tree-completed {
