@@ -1551,61 +1551,6 @@ html.theme-reveal-active *::after {
   grid-column: 1 / -1;
   margin-top: 0;
 }
-.fem-landing-code {
-  position: static;
-  min-width: 0;
-  width: 100%;
-  max-width: 360px;
-  justify-self: end;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--card);
-  box-shadow: 0 12px 30px rgb(0 0 0 / 5%);
-  transform: none;
-}
-.fem-landing-code-top {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--border);
-}
-.fem-landing-code-top > span {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--muted-foreground);
-  opacity: 0.45;
-}
-.fem-landing-code-top small {
-  margin-left: auto;
-  color: var(--muted-foreground);
-  font-size: 11px;
-}
-.fem-landing-code-lines {
-  display: grid;
-  gap: 8px;
-  padding: 18px 14px;
-}
-.fem-landing-code-lines > div {
-  display: flex;
-  gap: 12px;
-  min-width: 0;
-  font-size: 11px;
-  line-height: 1.7;
-}
-.fem-landing-code-lines span {
-  flex: 0 0 18px;
-  color: var(--muted-foreground);
-}
-.fem-landing-code-lines code {
-  min-width: 0;
-  color: var(--primary);
-  font-family: monospace;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
 .fem-landing .doc-home-section,
 .fem-landing .doc-section-heading,
 .fem-landing .doc-overview-supporting {
@@ -1655,10 +1600,6 @@ html.theme-reveal-active *::after {
   .fem-landing .fem-landing-hero {
     grid-template-columns: minmax(0, 1fr);
   }
-  .fem-landing-code {
-    max-width: 100%;
-    justify-self: stretch;
-  }
 }
 @media (max-width: 650px) {
   .fem-landing .fem-landing-hero {
@@ -1666,5 +1607,58 @@ html.theme-reveal-active *::after {
   }
   .fem-landing .doc-overview-link {
     padding: 16px;
+  }
+}
+
+/* A quiet code watermark behind the hero, without its own card or border. */
+.fem-landing .fem-landing-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  isolation: isolate;
+}
+.fem-landing .fem-landing-hero-copy,
+.fem-landing .fem-landing-highlights {
+  position: relative;
+  z-index: 1;
+}
+.fem-landing-watermark {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  right: -4%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: 48%;
+  color: var(--primary);
+  font-family: monospace;
+  font-size: clamp(100px, 15vw, 220px);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.14em;
+  opacity: 0.065;
+  transform: translateY(-55%) rotate(-12deg);
+  pointer-events: none;
+  user-select: none;
+}
+.fem-landing-watermark span:last-child {
+  margin-left: 20%;
+  font-size: 0.55em;
+}
+@media (max-width: 850px) {
+  .fem-landing-watermark {
+    right: -18%;
+    width: 65%;
+    opacity: 0.04;
+  }
+}
+@media (max-width: 650px) {
+  .fem-landing-watermark {
+    right: -24%;
+    width: 75%;
+    opacity: 0.025;
   }
 }
