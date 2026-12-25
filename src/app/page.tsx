@@ -14,7 +14,8 @@ export default function Home() {
         <span aria-current="page">Overview</span>
       </div>
       <section className="fem-hero doc-introduction fem-landing-hero" aria-labelledby="hero-title">
-        <p className="fem-landing-kicker">FRONTEND ENGINEERING MASTERY</p>
+        <div className="fem-landing-hero-copy">
+          <p className="fem-landing-kicker">FRONTEND ENGINEERING MASTERY</p>
         <h1 id="hero-title">Understand the web. Build better interfaces. Engineer for scale.</h1>
         <p className="doc-intro-description">
           A hands-on handbook that connects frontend fundamentals with the decisions behind real
@@ -28,6 +29,22 @@ export default function Home() {
           <Link href="/roadmap" className="doc-inline-link doc-roadmap-link">
             Explore roadmap <ArrowRight size={14} aria-hidden="true" />
           </Link>
+        </div>
+        </div>
+        <div className="fem-landing-code" aria-hidden="true">
+          <div className="fem-landing-code-top">
+            <span />
+            <span />
+            <span />
+            <small>frontend.tsx</small>
+          </div>
+          <div className="fem-landing-code-lines">
+            <div><span>01</span><code>const frontend = {"{"}</code></div>
+            <div><span>02</span><code>  learn: "deeply",</code></div>
+            <div><span>03</span><code>  build: "thoughtfully",</code></div>
+            <div><span>04</span><code>  ship: "confidently"</code></div>
+            <div><span>05</span><code>{"}"};</code></div>
+          </div>
         </div>
         <div className="fem-landing-highlights" aria-label="What this handbook offers">
           <span>20-module roadmap</span>
