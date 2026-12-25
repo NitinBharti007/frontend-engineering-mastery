@@ -17,15 +17,21 @@ test.describe("touchscreen appearance selector", () => {
         await expect(dark).toBeVisible();
         await dark.tap();
         await expect(html).toHaveClass(/dark/);
-        await expect.poll(() => page.evaluate(() => localStorage.getItem("fem-theme"))).toBe("dark");
+        await expect
+          .poll(() => page.evaluate(() => localStorage.getItem("fem-theme")))
+          .toBe("dark");
         await expect(light).toBeVisible();
         await light.tap();
         await expect(html).toHaveClass(/light/);
-        await expect.poll(() => page.evaluate(() => localStorage.getItem("fem-theme"))).toBe("light");
+        await expect
+          .poll(() => page.evaluate(() => localStorage.getItem("fem-theme")))
+          .toBe("light");
       }
       await page.reload();
       await expect(html).toHaveClass(/light/);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+      ).toBe(true);
     });
 
     test("drawer close icon is clean at " + width + "px", async ({ page }) => {
