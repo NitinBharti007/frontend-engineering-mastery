@@ -1,9 +1,7 @@
 import { publicMetadata, siteDescription } from "@/lib/site-metadata";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { HomeStats } from "@/components/layout/home-stats";
 import { HomeLearning } from "@/components/learning/home-learning";
-import { CoreFooter } from "@/components/learning/core-ui";
 
 export const metadata = publicMetadata("/", "Frontend Engineering Mastery", siteDescription);
 
@@ -18,8 +16,8 @@ export default function Home() {
       <section className="fem-hero doc-introduction" aria-labelledby="hero-title">
         <h1 id="hero-title">Frontend Engineering Mastery</h1>
         <p className="doc-intro-description">
-          A practical handbook for frontend engineers. Learn the fundamentals, explore real
-          examples, and understand how to design reliable applications.
+          Learn frontend engineering step by step with clear explanations, practical examples,
+          and interactive lessons.
         </p>
         <div className="fem-hero-actions">
           <Link href="/learn" className="fem-action fem-action-primary">
@@ -28,15 +26,9 @@ export default function Home() {
           <Link href="/roadmap" className="doc-inline-link doc-roadmap-link">
             Explore roadmap <ArrowRight size={14} aria-hidden="true" />
           </Link>
-          <HomeStats />
         </div>
       </section>
       <HomeLearning />
-      <CoreFooter
-        note="Frontend Engineering Mastery · Learning handbook"
-        href="/learn"
-        label="Read the handbook"
-      />
     </div>
   );
 }
