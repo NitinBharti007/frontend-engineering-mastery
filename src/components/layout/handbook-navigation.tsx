@@ -41,10 +41,9 @@ export function HandbookNavigation({ pathname, completed, onNavigate }: Props) {
 
   return (
     <nav ref={tree} aria-label="Handbook chapters" className="fem-handbook-tree">
-      <p className="fem-nav-caption">Handbook</p>
+      <p className="fem-nav-caption">Chapters</p>
       {publishedVolumes.map((volume) => (
         <div className="fem-tree-volume" key={volume.id}>
-          <p className="fem-tree-volume-label">{volume.title}</p>
           {volume.modules.map((module) => {
             const active = module.chapters.some((chapter) => chapterHref(chapter) === pathname);
             return (
