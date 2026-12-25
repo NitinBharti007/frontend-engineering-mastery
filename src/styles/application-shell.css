@@ -1287,7 +1287,7 @@ html.theme-reveal-active *::after {
   margin-top: clamp(32px, 4vw, 56px);
 }
 .fem-landing .doc-overview-pillar {
-  min-height: 110px;
+  min-height: 0;
   align-items: flex-start;
   padding: 18px;
 }
@@ -1408,54 +1408,6 @@ html.theme-reveal-active *::after {
   border-top: 1px solid var(--border);
   width: 100%;
 }
-.fem-landing-code {
-  position: absolute;
-  right: clamp(24px, 4vw, 52px);
-  top: 50%;
-  width: min(34%, 310px);
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--card);
-  box-shadow: 0 14px 36px rgb(0 0 0 / 7%);
-  transform: translateY(-58%) rotate(3deg);
-  pointer-events: none;
-}
-.fem-landing-code-top {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--border);
-}
-.fem-landing-code-top > span {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--muted-foreground);
-  opacity: 0.4;
-}
-.fem-landing-code-top small {
-  margin-left: auto;
-  color: var(--muted-foreground);
-  font-size: 11px;
-}
-.fem-landing-code-lines {
-  padding: 15px 18px;
-}
-.fem-landing-code-lines p {
-  margin: 0;
-  color: var(--primary);
-  font-family: monospace;
-  font-size: 12px;
-  line-height: 2.1;
-  white-space: pre;
-}
-.fem-landing-code-lines p span {
-  margin-right: 12px;
-  color: var(--muted-foreground);
-  opacity: 0.65;
-}
 .fem-landing .doc-section-heading {
   margin-bottom: 14px;
 }
@@ -1475,9 +1427,9 @@ html.theme-reveal-active *::after {
   gap: 14px;
 }
 .fem-landing .doc-overview-pillar {
-  min-height: 126px;
-  gap: 14px;
-  padding: 22px;
+  min-height: 0;
+  gap: 12px;
+  padding: 18px;
 }
 .fem-landing .doc-overview-area-text {
   gap: 10px;
@@ -1493,9 +1445,6 @@ html.theme-reveal-active *::after {
   padding: 22px;
 }
 @media (max-width: 1100px) {
-  .fem-landing-code {
-    display: none;
-  }
 }
 @media (max-width: 650px) {
   .fem-landing .fem-landing-hero {
@@ -1507,6 +1456,73 @@ html.theme-reveal-active *::after {
   }
   .fem-landing .doc-overview-benefits p,
   .fem-landing .doc-overview-link {
+    padding: 18px;
+  }
+}
+
+/* Overview cards size to their content instead of stretching vertically. */
+.fem-landing .doc-overview-pillars {
+  align-items: start;
+}
+.fem-landing .doc-overview-pillars li {
+  height: auto;
+}
+.fem-landing .doc-overview-pillar {
+  height: auto;
+  min-height: 0;
+  align-items: flex-start;
+}
+.fem-landing .doc-overview-benefits {
+  align-items: start;
+}
+.fem-landing .doc-overview-benefits p {
+  height: auto;
+  min-height: 0;
+}
+.fem-landing .fem-landing-progress-layout {
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+.fem-landing .fem-landing-progress-summary,
+.fem-landing .fem-landing-next {
+  padding: 20px 24px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.fem-landing .fem-landing-progress-summary {
+  border-bottom: 1px solid var(--border);
+}
+.fem-landing .fem-landing-progress-value {
+  font-size: clamp(30px, 3vw, 40px);
+}
+.fem-landing .fem-landing-progress-note {
+  display: none;
+}
+.fem-landing .fem-landing-next h3 {
+  margin-bottom: 8px;
+  font-size: 17px;
+}
+.fem-landing .fem-landing-next-link {
+  margin-top: 10px;
+}
+@media (min-width: 850px) {
+  .fem-landing .fem-landing-progress-layout {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  }
+  .fem-landing .fem-landing-progress-summary {
+    border-right: 1px solid var(--border);
+    border-bottom: 0;
+  }
+}
+@media (max-width: 650px) {
+  .fem-landing .fem-landing-progress-summary,
+  .fem-landing .fem-landing-next {
     padding: 18px;
   }
 }
