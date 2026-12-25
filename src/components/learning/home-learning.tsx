@@ -2,15 +2,16 @@
 
 import Link from "next/link";
 import { ArrowRight, BookOpen, CheckCircle2, Clock, Map, MessageSquareText } from "lucide-react";
-import { chapters, chapterHref } from "@/lib/curriculum";
+import { chapters, chapterHref, chaptersForModule } from "@/lib/curriculum";
 import { useLearningProgress } from "@/lib/learning-progress";
-import { systemDesignGroups } from "@/lib/system-design-groups";
+import { groupedSystemDesignChapters } from "@/lib/system-design-groups";
 
 export function HomeLearning() {
   const progress = useLearningProgress();
   const completed = chapters.filter((chapter) => progress.chapters.includes(chapter.id)).length;
   const next = chapters.find((chapter) => !progress.chapters.includes(chapter.id));
   const suggested = next ?? chapters[0];
+  const pillars = groupedSystemDesignChapters(chaptersForModule(19));
   const percent = chapters.length ? Math.round((completed / chapters.length) * 100) : 0;
 
   return (
@@ -57,9 +58,9 @@ export function HomeLearning() {
           Build your skills from understanding requirements to designing reliable, production-ready applications.
         </p>
         <ol className="doc-overview-pillars">
-          {systemDesignGroups.map((pillar, index) => (
+          {pillars.map((pillar, index) => (
             <li key={pillar.id}>
-              <Link href="/learn" className="doc-overview-pillar">
+              <Link href={pillar.chapters[0] ? chapterHref(pillar.chapters[0]) : "/roadmap#module-19"} className="doc-overview-pillar">
                 <span className="doc-overview-pillar-number">{String(index + 1).padStart(2, "0")}</span>
                 <span>{pillar.title.replace(/^\\d+ · /, "")}</span>
                 <ArrowRight size={15} aria-hidden="true" />
