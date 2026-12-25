@@ -13,27 +13,33 @@ export default function Home() {
         <span aria-hidden="true">/</span>
         <span aria-current="page">Overview</span>
       </div>
-      <section className="fem-landing-hero" aria-labelledby="hero-title">
+      <section className="fem-hero doc-introduction fem-landing-hero" aria-labelledby="hero-title">
         <div className="fem-landing-hero-copy">
-          <p className="fem-landing-kicker"><BookOpen size={15} aria-hidden="true" /> Frontend Engineering Mastery</p>
-          <h1 id="hero-title">Learn the skills behind <span>real frontend work.</span></h1>
-          <p className="fem-landing-description">
-            Start with how the web works, then build interfaces, manage application data,
-            test your work, and make sound architecture decisions. Learn by doing, from
-            fundamentals to production-ready frontend engineering.
-          </p>
-          <div className="fem-landing-actions">
-            <Link href="/learn" className="fem-action fem-action-primary">
-              Start learning <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-            <Link href="/roadmap" className="fem-landing-secondary">
-              <Map size={17} aria-hidden="true" /> View roadmap
-            </Link>
+          <p className="fem-landing-kicker">FRONTEND ENGINEERING MASTERY</p>
+          <h1 id="hero-title">Understand the web. Build better interfaces. Engineer for scale.</h1>
+          <p className="doc-intro-description">
+          A hands-on handbook that connects frontend fundamentals with the decisions behind real
+          applications. Learn the tools, understand why patterns work, and practice building
+          interfaces that are accessible, fast, and maintainable.
+        </p>
+          <div className="fem-hero-actions">
+          <Link href="/learn" className="fem-action fem-action-primary">
+            Start learning <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+          <Link href="/roadmap" className="doc-inline-link doc-roadmap-link">
+            Explore roadmap <ArrowRight size={14} aria-hidden="true" />
+          </Link>
           </div>
         </div>
         <div className="fem-landing-watermark" aria-hidden="true">
           <span>{"{ }"}</span>
           <span>{"</>"}</span>
+        </div>
+        <div className="fem-landing-highlights" aria-label="What this handbook offers">
+          <span>20-module roadmap</span>
+          <span>Real-world scenarios</span>
+          <span>Interactive explanations</span>
+          <span>Architecture and interviews</span>
         </div>
       </section>
       <HomeLearning />
