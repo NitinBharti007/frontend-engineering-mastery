@@ -14,12 +14,12 @@ export default function Home() {
         <span aria-current="page">Overview</span>
       </div>
       <section className="fem-hero doc-introduction fem-landing-hero" aria-labelledby="hero-title">
-        <p className="fem-landing-kicker">A complete frontend learning journey</p>
-        <h1 id="hero-title">Learn to build frontend applications with confidence.</h1>
+        <p className="fem-landing-kicker">FRONTEND ENGINEERING MASTERY</p>
+        <h1 id="hero-title">Understand the web. Build better interfaces. Engineer for scale.</h1>
         <p className="doc-intro-description">
-          From your first HTML page to designing production-ready applications. Follow a clear
-          roadmap, learn with practical examples, and grow your frontend engineering skills
-          one chapter at a time.
+          A hands-on handbook that connects frontend fundamentals with the decisions behind
+          real applications. Learn the tools, understand why patterns work, and practice
+          building interfaces that are accessible, fast, and maintainable.
         </p>
         <div className="fem-hero-actions">
           <Link href="/learn" className="fem-action fem-action-primary">
@@ -30,10 +30,10 @@ export default function Home() {
           </Link>
         </div>
         <div className="fem-landing-highlights" aria-label="What this handbook offers">
-          <span>Step-by-step roadmap</span>
-          <span>Practical examples</span>
-          <span>Interactive learning</span>
-          <span>Interview preparation</span>
+          <span>20-module roadmap</span>
+          <span>Real-world scenarios</span>
+          <span>Interactive explanations</span>
+          <span>Architecture and interviews</span>
         </div>
       </section>
       <HomeLearning />
