@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, Search, UserRound } from "lucide-react";
+import { Github, Menu, Search, UserRound } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -106,6 +106,7 @@ export function AppShell({
           <button
             type="button"
             className="fem-search-trigger"
+            aria-label="Search handbook"
             aria-keyshortcuts="Control+K Meta+K"
             onClick={openSearch}
           >
@@ -118,8 +119,10 @@ export function AppShell({
             target="_blank"
             rel="noreferrer"
             className="fem-header-repository"
+            aria-label="View source on GitHub (opens in a new tab)"
+            title="View source on GitHub"
           >
-            GitHub ↗
+            <Github size={19} aria-hidden="true" />
           </a>
           <HeaderThemeToggle />
           <Link href="/account" prefetch={false} className="fem-avatar" aria-label="My account">
