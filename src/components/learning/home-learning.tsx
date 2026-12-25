@@ -25,12 +25,12 @@ export function HomeLearning() {
     <>
       <section className="doc-home-section" aria-labelledby="about-title">
         <div className="doc-section-heading">
-          <h2 id="about-title">Everything you need to grow as a frontend engineer</h2>
+          <h2 id="about-title">Learn the skills behind real frontend work</h2>
         </div>
         <p className="doc-overview-supporting">
-          This is a structured handbook for learning frontend engineering, not just a collection
-          of tutorials. Follow the roadmap at your own pace, read published chapters, try the
-          interactive examples, and revisit topics as your skills grow.
+          Start with how the web works, then learn to build interfaces, manage application data,
+          test your work, and make sound architecture decisions. Each stage connects the
+          concepts to situations you will face while building real applications.
         </p>
         <div className="doc-overview-benefits">
           <p><strong>Understand</strong> concepts through plain-English explanations.</p>
@@ -40,7 +40,7 @@ export function HomeLearning() {
       </section>
       <section className="doc-home-section" aria-labelledby="path-title">
         <div className="doc-section-heading">
-          <h2 id="path-title">From fundamentals to real-world engineering</h2>
+          <h2 id="path-title">Explore the learning tracks</h2>
           <Link href="/roadmap">See all {modules.length} modules</Link>
         </div>
         <p className="doc-overview-supporting">
@@ -72,45 +72,38 @@ export function HomeLearning() {
       </section>
       <section className="doc-home-section doc-next-section" aria-labelledby="continue-title">
         <div className="doc-section-heading">
-          <h2 id="continue-title">{next ? "Continue learning" : "Handbook completed"}</h2>
-          <Link href="/dashboard">My progress</Link>
+          <h2 id="continue-title">Your learning progress</h2>
+          <Link href="/dashboard">View details</Link>
         </div>
-        <div className="doc-next-lesson">
-          <BookOpen className="doc-next-icon" size={21} strokeWidth={1.7} aria-hidden="true" />
-          <div className="doc-continue-body">
-            <h3>
-              <Link href={chapterHref(suggested)} className="doc-inline-link doc-lesson-link">
-                <span>{suggested.title}</span>
-                <ArrowRight size={16} className="doc-link-arrow" aria-hidden="true" />
-              </Link>
-            </h3>
-            <p className="doc-chapter-time">
-              <Clock size={13} aria-hidden="true" /> {suggested.minutes} min
-            </p>
-            <div
-              className="doc-overview-progress"
-              role="progressbar"
-              aria-label="Published chapters completed"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={percent}
-            >
+        <div className="fem-landing-progress-layout">
+          <div className="fem-landing-progress-summary">
+            <p className="fem-landing-progress-value">{percent}%</p>
+            <p className="fem-landing-progress-caption">{completed} of {chapters.length} chapters completed</p>
+            <div className="doc-overview-progress" role="progressbar" aria-label="Learning progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
               <span style={{ width: percent + "%" }} />
             </div>
-            <p className="doc-home-progress">
-              {completed} of {chapters.length} published chapters completed ({percent}%)
-            </p>
+            <p className="fem-landing-progress-note">Your progress stays with you as you work through the handbook.</p>
           </div>
+          {suggested ? (
+            <div className="fem-landing-next">
+              <p className="fem-landing-next-eyebrow">{next ? "Up next" : "Review a lesson"}</p>
+              <h3>{suggested.title}</h3>
+              <p className="doc-chapter-time"><Clock size={14} aria-hidden="true" /> {suggested.minutes} min read</p>
+              <Link href={chapterHref(suggested)} className="fem-landing-next-link">
+                {next ? "Open lesson" : "Review lesson"} <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
+          ) : null}
         </div>
       </section>
       <section className="doc-home-section" aria-labelledby="explore-title">
         <div className="doc-section-heading">
-          <h2 id="explore-title">Ready to get started?</h2>
+          <h2 id="explore-title">Choose where to go next</h2>
         </div>
         <div className="doc-overview-links">
           <Link href="/learn" className="doc-overview-link">
             <BookOpen size={20} aria-hidden="true" />
-            <span><strong>Handbook</strong><small>Browse published lessons</small></span>
+            <span><strong>Handbook</strong><small>Read lessons and examples</small></span>
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
           <Link href="/roadmap" className="doc-overview-link">
@@ -126,7 +119,7 @@ export function HomeLearning() {
         </div>
       </section>
       {completed === chapters.length && chapters.length > 0 ? (
-        <p className="doc-overview-complete"><CheckCircle2 size={17} aria-hidden="true" /> You have completed all published chapters.</p>
+        <p className="doc-overview-complete"><CheckCircle2 size={17} aria-hidden="true" /> You have completed every available chapter.</p>
       ) : null}
     </>
   );
