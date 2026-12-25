@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, CheckCircle2, Clock, Map, MessageSquareText } from "lucide-react";
 import { chapters, chapterHref } from "@/lib/curriculum";
 import { useLearningProgress } from "@/lib/learning-progress";
+import { systemDesignGroups } from "@/lib/system-design-groups";
 
 export function HomeLearning() {
   const progress = useLearningProgress();
@@ -46,6 +47,26 @@ export function HomeLearning() {
             </p>
           </div>
         </div>
+      </section>
+      <section className="doc-home-section" aria-labelledby="pillars-title">
+        <div className="doc-section-heading">
+          <h2 id="pillars-title">Frontend system design: 12 pillars</h2>
+          <Link href="/roadmap">Full roadmap</Link>
+        </div>
+        <p className="doc-overview-supporting">
+          Build your skills from understanding requirements to designing reliable, production-ready applications.
+        </p>
+        <ol className="doc-overview-pillars">
+          {systemDesignGroups.map((pillar, index) => (
+            <li key={pillar.id}>
+              <Link href="/learn" className="doc-overview-pillar">
+                <span className="doc-overview-pillar-number">{String(index + 1).padStart(2, "0")}</span>
+                <span>{pillar.title.replace(/^\\d+ · /, "")}</span>
+                <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ol>
       </section>
       <section className="doc-home-section" aria-labelledby="explore-title">
         <div className="doc-section-heading">
