@@ -38,24 +38,31 @@ The Playground is a real compiler environment. The interactive step-by-step illu
   steps={[
     {
       title: "Write a contract",
-      description: "We declare that deliveryFee must be a number. The value is still text, so the declaration is incompatible.",
+      description:
+        "We declare that deliveryFee must be a number. The value is still text, so the declaration is incompatible.",
       code: 'const deliveryFee: number = "50";',
-      state: [{ label: "Expected", value: "number" }, { label: "Provided", value: "string" }],
+      state: [
+        { label: "Expected", value: "number" },
+        { label: "Provided", value: "string" },
+      ],
     },
     {
       title: "Read the diagnostic",
-      description: "The checker compares the actual type with the declared type. It reports an error before we run the application.",
+      description:
+        "The checker compares the actual type with the declared type. It reports an error before we run the application.",
       state: [{ label: "Result", value: "Type 'string' is not assignable to type 'number'." }],
     },
     {
       title: "Fix the source",
-      description: "Change the literal to a number. This is a source-code fix, not an automatic conversion of real form input.",
+      description:
+        "Change the literal to a number. This is a source-code fix, not an automatic conversion of real form input.",
       code: "const deliveryFee: number = 50;",
       state: [{ label: "Result", value: "Accepted" }],
     },
     {
       title: "Run JavaScript",
-      description: "The annotation is removed from emitted JavaScript. The two numeric values add to 550.",
+      description:
+        "The annotation is removed from emitted JavaScript. The two numeric values add to 550.",
       code: "const deliveryFee = 50;\nconsole.log(500 + deliveryFee); // 550",
       state: [{ label: "Runtime total", value: "550" }],
     },
@@ -120,15 +127,15 @@ For a modern Next.js project, keep the framework-generated configuration rather 
 
 ## 05. Primitives, annotations and inference
 
-A *primitive* is a basic JavaScript value such as a string, number, boolean, bigint, symbol, null or undefined. TypeScript can infer many of these without explicit annotations.
+A _primitive_ is a basic JavaScript value such as a string, number, boolean, bigint, symbol, null or undefined. TypeScript can infer many of these without explicit annotations.
 
 ```ts
 const storeName = "ShopHub"; // inferred string
-let quantity = 2;           // inferred number
-const inStock = true;        // inferred true literal
+let quantity = 2; // inferred number
+const inStock = true; // inferred true literal
 
-quantity = 3;               // accepted
-quantity = "three";         // error
+quantity = 3; // accepted
+quantity = "three"; // error
 ```
 
 The value `"three"` is text, not a number. `const` values can retain narrower literal types because the binding cannot be reassigned; `let` values often widen to a primitive type. Inference reduces unnecessary annotations, but explicit types are useful at boundaries such as function parameters and API contracts.
@@ -152,8 +159,8 @@ An array stores an ordered collection of values. `number[]` means every element 
 
 ```ts
 const prices: number[] = [500, 250, 100];
-prices.push(300);      // accepted
-prices.push("free");   // error
+prices.push(300); // accepted
+prices.push("free"); // error
 const total = prices.reduce((sum, price) => sum + price, 0);
 ```
 
@@ -194,7 +201,7 @@ const item: CartItem = {
 
 `note?` means the property may be absent. We store money in integer paise here to avoid common decimal-rounding problems. The example item represents two products costing ₹500 each, or ₹1,000 before delivery. A type annotation does not guarantee that a server sends nonnegative prices or a quantity within business limits.
 
-An object literal with a misspelled field may trigger an excess-property diagnostic. TypeScript uses *structural typing*: compatibility is generally based on the properties a value has, not the name of its declared type. We will examine this carefully in the next unit.
+An object literal with a misspelled field may trigger an excess-property diagnostic. TypeScript uses _structural typing_: compatibility is generally based on the properties a value has, not the name of its declared type. We will examine this carefully in the next unit.
 
 ## 09. Guided checkout experiment
 
@@ -202,7 +209,9 @@ Use the JavaScript runner to observe the **runtime** bug first. It does not chec
 
 <CodePlayground
   title="Observe JavaScript checkout behavior"
-  initialCode={'const price = 500;\nconst deliveryFee = "50";\nconst total = price + deliveryFee;\nconsole.log(total);\nconsole.log(typeof total);'}
+  initialCode={
+    'const price = 500;\nconst deliveryFee = "50";\nconst total = price + deliveryFee;\nconsole.log(total);\nconsole.log(typeof total);'
+  }
 />
 
 Now open the [TypeScript Playground](https://www.typescriptlang.org/play) and paste:

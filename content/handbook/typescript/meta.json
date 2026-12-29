@@ -1,7 +1,4 @@
 {
   "title": "Complete TypeScript",
-  "pages": [
-    "introduction-to-typescript",
-    "typescript-setup-compiler-and-foundational-types"
-  ]
+  "pages": ["introduction-to-typescript", "typescript-setup-compiler-and-foundational-types"]
 }
