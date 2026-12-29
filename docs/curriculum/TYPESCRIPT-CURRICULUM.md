@@ -56,7 +56,7 @@ Cumulative ShopHub capstone: refactor unsafe JavaScript, design contracts, valid
 ## Progress
 
 - [x] 09.01 — Introduction to TypeScript and Why It Exists
-- [ ] Unit 1 continuation — compiler setup and foundational types
+- [x] 09.02 — TypeScript Setup, Compiler and Foundational Types (implemented in PR; pending acceptance)
 - [ ] Unit 2 — Designing application data
 - [ ] Unit 3 — Safe functions and changing states
 - [ ] Unit 4 — Generics and reusable contracts

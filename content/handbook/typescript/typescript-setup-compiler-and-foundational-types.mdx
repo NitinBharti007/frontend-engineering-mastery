@@ -1,0 +1,264 @@
+---
+title: TypeScript Setup, Compiler and Foundational Types
+description: Set up TypeScript, understand compiler feedback and strict configuration, then use primitives, arrays, tuples and objects to repair a real checkout.
+---
+
+## 01. The checkout that looks right until it runs
+
+Imagine you are helping build ShopHub. A product costs ₹500 and the delivery charge comes from a form. The form returns text, even when a user types digits. You expect ₹550, but JavaScript can join the values into the string "50050".
+
+```js
+const price = 500;
+const deliveryFee = "50";
+console.log(price + deliveryFee); // "50050"
+```
+
+In [the introduction](/learn/typescript/introduction-to-typescript), you saw why TypeScript can catch incompatible values before execution. Here you will actually set up the checker, read its errors and model the values in a checkout. You need only basic JavaScript variables, arrays, objects and functions.
+
+**By the end:** install and run the compiler; explain checking versus execution; choose strict compiler settings; recognize inference and annotations; work safely with primitives, arrays, tuples and object shapes; and validate data arriving from outside your program.
+
+## 02. Try TypeScript without installing anything
+
+Open the [official TypeScript Playground](https://www.typescriptlang.org/play). It contains an editor, compiler diagnostics and a JavaScript output view. Start with this code:
+
+```ts
+const productPrice: number = 500;
+const deliveryFee: number = "50"; // Error: string is not assignable to number
+const total = productPrice + deliveryFee;
+```
+
+**Predict:** Which line is incorrect? Does the annotation convert "50" to a number?
+
+The annotation declares what the program expects. It does **not** convert the string. Change the value to `50` without quotes. The error disappears and `total` is inferred as `number`. Next inspect the JavaScript output: ordinary TypeScript annotations disappear because JavaScript executes the resulting code.
+
+The Playground is a real compiler environment. The interactive step-by-step illustration below explains the same sequence, but does not run a compiler.
+
+<StepVisualizer
+  title="Follow the checkout through TypeScript"
+  steps={[
+    {
+      title: "Write a contract",
+      description:
+        "We declare that deliveryFee must be a number. The value is still text, so the declaration is incompatible.",
+      code: 'const deliveryFee: number = "50";',
+      state: [
+        { label: "Expected", value: "number" },
+        { label: "Provided", value: "string" },
+      ],
+    },
+    {
+      title: "Read the diagnostic",
+      description:
+        "The checker compares the actual type with the declared type. It reports an error before we run the application.",
+      state: [{ label: "Result", value: "Type 'string' is not assignable to type 'number'." }],
+    },
+    {
+      title: "Fix the source",
+      description:
+        "Change the literal to a number. This is a source-code fix, not an automatic conversion of real form input.",
+      code: "const deliveryFee: number = 50;",
+      state: [{ label: "Result", value: "Accepted" }],
+    },
+    {
+      title: "Run JavaScript",
+      description:
+        "The annotation is removed from emitted JavaScript. The two numeric values add to 550.",
+      code: "const deliveryFee = 50;\nconsole.log(500 + deliveryFee); // 550",
+      state: [{ label: "Runtime total", value: "550" }],
+    },
+  ]}
+/>
+
+Use Previous, Next and Reset to revisit a step. The important distinction is that **a checker finding no type errors does not mean that every runtime input is valid**.
+
+## 03. Set up a local TypeScript project
+
+Open a terminal in an empty practice folder. The commands below use pnpm, but the concepts apply to other package managers.
+
+```powershell
+mkdir typescript-checkout
+cd typescript-checkout
+pnpm init
+pnpm add -D typescript
+pnpm exec tsc --init
+```
+
+`pnpm init` creates package metadata. `pnpm add -D` installs TypeScript as a development dependency. `pnpm exec tsc --init` creates `tsconfig.json`, the compiler configuration file. Use a local version rather than relying on whichever compiler happens to be installed globally.
+
+Create `src/checkout.ts`:
+
+```ts
+const price: number = 500;
+const fee: number = 50;
+console.log(price + fee);
+```
+
+Run:
+
+```powershell
+pnpm exec tsc --noEmit
+```
+
+This checks the TypeScript project without generating JavaScript files. For an isolated experiment, you can compile a single file to a temporary directory with `pnpm exec tsc src/checkout.ts --target es2022 --module commonjs --outDir dist`, then run `node dist/checkout.js`. A command that specifies individual input files does not use the project's `tsconfig.json`; use project mode for the configured application. Keep emitted files out of source control.
+
+**Try a failure:** replace `50` with `"50"`, rerun `tsc --noEmit` and read the diagnostic. Fix the value, rerun, and verify that the error disappears. A compiler error is feedback about a mismatch, not a command to silence it with `as any`.
+
+## 04. Understand tsconfig instead of copying settings blindly
+
+A small example configuration for this standalone exercise:
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": ["src/**/*.ts"]
+}
+```
+
+`target` selects the JavaScript language level for output. `module` and `moduleResolution` describe how modules are emitted and located. `strict` enables a collection of stronger checks, including nullability checks. `noEmit` asks the compiler to check without writing output. `skipLibCheck` skips checking declaration-file internals; it does not make your own application code safe. `include` limits which files are part of this project.
+
+For a modern Next.js project, keep the framework-generated configuration rather than replacing it with this standalone example. Module settings, JSX handling and bundler resolution can differ. A type-check command may be separate from a bundler's build command.
+
+## 05. Primitives, annotations and inference
+
+A _primitive_ is a basic JavaScript value such as a string, number, boolean, bigint, symbol, null or undefined. TypeScript can infer many of these without explicit annotations.
+
+```ts
+const storeName = "ShopHub"; // inferred string
+let quantity = 2; // inferred number
+const inStock = true; // inferred true literal
+
+quantity = 3; // accepted
+quantity = "three"; // error
+```
+
+The value `"three"` is text, not a number. `const` values can retain narrower literal types because the binding cannot be reassigned; `let` values often widen to a primitive type. Inference reduces unnecessary annotations, but explicit types are useful at boundaries such as function parameters and API contracts.
+
+**Avoid `any` as an escape hatch.** `any` disables many useful checks. `unknown` represents a value you have not checked yet. You must narrow it before using it as a number or string.
+
+```ts
+function parseQuantity(value: unknown): number {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 1) {
+    throw new Error("Quantity must be a positive integer");
+  }
+  return value;
+}
+```
+
+Here `typeof` checks the runtime value; `Number.isInteger` rejects fractions, and the final comparison rejects zero and negative quantities. These checks protect the program when values come from forms or servers.
+
+## 06. Arrays: one type, many items
+
+An array stores an ordered collection of values. `number[]` means every element should be a number.
+
+```ts
+const prices: number[] = [500, 250, 100];
+prices.push(300); // accepted
+prices.push("free"); // error
+const total = prices.reduce((sum, price) => sum + price, 0);
+```
+
+The callback starts with `sum = 0`, then adds each price. For the three original prices, the result is 850. The invalid push is a compile-time error, not a runtime input validator. An alternative notation is `Array<number>`; both describe the same element type.
+
+**Predict:** What happens if you write `const prices = []` and immediately start pushing different kinds of values? Inference for empty arrays depends on context and compiler settings. Give a meaningful annotation when the intended element type would otherwise be unclear.
+
+## 07. Tuples: positions have meaning
+
+A tuple describes a fixed set of positions with known types.
+
+```ts
+type PriceAndCurrency = [amount: number, currency: string];
+const label: PriceAndCurrency = [500, "INR"];
+const wrong: PriceAndCurrency = ["INR", 500]; // error
+```
+
+A normal `(number | string)[]` allows either type at any index; a tuple says the first element is a number and the second is a string. Named tuple positions improve readability but do not create runtime property names. Prefer an object when named fields make a domain concept clearer, and remember that TypeScript tuple lengths are not runtime validation.
+
+## 08. Objects: give checkout data a shape
+
+Objects group related fields. A type describes which properties are expected.
+
+```ts
+type CartItem = {
+  id: string;
+  pricePaise: number;
+  quantity: number;
+  note?: string;
+};
+
+const item: CartItem = {
+  id: "p-101",
+  pricePaise: 50000,
+  quantity: 2,
+};
+```
+
+`note?` means the property may be absent. We store money in integer paise here to avoid common decimal-rounding problems. The example item represents two products costing ₹500 each, or ₹1,000 before delivery. A type annotation does not guarantee that a server sends nonnegative prices or a quantity within business limits.
+
+An object literal with a misspelled field may trigger an excess-property diagnostic. TypeScript uses _structural typing_: compatibility is generally based on the properties a value has, not the name of its declared type. We will examine this carefully in the next unit.
+
+## 09. Guided checkout experiment
+
+Use the JavaScript runner to observe the **runtime** bug first. It does not check TypeScript. Predict the output, run it, then change the delivery fee from a string to a number and compare.
+
+<CodePlayground
+  title="Observe JavaScript checkout behavior"
+  initialCode={
+    'const price = 500;\nconst deliveryFee = "50";\nconst total = price + deliveryFee;\nconsole.log(total);\nconsole.log(typeof total);'
+  }
+/>
+
+Now open the [TypeScript Playground](https://www.typescriptlang.org/play) and paste:
+
+```ts
+type Checkout = { pricePaise: number; deliveryPaise: number };
+
+function calculateTotal(checkout: Checkout): number {
+  return checkout.pricePaise + checkout.deliveryPaise;
+}
+
+const safe = calculateTotal({ pricePaise: 50000, deliveryPaise: 5000 });
+const unsafe = calculateTotal({ pricePaise: 50000, deliveryPaise: "5000" });
+console.log(safe); // 55000 paise, or ₹550
+```
+
+**Your task:** Identify the error, correct the invalid argument, and explain why the output is in paise rather than rupees. Then try passing an object missing `deliveryPaise`. Observe how the checker responds. Finally, explain why a network response still needs runtime validation even when its expected shape is `Checkout`.
+
+## 10. Common mistakes and debugging
+
+- **Mistake:** Adding an annotation to a string and expecting numeric conversion. **Fix:** validate and convert form input explicitly.
+- **Mistake:** Using `as any` to remove a diagnostic. **Fix:** inspect the actual data shape and correct the source of the mismatch.
+- **Mistake:** Assuming `tsc --noEmit` runs your code. **Fix:** remember that checking and executing are separate operations.
+- **Mistake:** Using a tuple when a named object would be clearer. **Fix:** choose the representation that makes the business meaning obvious.
+- **Mistake:** Treating a typed API response as validated data. **Fix:** check untrusted values at runtime.
+- **Mistake:** Replacing a framework's `tsconfig` with a generic snippet. **Fix:** preserve framework settings and understand changes before making them.
+
+## 11. Practical checkpoint
+
+Create a small `checkout.ts` file with a `CartItem` type, an array of items and a function that totals `pricePaise * quantity` for each item. Reject invalid quantities at runtime. Add delivery in paise and print the final total. Test an empty cart, a two-item cart and a deliberately invalid quantity.
+
+**Expected results:** the total is numeric, units are consistent, an invalid type produces a compiler diagnostic, and invalid runtime quantities produce a controlled error. Explain which problems TypeScript catches and which require runtime logic.
+
+**Stretch:** create a tuple representing `[amountPaise, currencyCode]` and explain why a descriptive object might be more maintainable for a larger checkout feature.
+
+## 12. Revision and interview practice
+
+- **Why use `tsc --noEmit`?** To check source types without writing JavaScript output.
+- **What is inference?** The checker determines a type from the surrounding code, reducing redundant annotations.
+- **How is a tuple different from an array?** A tuple describes types at specific positions; an array generally describes the type of every element.
+- **Does TypeScript validate JSON at runtime?** No. Types are erased and external data needs explicit validation.
+- **Why enable `strict`?** It catches more potential mistakes, especially around nullable and uncertain values, but it does not guarantee correct business behavior.
+
+## Further reading
+
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html) — read the everyday types and narrowing sections after completing the exercises.
+- [TypeScript TSConfig Reference](https://www.typescriptlang.org/tsconfig/) — inspect what each compiler option changes.
+- [TypeScript Playground](https://www.typescriptlang.org/play) — reproduce each diagnostic yourself.
+
+**Completion checklist:** You can explain the checker-versus-runtime distinction, run a local type check, interpret a type mismatch, choose arrays versus tuples versus objects, and safely calculate a checkout total.
