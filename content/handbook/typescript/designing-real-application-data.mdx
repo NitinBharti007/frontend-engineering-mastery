@@ -23,12 +23,12 @@ The output looks correct because JavaScript converts the string "2" during multi
 
 Before choosing `interface` or `type`, ask what the application actually needs.
 
-| Entity | Required information | Rule |
-| --- | --- | --- |
-| Product | ID, title, price in paise, availability | Price must be a valid nonnegative integer at runtime |
-| Cart item | Product ID, quantity | Quantity must be 1–5 after validation |
-| User | ID, display name | Email may be absent |
-| Order | ID, purchased items, status | Completed orders keep their purchase-time prices |
+| Entity    | Required information                    | Rule                                                 |
+| --------- | --------------------------------------- | ---------------------------------------------------- |
+| Product   | ID, title, price in paise, availability | Price must be a valid nonnegative integer at runtime |
+| Cart item | Product ID, quantity                    | Quantity must be 1–5 after validation                |
+| User      | ID, display name                        | Email may be absent                                  |
+| Order     | ID, purchased items, status             | Completed orders keep their purchase-time prices     |
 
 This is **domain modeling**: describing meaningful things and their relationships before writing components. A type helps other developers see those relationships and catches some mistakes before code runs. Business rules such as quantity limits still need runtime checks.
 
@@ -267,12 +267,7 @@ A reference implementation of the guard:
 
 ```ts
 function isValidQuantity(value: unknown): value is number {
-  return (
-    typeof value === "number" &&
-    Number.isInteger(value) &&
-    value >= 1 &&
-    value <= 5
-  );
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5;
 }
 ```
 
