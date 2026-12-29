@@ -1,0 +1,303 @@
+---
+title: Designing Real Application Data with TypeScript
+description: Model ShopHub products, carts, users and orders with interfaces, aliases, optional fields, readonly, unions and structural typing.
+---
+
+## 01. A cart that accepts the wrong information
+
+You know how to declare arrays and objects from [the previous chapter](/learn/typescript/typescript-setup-compiler-and-foundational-types). Now imagine ShopHub has a product card, a cart and an order history. All three need product information, but they do **not** need the same shape.
+
+A developer begins with this JavaScript:
+
+```js
+const product = { id: "p-101", title: "Headphones", pricePaise: 149900 };
+const cartItem = { product, quantity: "2" };
+console.log(cartItem.product.pricePaise * cartItem.quantity); // 299800
+```
+
+The output looks correct because JavaScript converts the string "2" during multiplication. That hidden conversion is dangerous: if the value is "two", the result is `NaN`. Instead of relying on coercion, let's design a clear data contract.
+
+**By the end**, you will be able to model objects with aliases and interfaces, distinguish optional from nullable fields, choose readonly and literal types, use unions and intersections, understand structural compatibility and excess-property checks, and explain why TypeScript cannot validate an unknown API response by itself.
+
+## 02. Start with the domain, not the syntax
+
+Before choosing `interface` or `type`, ask what the application actually needs.
+
+| Entity    | Required information                    | Rule                                                 |
+| --------- | --------------------------------------- | ---------------------------------------------------- |
+| Product   | ID, title, price in paise, availability | Price must be a valid nonnegative integer at runtime |
+| Cart item | Product ID, quantity                    | Quantity must be 1–5 after validation                |
+| User      | ID, display name                        | Email may be absent                                  |
+| Order     | ID, purchased items, status             | Completed orders keep their purchase-time prices     |
+
+This is **domain modeling**: describing meaningful things and their relationships before writing components. A type helps other developers see those relationships and catches some mistakes before code runs. Business rules such as quantity limits still need runtime checks.
+
+## 03. Type aliases: give an object shape a name
+
+```ts
+type Product = {
+  id: string;
+  title: string;
+  pricePaise: number;
+  inStock: boolean;
+};
+
+const headphones: Product = {
+  id: "p-101",
+  title: "Headphones",
+  pricePaise: 149900,
+  inStock: true,
+};
+```
+
+Read `pricePaise: number` as "this property must contain a number." The alias `Product` makes the contract reusable across product cards, search results and functions. It does not create a JavaScript class or a runtime validator.
+
+**Predict the diagnostic:** What happens if you replace `pricePaise` with `"149900"`? The checker reports a string-to-number mismatch. What happens if you omit `title`? The required property is missing.
+
+Try both changes in the [official TypeScript Playground](https://www.typescriptlang.org/play). Read the actual diagnostic, fix the code and explain why each fix is correct. This external playground runs a real TypeScript checker.
+
+## 04. Interfaces describe object contracts too
+
+```ts
+interface CartItem {
+  productId: string;
+  quantity: number;
+}
+
+const firstItem: CartItem = { productId: "p-101", quantity: 2 };
+```
+
+For ordinary object shapes, an interface and an object type alias often work similarly. Interfaces can extend other interfaces and support declaration merging. Aliases can also name unions, tuples and primitives, so they are especially useful for combinations of types.
+
+```ts
+interface Identified {
+  id: string;
+}
+
+interface User extends Identified {
+  displayName: string;
+}
+```
+
+**Which should you choose?** Prefer whichever expresses your intent clearly and follows your team's conventions. Do not spend more time debating the keyword than designing a correct contract. We will use `interface` for extendable object contracts and `type` for unions and other compositions in this lesson, but that is a teaching convention rather than a universal rule.
+
+## 05. Optional is not the same as nullable
+
+```ts
+type Customer = {
+  id: string;
+  name: string;
+  email?: string;
+  phone: string | null;
+};
+```
+
+`email?` allows the property to be omitted. With `strictNullChecks`, reading it produces a value that may be `undefined`. `phone: string | null` requires the property but permits an explicit `null` value. These distinctions matter when designing API responses and forms.
+
+```ts
+function emailLabel(customer: Customer): string {
+  return customer.email?.toLowerCase() ?? "No email provided";
+}
+```
+
+The optional chain only calls `toLowerCase` when an email exists. The nullish coalescing operator supplies a fallback when the result is `null` or `undefined`. This is different from `||`, which also replaces empty strings and other falsy values.
+
+**Try it:** Make `email` required and observe what happens when an object omits it. Then change `phone` from `null` to an omitted property and compare the errors.
+
+## 06. Readonly protects a reference at compile time
+
+```ts
+type ProductSummary = {
+  readonly id: string;
+  title: string;
+};
+
+const summary: ProductSummary = { id: "p-101", title: "Headphones" };
+summary.title = "Wireless Headphones"; // allowed
+summary.id = "p-999"; // type error
+```
+
+`readonly` helps prevent accidental assignment through this typed reference. It does **not** freeze the object at runtime, and it is shallow: nested objects are not automatically deeply immutable. Use immutable update patterns when updating React state and consider runtime protection only when the application needs it.
+
+## 07. Literal types make impossible states harder to express
+
+A string is too broad for an order status. The application only recognizes specific values:
+
+```ts
+type OrderStatus = "pending" | "paid" | "shipped" | "cancelled";
+
+function statusLabel(status: OrderStatus): string {
+  if (status === "paid") return "Payment confirmed";
+  if (status === "shipped") return "On the way";
+  if (status === "cancelled") return "Cancelled";
+  return "Waiting for payment";
+}
+
+statusLabel("paid"); // accepted
+statusLabel("maybe"); // type error
+```
+
+This is a **union of string literal types**. It limits the allowed values at compile time. It does not stop an unvalidated server response from containing "maybe" at runtime.
+
+## 08. A union represents alternatives; an intersection combines requirements
+
+```ts
+type Guest = { kind: "guest"; sessionId: string };
+type Member = { kind: "member"; userId: string };
+type Shopper = Guest | Member;
+
+function shopperKey(shopper: Shopper): string {
+  return shopper.kind === "member" ? shopper.userId : shopper.sessionId;
+}
+```
+
+The union `Guest | Member` says a shopper can be **either** shape. The `kind` property lets TypeScript narrow the alternatives safely.
+
+An intersection combines requirements:
+
+```ts
+type WithTimestamp = { createdAt: string };
+type StoredOrder = { id: string; totalPaise: number } & WithTimestamp;
+```
+
+A `StoredOrder` needs all three fields. Intersections are not a magical way to resolve conflicting definitions: intersecting incompatible properties can produce unusable types such as `never`.
+
+## 09. Structural typing: compatible shapes matter
+
+```ts
+type ProductCardData = { id: string; title: string };
+
+const detailed = {
+  id: "p-101",
+  title: "Headphones",
+  pricePaise: 149900,
+};
+
+const card: ProductCardData = detailed; // accepted
+```
+
+TypeScript usually checks whether a value has the required structure, not whether its type has exactly the same name. The variable `detailed` has the required `id` and `title` fields, so it can be used where `ProductCardData` is expected.
+
+But a **fresh object literal** gets an extra-property check:
+
+```ts
+const direct: ProductCardData = {
+  id: "p-101",
+  title: "Headphones",
+  pricePaise: 149900, // excess-property diagnostic
+};
+```
+
+This difference is intentional. Excess-property checking helps catch typos in fresh literals; it does not mean TypeScript enforces exact object shapes everywhere. Avoid relying on it as an API validation strategy.
+
+## 10. Build the ShopHub data model
+
+A product can change price tomorrow, but a completed order should still show the price paid at checkout. Therefore, an order line needs a **snapshot**, not just a pointer to today's product.
+
+```ts
+type Product = {
+  id: string;
+  title: string;
+  pricePaise: number;
+  inStock: boolean;
+};
+
+type CartItem = {
+  productId: string;
+  quantity: number;
+};
+
+type OrderLine = {
+  productId: string;
+  titleAtPurchase: string;
+  unitPricePaise: number;
+  quantity: number;
+};
+
+type Order = {
+  id: string;
+  status: "pending" | "paid" | "cancelled";
+  lines: OrderLine[];
+};
+
+const order: Order = {
+  id: "o-301",
+  status: "paid",
+  lines: [
+    {
+      productId: "p-101",
+      titleAtPurchase: "Headphones",
+      unitPricePaise: 149900,
+      quantity: 2,
+    },
+  ],
+};
+```
+
+**Walk through it:** The product catalog owns current price and availability. The cart stores a product ID and quantity. The order records the title and unit price at purchase time so later catalog changes do not rewrite history. This is a data-ownership decision, not merely a typing trick.
+
+## 11. Guided runtime experiment: why input validation matters
+
+The runner below executes JavaScript. It does **not** type-check TypeScript. Use it to observe why a correct type definition alone cannot protect a network boundary.
+
+<CodePlayground
+  title="ShopHub cart: validate the quantity"
+  initialCode={
+    'const cartItem = { productId: "p-101", quantity: "2" };\nconst quantity = cartItem.quantity;\nconst valid = typeof quantity === "number" && Number.isInteger(quantity) && quantity >= 1 && quantity <= 5;\nconsole.log("Valid quantity:", valid);\nconsole.log("Input type:", typeof quantity);'
+  }
+/>
+
+**Experiment:** Run the code as written, change `"2"` to `2`, then try `0`, `6` and `2.5`. Each change tests a different rule. The type checker catches known mismatches in your source; the runtime checks protect against values arriving from an untrusted source.
+
+For real JSON, parse and validate before treating the result as your domain type. We will build a complete boundary adapter and runtime schema in the production TypeScript unit.
+
+## 12. Practical workshop: design a safe cart and order
+
+Open the [TypeScript Playground](https://www.typescriptlang.org/play) or use your local `tsc --noEmit` setup.
+
+**Task A — Model:** Create `Product`, `CartItem`, `Customer` and `Order` types. Give products a stable ID and price in paise. Make the customer's email optional. Restrict order status to known literal values.
+
+**Task B — Predict:** Try assigning `quantity: "2"`, removing a required `id`, and setting `status: "delivered-later"`. Write down the expected compiler error before running the checker.
+
+**Task C — Protect history:** Add a purchased-item snapshot containing the title and unit price at the time of checkout. Explain why a historical order should not read the current catalog price.
+
+**Task D — Runtime:** Write `isValidQuantity(value: unknown): value is number` that accepts only integers from 1 to 5. Test values `2`, `"2"`, `0`, `6`, `2.5` and `null`.
+
+A reference implementation of the guard:
+
+```ts
+function isValidQuantity(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5;
+}
+```
+
+This guard checks the value **at runtime**. The `value is number` return annotation tells TypeScript that the value can be treated as a number in the successful branch. A custom guard must tell the truth; TypeScript trusts its declaration, so a badly implemented guard can create unsafe assumptions.
+
+## 13. Mistakes worth remembering
+
+- **Modeling money as an unexplained `number`:** Use a clear name such as `pricePaise` and document the unit.
+- **Using `string` for every status:** Prefer a literal union for known states.
+- **Assuming optional means nullable:** Omitted, undefined and explicit null have different meanings.
+- **Assuming readonly freezes objects:** It restricts typed assignments, not JavaScript runtime mutation.
+- **Using `as Product` on unknown API data:** A cast is not validation.
+- **Storing only a product ID in a completed order:** Preserve transaction-time details that must not change.
+- **Overusing intersections:** Combine compatible requirements; do not hide contradictory shapes.
+
+## 14. Revision and understanding check
+
+1. When would you choose an interface over a type alias? Explain the practical difference rather than claiming one is always better.
+2. Why can a variable with extra fields be assignable to a smaller object type while a fresh object literal gets an error?
+3. What is the difference between `email?: string` and `email: string | null`?
+4. Why does `readonly` not guarantee runtime immutability?
+5. What data must a completed order preserve when product prices change?
+6. Which problems are caught by TypeScript, and which require runtime validation?
+
+**You are ready for the next unit when** you can design these models, explain their trade-offs, reproduce type errors in the real compiler and validate untrusted quantities without using `any`.
+
+## Continue learning
+
+- [TypeScript Handbook: Object Types](https://www.typescriptlang.org/docs/handbook/2/objects.html)
+- [TypeScript Handbook: Everyday Types](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)
+- [TypeScript Playground](https://www.typescriptlang.org/play)
+
+Next we will connect these data contracts to **safe functions, callbacks, narrowing and changing application states**.

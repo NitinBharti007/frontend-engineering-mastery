@@ -110,6 +110,13 @@ export const chapters: readonly Chapter[] = [
     minutes: 95,
   },
   {
+    id: "09.03",
+    moduleId: 9,
+    slug: "designing-real-application-data",
+    title: "Designing Real Application Data with TypeScript",
+    minutes: 95,
+  },
+  {
     id: "19.01",
     moduleId: 19,
     slug: "introduction-to-frontend-system-design",
