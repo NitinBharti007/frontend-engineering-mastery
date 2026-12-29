@@ -103,6 +103,13 @@ export const chapters: readonly Chapter[] = [
     minutes: 75,
   },
   {
+    id: "09.02",
+    moduleId: 9,
+    slug: "typescript-setup-compiler-and-foundational-types",
+    title: "TypeScript Setup, Compiler and Foundational Types",
+    minutes: 95,
+  },
+  {
     id: "19.01",
     moduleId: 19,
     slug: "introduction-to-frontend-system-design",
