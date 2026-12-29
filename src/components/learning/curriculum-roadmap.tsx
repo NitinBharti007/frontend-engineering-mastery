@@ -38,9 +38,7 @@ export function CurriculumRoadmap() {
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <h2 id="roadmap-start-title" className="text-lg font-semibold">
-              Your learning journey
-            </h2>
+            <h2 id="roadmap-start-title" className="text-lg font-semibold">Your learning journey</h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
               Follow the phases from fundamentals to architecture. Open a lesson to learn, then
               mark a module complete when you feel confident with its topics.
