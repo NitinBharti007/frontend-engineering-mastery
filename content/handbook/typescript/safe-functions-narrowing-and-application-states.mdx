@@ -1,0 +1,227 @@
+---
+title: Safe Functions, Narrowing and Application States
+description: Learn typed functions, callbacks, overloads, type guards and discriminated unions by building a reliable ShopHub order flow.
+---
+
+## 01. The order page that crashes after a successful request
+
+You have already modeled [products, carts and orders](/learn/typescript/designing-real-application-data). Now imagine ShopHub's order page receives a response. Sometimes the request is loading, sometimes it succeeds, and sometimes the server returns an error.
+
+This JavaScript looks reasonable at first:
+
+```js
+function showOrder(result) {
+  return "Order: " + result.order.id;
+}
+
+console.log(showOrder({ status: "error", message: "Try again" }));
+```
+
+It crashes because the error response has no `order`. The real problem is not just a missing optional chain. Our function accepts an unclear shape and assumes every result represents success.
+
+In this chapter, you will learn how to describe what a function accepts, narrow uncertain values, and represent application states so the wrong properties cannot be accessed accidentally.
+
+**Learning goals:** Type function inputs and outputs, understand callbacks and function compatibility, choose overloads when useful, narrow unions with built-in and custom guards, model loading/success/error states, and check every case with `never`.
+
+## 02. Functions are contracts between callers and implementations
+
+```ts
+type CartItem = { pricePaise: number; quantity: number };
+
+function lineTotal(item: CartItem): number {
+  return item.pricePaise * item.quantity;
+}
+
+lineTotal({ pricePaise: 49900, quantity: 2 }); // 99800
+lineTotal({ pricePaise: "49900", quantity: 2 }); // type error
+```
+
+The parameter annotation describes what callers must provide. The return annotation promises what the implementation produces. TypeScript can infer the return type for simple functions, but an explicit return type is helpful at important boundaries.
+
+Try changing the implementation to `return "99800"`. The checker reports that a string is not assignable to the declared `number`. The annotation is a contract, not a runtime conversion.
+
+**Why use paise?** Multiplying integer currency units avoids some floating-point rounding surprises. You still need business validation to reject negative prices or quantities above the cart limit.
+
+## 03. Optional, default and rest parameters
+
+```ts
+function formatPrice(amountPaise: number, currency = "INR"): string {
+  return currency + " " + (amountPaise / 100).toFixed(2);
+}
+
+function addFees(...feesPaise: number[]): number {
+  return feesPaise.reduce((sum, fee) => sum + fee, 0);
+}
+
+formatPrice(49900); // "INR 499.00"
+addFees(2000, 500); // 2500
+```
+
+A default parameter receives its default when the caller omits it or passes `undefined`. A rest parameter gathers multiple arguments into an array. An optional parameter written `note?: string` may be `undefined` inside the function, so check before using it.
+
+**Predict:** What happens when `addFees(100, "50")` is checked? It is rejected because every rest argument must be a number.
+
+## 04. Callbacks: a function passed into another function
+
+```ts
+type Product = { id: string; pricePaise: number };
+
+function filterProducts(
+  products: Product[],
+  predicate: (product: Product) => boolean,
+): Product[] {
+  return products.filter(predicate);
+}
+
+const affordable = filterProducts(
+  [{ id: "a", pricePaise: 20000 }, { id: "b", pricePaise: 90000 }],
+  (product) => product.pricePaise < 50000,
+);
+// [{ id: "a", pricePaise: 20000 }]
+```
+
+The callback contract means "give me a product and return a boolean." TypeScript infers the callback parameter from the surrounding function. This is *contextual typing*.
+
+Callbacks also appear in click handlers, promises and array methods. Be careful with function compatibility: a callback that requires more information than the caller promises is unsafe. Under strict function type checking, parameter positions are checked more carefully; method syntax has some compatibility exceptions. You do not need to memorize variance rules yet, but you should understand who supplies each argument.
+
+## 05. Narrowing: learning more about a value
+
+An API or form can give you a value you do not yet trust. Start with `unknown`, not `any`.
+
+```ts
+function normalizeQuantity(value: unknown): number | null {
+  if (typeof value !== "number") return null;
+  if (!Number.isInteger(value)) return null;
+  if (value < 1 || value > 5) return null;
+  return value;
+}
+```
+
+Before the checks, `value` is `unknown`. After `typeof value === "number"` succeeds, TypeScript can treat it as a number. The integer and range checks enforce ShopHub's business rule at runtime.
+
+**Try these inputs:** `3` returns 3; `"3"`, `0`, `6`, `2.5` and `null` return null. Decide whether a rejected value should produce a form error or an API validation error instead of silently replacing it.
+
+Other narrowing tools include `instanceof` for class instances, `in` for property existence and equality checks for literal values. A property-existence check alone does not prove the property's value has the correct type.
+
+## 06. Model order states as alternatives
+
+A single object with optional `order`, `error` and `loading` fields allows confusing combinations. Instead, give each state a distinct shape.
+
+```ts
+type Order = { id: string; totalPaise: number };
+
+type OrderState =
+  | { status: "loading" }
+  | { status: "success"; order: Order }
+  | { status: "error"; message: string };
+
+function renderOrder(state: OrderState): string {
+  if (state.status === "loading") return "Loading your order...";
+  if (state.status === "error") return state.message;
+  return "Order " + state.order.id;
+}
+```
+
+This is a **discriminated union**. The shared `status` field identifies which alternative exists. In the success branch, TypeScript knows `order` exists. In the error branch, it knows `message` exists.
+
+**Predict:** Try accessing `state.order.id` before checking `status`. The checker rejects it because not every state has an order. Then add a success check and watch the diagnostic disappear in the [TypeScript Playground](https://www.typescriptlang.org/play).
+
+## 07. A guided runtime experiment
+
+This runner executes JavaScript, not a TypeScript compiler. Change `status` between `loading`, `success` and `error`. Watch which message appears. Then deliberately remove the status checks and see why the earlier implementation was unsafe.
+
+<CodePlayground
+  title="Order states: observe the runtime branches"
+  initialCode={'const state = { status: "error", message: "Payment confirmation unavailable" };\nfunction renderOrder(state) {\n  if (state.status === "loading") return "Loading...";\n  if (state.status === "error") return state.message;\n  return "Order " + state.order.id;\n}\nconsole.log(renderOrder(state));'}
+/>
+
+**What changed?** The status determines which data is available. The TypeScript version expresses this relationship in the type system; the JavaScript runner helps you observe the behavior.
+
+## 08. Exhaustive checks catch forgotten states
+
+```ts
+function assertNever(value: never): never {
+  throw new Error("Unexpected state: " + JSON.stringify(value));
+}
+
+function describeState(state: OrderState): string {
+  switch (state.status) {
+    case "loading":
+      return "Please wait";
+    case "success":
+      return state.order.id;
+    case "error":
+      return state.message;
+    default:
+      return assertNever(state);
+  }
+}
+```
+
+`never` represents a value that should be impossible at this point. If you later add `{ status: "cancelled" }` to the union but forget to update the switch, TypeScript reports that the new alternative cannot be passed to `assertNever`.
+
+**Important:** This checks completeness against the *declared union*. It cannot stop a malformed network response from arriving. Validate untrusted JSON before treating it as `OrderState`.
+
+## 09. Custom type guards and their responsibility
+
+```ts
+function isOrder(value: unknown): value is Order {
+  if (typeof value !== "object" || value === null) return false;
+  if (!("id" in value) || !("totalPaise" in value)) return false;
+
+  return (
+    typeof value.id === "string" &&
+    typeof value.totalPaise === "number" &&
+    Number.isInteger(value.totalPaise) &&
+    value.totalPaise >= 0
+  );
+}
+```
+
+The `value is Order` return type tells TypeScript what a successful check means. But TypeScript trusts the guard's implementation: a guard that always returns `true` is dangerous. A real API adapter may also need to check string formats, currency units, nested arrays and backend versioning.
+
+Compare the guard to `value as Order`: a cast changes what the checker believes but does not inspect the value. A guard actually executes checks.
+
+## 10. When function overloads are useful
+
+Sometimes the return type depends on a literal argument.
+
+```ts
+function getLabel(kind: "price", amountPaise: number): string;
+function getLabel(kind: "quantity", quantity: number): string;
+function getLabel(kind: "price" | "quantity", value: number): string {
+  return kind === "price" ? "₹" + (value / 100).toFixed(2) : value + " items";
+}
+```
+
+Overloads describe supported call shapes. The implementation signature is not an additional public overload. Use overloads when callers genuinely need different contracts; prefer a simple union or a single function when that is clearer. Overloads do not validate runtime input.
+
+## 11. Workshop: build a safe checkout result
+
+In the real [TypeScript Playground](https://www.typescriptlang.org/play), implement these requirements:
+
+1. Define `CheckoutState` with `idle`, `submitting`, `confirmed` (with order ID) and `failed` (with a message).
+2. Write `checkoutMessage(state: CheckoutState): string` using a switch and an exhaustive `never` check.
+3. Write `isValidQuantity(value: unknown): value is number` that accepts only whole numbers from 1 to 5.
+4. Create a callback-based `calculateCartTotal(items, getQuantity)` function. Keep the return type numeric and reject invalid quantities at runtime.
+5. Add a new `cancelled` state. Observe the compiler error in your exhaustive switch, then handle the new state deliberately.
+
+**Expected behavior:** Confirmed checkout displays an order ID; failure displays its error; submitting never pretends payment succeeded. Invalid quantities are rejected, and adding a new state forces you to review every exhaustive handler.
+
+**Trade-off:** A discriminated union needs a little more code than a bag of optional properties, but it makes invalid combinations harder to represent and refactoring safer.
+
+## 12. Mistakes, revision and interview practice
+
+- **Mistake:** Using `any` for API results. **Better:** Start with `unknown`, validate and narrow.
+- **Mistake:** Treating `order?.id` as a complete fix. **Better:** Model the valid states explicitly.
+- **Mistake:** Assuming a type guard is automatically correct. **Better:** Test its runtime logic with invalid inputs.
+- **Mistake:** Forgetting to handle a newly added status. **Better:** Use an exhaustive switch with `never`.
+- **Mistake:** Showing payment success after a button click. **Better:** Confirm success only after trusted backend confirmation.
+
+**Check your understanding:** Why can `unknown` be safer than `any`? How does a discriminated union narrow properties? What is the difference between a type assertion and a runtime guard? When does a callback's parameter type come from context? What happens when a new union member is not handled by an exhaustive switch?
+
+**Ready to continue?** You should be able to write typed functions, explain a compiler diagnostic, validate a runtime value and model an order request without mixing loading, success and failure data.
+
+Further reading: [Functions](https://www.typescriptlang.org/docs/handbook/2/functions.html), [Narrowing](https://www.typescriptlang.org/docs/handbook/2/narrowing.html) and the [TypeScript Playground](https://www.typescriptlang.org/play).
+
+Next: **Generics and Reusable Contracts** — building helpers that preserve types instead of losing them.
