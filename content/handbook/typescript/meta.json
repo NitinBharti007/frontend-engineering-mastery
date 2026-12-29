@@ -3,6 +3,7 @@
   "pages": [
     "introduction-to-typescript",
     "typescript-setup-compiler-and-foundational-types",
-    "designing-real-application-data"
+    "designing-real-application-data",
+    "safe-functions-narrowing-and-application-states"
   ]
 }

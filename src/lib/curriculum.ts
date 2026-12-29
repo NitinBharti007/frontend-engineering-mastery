@@ -117,6 +117,13 @@ export const chapters: readonly Chapter[] = [
     minutes: 95,
   },
   {
+    id: "09.04",
+    moduleId: 9,
+    slug: "safe-functions-narrowing-and-application-states",
+    title: "Safe Functions, Narrowing and Application States",
+    minutes: 95,
+  },
+  {
     id: "19.01",
     moduleId: 19,
     slug: "introduction-to-frontend-system-design",
