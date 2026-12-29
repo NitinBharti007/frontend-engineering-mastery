@@ -22,7 +22,8 @@ module.exports = {
             "/learn/web-internet-fundamentals/urls-domains-and-dns",
           ]
       ).map((route) => "http://127.0.0.1:3931" + route),
-      numberOfRuns: mode === "quick" ? 1 : 3,
+      // Use three samples even for targeted checks so median assertions are meaningful.
+      numberOfRuns: 3,
       settings: {
         ...(desktop ? { preset: "desktop" } : { formFactor: "mobile" }),
         chromeFlags: "--headless --no-sandbox --disable-dev-shm-usage",
